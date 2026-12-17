@@ -1,4 +1,4 @@
-import readme from '../README.md?raw'
+import playerRules from '../README.md?player-rules'
 import { fleuron } from './art'
 import { motionReduced } from './preferences'
 import { get, on, panel, popup } from './ui'
@@ -6,10 +6,7 @@ import './rulebook.css'
 
 // Only the marked player chapters are shared with the README. Escape the prose
 // before adding the two supported inline/block treatments.
-const chapters = readme
-  .split('<!-- rulebook -->')[1]
-  .split('<!-- /rulebook -->')[0]
-  .trim()
+const chapters = playerRules
   .split(/^### /m)
   .filter(Boolean)
   .map((chapter) => {

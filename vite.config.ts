@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+import { readFile } from 'node:fs/promises'
 import { buildNumber } from './src/build.ts'
 import { Server } from 'node:http'
 import { defineConfig, loadEnv } from 'vite'
@@ -47,6 +49,19 @@ export default defineConfig(({ mode }) => ({
     ? { hmr: false, watch: null }
     : { watch: { ignored: ['**/.cache/**', '**/test-results/**', '**/docs/preview/**'] } },
   plugins: [
+    {
+      name: 'player-rulebook',
+      enforce: 'pre',
+      async load(id) {
+        const [path, query] = id.split('?')
+        if (query !== 'player-rules' || path !== fileURLToPath(new URL('./README.md', import.meta.url))) return
+        this.addWatchFile(path)
+        const source = await readFile(path, 'utf8')
+        const chapters = source.match(/<!-- rulebook -->([\s\S]*?)<!-- \/rulebook -->/)?.[1]
+        if (!chapters?.trim()) this.error('Missing player chapters in README.md')
+        return 'export default ' + JSON.stringify(chapters.trim())
+      },
+    },
     {
       name: 'private-tables',
       configureServer({ httpServer }) {

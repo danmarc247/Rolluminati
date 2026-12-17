@@ -87,10 +87,11 @@ const widePoppies: Poppy[][] = [
   ],
 ]
 
-function buildPoppies(poppies: Poppy[], plateWidth: number, plateHeight: number) {
+function buildPoppies(poppies: Poppy[], plateWidth: number, plateHeight: number, daylight: number) {
   const percent = (part: number, whole: number) => `${(part / whole) * 100}%`
   return poppies
     .map(([name, x, y, w, h, stemX, stemY], index) => {
+      const bend = (index % 2 ? -1 : 1) * (0.78 + (index % 3) * 0.18 + daylight * 0.13)
       const style = [
         `left:${percent(x, plateWidth)}`,
         `top:${percent(y, plateHeight)}`,
@@ -99,7 +100,9 @@ function buildPoppies(poppies: Poppy[], plateWidth: number, plateHeight: number)
         `--crop-at:${percent(x, plateWidth - w)} ${percent(y, plateHeight - h)}`,
         `--crop-size:${percent(plateWidth, w)} ${percent(plateHeight, h)}`,
         `--stem:${percent(stemX - x, w)} ${percent(stemY - y, h)}`,
-        `--flower-phase:${-2.37 * index}s`,
+        `--flower-phase:${(-2.37 * index - daylight * 0.54).toFixed(2)}s`,
+        `--flower-time:${(14.1 + (index % 3) * 2.4 - daylight * 1.2).toFixed(1)}s`,
+        `--flower-bend:${bend.toFixed(2)}deg`,
       ].join(';')
       return `<span class="poppy-head" data-poppy="${name}" style="${style}"><i></i></span>`
     })
@@ -206,9 +209,9 @@ export function animateCover(cover: HTMLElement) {
     const w = index ? 863 : 864
     const h = index ? 1823 : 1821
     const portrait =
-      buildJoints(portraitPlates[index], index, w, h) + buildPoppies(portraitPoppies[index], w, h)
+      buildJoints(portraitPlates[index], index, w, h) + buildPoppies(portraitPoppies[index], w, h, index)
     const wide =
-      buildJoints(widePlates[index], index, 1586, 992) + buildPoppies(widePoppies[index], 1586, 992)
+      buildJoints(widePlates[index], index, 1586, 992) + buildPoppies(widePoppies[index], 1586, 992, index)
     layer.innerHTML =
       '<div class="plate-motion portrait-motion">' +
       portrait +
@@ -222,7 +225,7 @@ export function animateCover(cover: HTMLElement) {
   // return. Gaze travels faster than the chin, then the wrist follows.
   const wideLayout = matchMedia('(aspect-ratio > 1/1)')
   const quiet = matchMedia('(prefers-reduced-motion: reduce)')
-  const quietWide = () => quiet.matches || document.documentElement.classList.contains('still')
+  const quietWide = () => document.hidden || quiet.matches || document.documentElement.classList.contains('still')
   let timer = 0
   function acknowledge(fox: boolean, voice: boolean) {
     const who = fox ? 'fox' : 'raven'
@@ -308,9 +311,18 @@ export function animateCover(cover: HTMLElement) {
   const gesture = touchPoppies(cover, veil, wideLayout, quiet)
   const currentPlate = () => (cover.classList.contains('day') ? 'day' : 'night')
   cover.dataset.restingPlate = currentPlate()
+  const syncAwake = () => cover.toggleAttribute('data-motion-asleep', document.hidden)
+  syncAwake()
+  document.addEventListener('visibilitychange', syncAwake)
   let destination = currentPlate()
   const sky = new MutationObserver(() => {
-    if (!cover.isConnected) return sky.disconnect()
+    if (!cover.isConnected) {
+      sky.disconnect()
+      document.removeEventListener('visibilitychange', syncAwake)
+      clearTimeout(timer)
+      cancelAnimationFrame(frame)
+      return
+    }
     if (destination === currentPlate()) return
     destination = currentPlate()
     const next = destination
@@ -328,4 +340,5 @@ export function animateCover(cover: HTMLElement) {
     else settle()
   })
   sky.observe(cover, { attributes: true, attributeFilter: ['class'] })
+  if (cover.parentElement) sky.observe(cover.parentElement, { childList: true })
 }

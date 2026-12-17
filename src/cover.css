@@ -67,6 +67,11 @@
 .cover[data-resting-plate='day'] .nightlight::after {
   animation-play-state: paused;
 }
+.cover.paired[data-motion-asleep] :is(.joint, .digit, .poppy-head i, .living-eye b, .lily, .flame, .motes i),
+.cover.paired[data-motion-asleep] :is(.living-eye, .flame)::before,
+.cover.paired[data-motion-asleep] :is(.living-eye, .nightlight, .lake)::after {
+  animation-play-state: paused;
+}
 .joint {
   position: absolute;
   display: block;
@@ -187,28 +192,22 @@
   background-size: var(--crop-size);
   mask-image: radial-gradient(ellipse 52% 52% at center, #000 45%, #000b 68%, transparent 98%);
   transform-origin: var(--stem);
-  animation: poppy-breeze 15s var(--flower-phase) ease-in-out infinite;
-}
-.poppy-head:nth-of-type(even) i {
-  animation-duration: 18.8s;
-  animation-direction: reverse;
-}
-.day-print .poppy-head i {
-  animation-duration: 12.7s;
+  animation: poppy-breeze var(--flower-time) var(--flower-phase) ease-in-out infinite;
 }
 @keyframes poppy-breeze {
   0%,
+  12%,
   100% {
     transform: none;
   }
   29% {
-    transform: rotate(0.7deg) scale(1.002, 0.999);
+    transform: rotate(var(--flower-bend)) scale(1.002, 0.999);
   }
-  52% {
-    transform: rotate(-1.06deg);
+  47% {
+    transform: rotate(calc(var(--flower-bend) * -0.66));
   }
-  78% {
-    transform: rotate(0.33deg);
+  68% {
+    transform: rotate(calc(var(--flower-bend) * 0.32));
   }
 }
 .still .plate-motion,
@@ -254,7 +253,7 @@
   background-image: var(--plate);
   background-repeat: no-repeat;
   animation: watch 12.35s var(--drift) infinite;
-  translate: calc(var(--gx) * 2.5%) calc(var(--gy) * 1.4%);
+  translate: calc(var(--gx, 0) * 2.5%) calc(var(--gy, 0) * 1.4%);
   transition: translate .82s var(--out);
 }
 .living-eye::before {
@@ -322,6 +321,20 @@
   0%, 26%, 29%, 73%, 77%, 100% { translate: 0 -81%; }
   27.3%, 74.6% { translate: 0 7%; }
 }
+@keyframes watch {
+  0%, 16%, 89%, 100% {
+    transform: none;
+  }
+  20%, 35% {
+    transform: translate(4.5%, 1.5%);
+  }
+  44%, 59% {
+    transform: translate(2%, 4%);
+  }
+  64%, 78% {
+    transform: translate(-3%, 0.5%);
+  }
+}
 @keyframes consider {
   0%,
   100% {
@@ -331,7 +344,10 @@
     transform: perspective(380px) rotateY(0.85deg) rotate(-0.2deg) translateY(-0.18%);
   }
   38% {
-    transform: perspective(380px) rotateY(-0.25deg) rotate(0.47deg) translateY(0.12%);
+    transform: perspective(380px) rotateY(-0.4deg) rotate(0.62deg) translateY(0.24%);
+  }
+  46% {
+    transform: perspective(380px) rotateY(-0.27deg) rotate(0.39deg) translateY(0.17%);
   }
   52% {
     transform: perspective(380px) rotateY(-0.16deg) rotate(0.13deg);
@@ -347,6 +363,9 @@
   }
   25% {
     transform: perspective(340px) rotateY(-0.81deg) rotate(0.34deg) translateY(-0.23%);
+  }
+  32% {
+    transform: perspective(340px) rotateY(-0.99deg) rotate(0.51deg) translateY(-0.32%);
   }
   51% {
     transform: perspective(340px) rotateY(-0.37deg) rotate(0.11deg);
@@ -397,7 +416,10 @@
     transform: none;
   }
   26% {
-    transform: rotate(-0.85deg);
+    transform: rotate(-1.12deg);
+  }
+  30% {
+    transform: rotate(0.18deg);
   }
   72% {
     transform: rotate(0.35deg);
@@ -573,7 +595,7 @@
     transform: translateY(-0.13%) rotate(-0.2deg);
   }
   56% {
-    transform: translateY(0.18%) rotate(0.32deg);
+    transform: translateY(0.25%) rotate(0.43deg);
   }
   77% {
     transform: translateY(0.04%) rotate(0.1deg);
@@ -586,6 +608,9 @@
   }
   29% {
     transform: translate(-0.14%, -0.06%) rotate(0.24deg);
+  }
+  38% {
+    transform: translate(-0.2%, -0.1%) rotate(0.42deg);
   }
   65% {
     transform: translate(0.07%, 0.07%) rotate(-0.28deg);
@@ -667,6 +692,9 @@
   }
   34% {
     transform: rotate(0.62deg) translate(0, -0.18%);
+  }
+  38% {
+    transform: rotate(-0.21deg);
   }
   82% {
     transform: rotate(0.91deg) translate(-0.11%, -0.16%);

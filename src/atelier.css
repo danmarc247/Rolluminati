@@ -5,10 +5,14 @@
   --muted: #c6b598;
   --rule: #725e43;
   --oxblood: #582725;
+  --plaque-light: #5b3324;
+  --plaque-dark: #211214;
+  --gallery-glow: #9c4b302e;
   height: 100dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   box-sizing: border-box;
+  isolation: isolate;
   padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
     max(32px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   background: radial-gradient(ellipse at 50% 0, #30201a, transparent 38rem), var(--ink);
@@ -21,24 +25,124 @@
 }
 
 .atelier .atelier-inner {
+  position: relative;
   max-width: 1160px;
   margin-inline: auto;
 }
 
+.daylight .atelier {
+  --plaque-light: #235057;
+  --plaque-dark: #082427;
+  --gallery-glow: #40a5a72c;
+}
+
+.atelier .atelier-wall {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.atelier .atelier-wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 23%, var(--gallery-glow), transparent 66%),
+    radial-gradient(ellipse at 50% 44%, transparent 58%, #08050766);
+}
+
+.atelier .atelier-wall[data-cloth='glass'] {
+  opacity: 0;
+  transition: opacity 3.2s var(--drift);
+}
+
+.daylight .atelier .atelier-wall[data-cloth='glass'] {
+  opacity: 1;
+}
+
 .atelier .atelier-masthead {
   position: relative;
+  display: grid;
+  gap: clamp(7px, 1.4dvh, 20px);
   text-align: center;
-  border-bottom: 1px solid var(--rule);
-  padding-block: 0 24px;
+  padding-bottom: clamp(5px, 1.4dvh, 20px);
+}
+
+.atelier .atelier-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.atelier .atelier-tools #folio-sky {
+  position: relative;
+  inset: auto;
+  flex: 0 0 44px;
+}
+
+.atelier .atelier-title {
+  width: min(94%, 520px);
+  justify-self: center;
+  position: relative;
+  isolation: isolate;
+  padding: clamp(10px, 1.8dvh, 22px) 18px clamp(8px, 1.5dvh, 17px);
+}
+
+.atelier .atelier-title::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid #d5ad76;
+  border-radius: 42% 42% 13px 13px / 22% 22% 13px 13px;
+  background:
+    radial-gradient(ellipse at 50% 4%, #fff0c521, transparent 70%),
+    linear-gradient(150deg, var(--plaque-light), var(--plaque-dark));
+  box-shadow:
+    0 10px 24px #100703ad,
+    inset 0 0 0 2px #190e0e,
+    inset 0 0 0 3px #ab835b,
+    inset 0 -4px 18px #1208087a;
 }
 
 .atelier .atelier-title h1 {
   margin: 0;
   color: var(--ivory);
+  white-space: nowrap;
+  text-shadow: 0 2px 3px #100804;
   font:
-    italic 700 clamp(3.2rem, 8vw, 6.4rem) / 1 'Cormorant Garamond',
+    italic 700 clamp(2.42rem, 11vw, 5.2rem) / 1 'Cormorant Garamond',
     Georgia,
     serif;
+}
+.atelier .atelier-title .fleuron {
+  width: clamp(85px, 39%, 172px);
+  height: clamp(10px, 1.65dvh, 15px);
+  margin-top: 4px;
+}
+
+@media (min-width: 880px) and (orientation: landscape) {
+  .atelier .atelier-masthead {
+    grid-template-columns: 1fr minmax(0, 520px) 1fr;
+    align-items: start;
+  }
+  .atelier .atelier-tools {
+    display: contents;
+  }
+  .atelier .atelier-back {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+  .atelier .atelier-tools #folio-sky {
+    grid-area: 1 / 3;
+    justify-self: end;
+  }
+  .atelier .atelier-title {
+    grid-area: 1 / 2;
+  }
 }
 
 .atelier .fleuron {
@@ -88,10 +192,61 @@
   flex: 0 0 19px;
 }
 
-.atelier .atelier-back {
+.atelier :is(.atelier-back, .atelier-prev, .atelier-next, .atelier-roll, .atelier-select-cover) {
+  position: relative;
+}
+
+.atelier :is(.atelier-tools > .atelier-back, .atelier-table-heading > .atelier-roll, .atelier-caption > .atelier-select-cover) {
+  --control-width: clamp(132px, 40vw, 162px);
+  width: var(--control-width);
+  height: calc(var(--control-width) * 183 / 511);
+  max-width: 100%;
+  border: 0;
+  isolation: isolate;
+  padding: .2em max(16px, calc(var(--control-width) * .15)) 0 7px;
+  background: none;
+  color: #ffebc4;
+  font: 400 clamp(16px, 4.35vw, 19px)/1 var(--display);
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #100703;
+}
+
+.atelier .atelier-table-heading > .atelier-roll {
+  --control-width: clamp(159px, 48vw, 182px);
+}
+.atelier .atelier-caption > .atelier-select-cover {
+  --control-width: clamp(132px, 43vw, 162px);
+}
+
+.atelier :is(.atelier-tools > .atelier-back, .atelier-table-heading > .atelier-roll, .atelier-caption > .atelier-select-cover) > .icon {
+  display: none;
+}
+
+.atelier :is(.atelier-tools > .atelier-back, .atelier-table-heading > .atelier-roll, .atelier-caption > .atelier-select-cover)::before,
+.atelier :is(.atelier-tools > .atelier-back, .atelier-table-heading > .atelier-roll, .atelier-caption > .atelier-select-cover)::after {
+  content: '';
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url('/art/gauge.webp');
+  background-repeat: no-repeat;
+  background-size: calc(102400% / 511) calc(153600% / 183);
+  background-position: calc(51200% / (1024 - 511)) calc(55300% / (1536 - 183));
+  transition: opacity 3.2s var(--drift);
+}
+.atelier :is(.atelier-tools > .atelier-back, .atelier-table-heading > .atelier-roll, .atelier-caption > .atelier-select-cover)::after {
+  background-position-x: 0;
+  opacity: 0;
+}
+.daylight .atelier :is(.atelier-tools > .atelier-back, .atelier-table-heading > .atelier-roll, .atelier-caption > .atelier-select-cover) {
+  padding-inline: max(16px, calc(var(--control-width) * .15)) 7px;
+}
+.daylight .atelier :is(.atelier-tools > .atelier-back, .atelier-table-heading > .atelier-roll, .atelier-caption > .atelier-select-cover)::before {
+  opacity: 0;
+}
+.daylight .atelier :is(.atelier-tools > .atelier-back, .atelier-table-heading > .atelier-roll, .atelier-caption > .atelier-select-cover)::after {
+  opacity: 1;
 }
 
 .atelier h2 {
@@ -114,12 +269,16 @@
 }
 
 .atelier .atelier-art {
+  display: grid;
   padding: clamp(4px, 1vw, 12px);
-  border: 1px solid var(--rule);
-  background: #211a15;
+  border: 1px solid color-mix(in srgb, var(--brass), var(--rule));
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--plaque-light) 35%, var(--plaque-dark));
+  box-shadow: 0 7px 22px #090503a8, inset 0 0 0 2px #120a08;
 }
 
 .atelier .atelier-art picture {
+  grid-area: 1 / 1;
   position: relative;
   display: block;
   height: min(53dvh, 500px);
@@ -133,9 +292,8 @@
   background: var(--ink);
 }
 
-.atelier .atelier-art .atelier-old-cover {
-  position: absolute;
-  inset: 0;
+.atelier .atelier-art picture.atelier-old-cover {
+  z-index: 1;
   pointer-events: none;
 }
 
@@ -194,6 +352,7 @@
 }
 
 .atelier .atelier-table-heading {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -371,12 +530,6 @@
 }
 
 @media (max-width: 600px) {
-  .atelier .atelier-back {
-    position: static;
-    display: flex;
-    margin-bottom: 16px;
-  }
-
   .atelier .atelier-caption {
     grid-template-columns: 1fr auto;
     row-gap: 10px;
@@ -495,8 +648,6 @@
   .atelier .atelier-select-cover {
     grid-column: 2;
     justify-self: end;
-    padding-inline: 11px;
-    font-size: 16px;
   }
   .atelier .atelier-caption-title span {
     font-size: 15px;
@@ -517,7 +668,11 @@
     margin-top: 16px;
   }
   .atelier .atelier-masthead {
-    padding-bottom: 12px;
+    gap: 7px;
+    padding-bottom: 3px;
+  }
+  .atelier .atelier-title {
+    padding-block: 8px 7px;
   }
   .atelier .atelier-art picture {
     height: 37dvh;

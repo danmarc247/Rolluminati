@@ -2,12 +2,13 @@ import { cycle, fleuron, icon, names, portrait, tile } from './art'
 import { motionReduced, prefs, save } from './preferences'
 import { defaultTray, elements, items } from './types'
 import type { Difficulty, Item } from './types'
-import { changeScene, get, many, on, panel, popup, stage } from './ui'
+import { changeScene, closePanel, get, many, on, panel, popup, stage } from './ui'
 import { joinTable, startSolo } from './match'
 
 import { randomItems, readLeaderboard } from './campaign'
 import { sound } from './sound'
 import './cast.css'
+import './credits.css'
 import './inlay.css'
 import './gauge.css'
 import './table.css'
@@ -85,19 +86,7 @@ export function settings(back: () => void, gallery?: () => void, online = false)
       if (leaving) return
       leaving = true
       sound.latch(false)
-      if (motionReduced()) return after()
-      const article = get('article', panel)
-      const release = article.animate(
-        [
-          { opacity: 1, translate: '0 0' },
-          { opacity: 0, translate: '0 7px' },
-        ],
-        { duration: 195, easing: 'cubic-bezier(.45,.02,.4,1)', fill: 'forwards' },
-      )
-      article.inert = true
-      release.onfinish = () => {
-        if (article.isConnected && panel.open) after()
-      }
+      after()
     }
     const close = () => leave()
     popup(
@@ -160,15 +149,24 @@ export function settings(back: () => void, gallery?: () => void, online = false)
       on('#credits', () => {
         popup(
           'The credits',
-          `<div class="stack credits">
-      <dl><dt>Original idea</dt><dd>Dillon</dd><dt>Art direction</dt><dd>Dillon</dd>
-      <dt>Tailor to the raven</dt><dd>Dillon</dd><dt>Understudy for the moon</dt><dd>Dillon</dd>
-      <dt>Everything else</dt><dd>Dillon</dd></dl><p>Yelling at the machines by Coalbucket.</p>
-      <p><em>The fox has requested a recount.</em></p>${fleuron}
-      <p>Ten pieces in each salon, including Erik Satie’s <em>Ogive No. 1</em> and Scott Joplin’s <em>Peacherine Rag</em>.</p>
-      <p>Performances use samples adapted from Alexander Holm’s <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano</a> under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Dice by Kenney and chamber instruments by <a href="https://versilian-studios.com/vsco-community/" target="_blank" rel="noopener">Versilian Studios</a>, CC0.</p>
-      <p>Illustrations made with OpenAI. Type from Google Fonts.</p>
-      <a href="/credits.txt" target="_blank" rel="noopener">All music, sources and licences</a><button class="action" id="return">Settings</button></div>`,
+          `<section class="credits" aria-labelledby="heading">
+            <div class="players-cut" aria-hidden="true">${[2,0,1,3].map(portrait).join('')}</div>
+            <dl>
+              <div><dt>Original idea</dt><dd>Dillon</dd></div>
+              <div><dt>Art direction</dt><dd>Dillon</dd></div>
+              <div><dt>Tailor to the raven</dt><dd>Dillon</dd></div>
+              <div><dt>Understudy for the moon</dt><dd>Dillon</dd></div>
+              <div><dt>Yelling at the machines</dt><dd>Coalbucket</dd></div>
+              <div><dt>Everything else</dt><dd>Dillon</dd></div>
+            </dl>
+            <p class="postscript">The fox has requested a recount.</p>
+            ${fleuron}
+            <p class="colophon">Alexander Holm’s <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a><br>
+            Kenney · <a href="https://versilian-studios.com/vsco-community/" target="_blank" rel="noopener">Versilian Studios</a> · CC0<br>
+            Art with OpenAI · Google Fonts</p>
+            <a class="libretto" href="/credits.txt" target="_blank" rel="noopener">All music, sources and licences</a>
+            <button class="action minor-enamel" id="return">Settings</button>
+          </section>`,
           show,
         )
         on('#return', show)
@@ -310,7 +308,7 @@ export function setup(online: boolean, home: () => void, replacing = false, init
       `<div class="stack"><div role="group" aria-label="Your duelist" class="room-players">${names.map((name, i) => `<button class="animal" aria-pressed="${prefs.animal === i}">${portrait(i)}<strong>${name}</strong></button>`).join('')}</div>${kit()}
       <button class="action primary" id="create">Create room</button><p>Or enter a friend’s room code.</p>
       <form class="join"><input aria-label="Room code" type="text" autocomplete="off" placeholder="ABC123" maxlength="6" minlength="6" pattern="[A-Za-z0-9]{6}" required><button class="action">Join room</button></form></div>`,
-      () => panel.close(),
+      () => closePanel(),
       'Two players · Live',
     )
     const roomPlayers = many('.room-players .animal')
@@ -328,7 +326,7 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     }
     return
   }
-  panel.close()
+  closePanel()
   sound.stage('cast')
   let side: 'animal' | 'opponent' = 'animal'
   let campaign = initialCampaign
@@ -349,7 +347,7 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     </div></section>`
   const root = get('.casting')
   function refreshKit() {
-    panel.close()
+    closePanel()
     get('.kit').innerHTML =
       kit() +
       `<button id="mode" class="row" aria-label="Game mode · ${campaign ? 'Campaign' : 'Exhibition'}">${icon('trophy')}${campaign ? 'Campaign' : 'Exhibition'}</button>`

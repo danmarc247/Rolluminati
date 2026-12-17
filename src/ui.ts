@@ -2,6 +2,7 @@ import { motionReduced, prefs } from './preferences'
 import { icon } from './art'
 import { relief } from './relief'
 import { sound } from './sound'
+import { bringInPanel, finishPanelMotion, retirePanel } from './panel-motion'
 
 export const stage = document.querySelector<HTMLElement>('#stage')!
 export const panel = document.querySelector<HTMLDialogElement>('#panel')!
@@ -28,12 +29,14 @@ export function notify(message: string) {
 export function popup(
   title: string,
   html: string,
-  exit: (() => void) | null = () => panel.close(),
+  exit: (() => void) | null = () => closePanel(),
   label = '',
   wide = false,
 ) {
   extinguish()
   const replacing = panel.open
+  if (replacing && !drawingScene && !scenePending) retirePanel(panel)
+  else finishPanelMotion()
   panel.className = wide ? 'wide' : ''
   panel.innerHTML = `<article>
   <button id="panel-sky" aria-label="Switch to ${prefs.cover === 'vitrail' ? 'night' : 'day'}"></button>
@@ -59,12 +62,14 @@ export function popup(
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
   get('#heading').focus({ preventScroll: true })
-  if (replacing && !motionReduced() && !document.hidden) {
-    get('article', panel).animate(
-      [{ opacity: 0.62, translate: '0 4px' }, { opacity: 1, translate: '0 0' }],
-      { duration: 250, easing: 'cubic-bezier(.16,.71,.26,1)' },
-    )
-  }
+  if (!drawingScene && !scenePending) bringInPanel(panel, replacing)
+}
+
+export function closePanel() {
+  if (!panel.open) return
+  if (drawingScene || scenePending) finishPanelMotion()
+  else retirePanel(panel, true)
+  panel.close()
 }
 document.addEventListener(
   'click',
@@ -218,6 +223,7 @@ export function changeScene(draw: () => void) {
   if (drawingScene) return draw()
   if (scenePending) return
   extinguish()
+  finishPanelMotion()
   arrival?.cancel()
   sceneTransition?.skipTransition()
 

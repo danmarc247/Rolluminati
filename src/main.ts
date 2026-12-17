@@ -13,7 +13,7 @@ import { animateCover } from './cover'
 import { atmosphere } from './ambient'
 import { fleuron, muteStroke, names, portrait } from './art'
 import { motionReduced, prefs, save } from './preferences'
-import { changeScene, get, on, panel, popup, stage } from './ui'
+import { changeScene, closePanel, get, notify, on, popup, stage } from './ui'
 import { sound } from './sound'
 import { settings, setup } from './setup'
 import { savedDuel, startSolo } from './match'
@@ -35,7 +35,7 @@ function scene(name: string) {
 const spark = '<i class="flash" aria-hidden="true"></i>'
 
 export function home() {
-  panel.close()
+  closePanel()
   sound.suspend(false)
   sound.stage('home')
   sound.intensity(0.09)
@@ -63,10 +63,11 @@ export function home() {
       </div>
     </nav>
   </section>`
-  const exit = () => panel.close()
+  const exit = () => closePanel()
+  const backHome = () => changeScene(home)
   const solo = () => {
     if (!resume) {
-      changeScene(() => setup(false, home))
+      changeScene(() => setup(false, backHome))
       return
     }
     const cameo = (side: 0 | 1) => {
@@ -84,27 +85,27 @@ export function home() {
       exit,
       'Saved on this device',
     )
-    on('#continue', () => changeScene(() => startSolo(home, resume)))
-    on('#new', () => changeScene(() => setup(false, home, true)))
+    on('#continue', () => changeScene(() => startSolo(backHome, resume)))
+    on('#new', () => changeScene(() => setup(false, backHome, true)))
   }
   on('#solo', solo)
-  on('#duel', () => setup(true, home))
+  on('#duel', () => setup(true, backHome))
   on('#learn', () => tutorial(exit, solo))
   on('#settings', () =>
     settings(
       () => {
-        panel.close()
+        closePanel()
         syncSound()
       },
       () => {
         changeScene(() => {
-          panel.close()
-          atelier(() => changeScene(home))
+          closePanel()
+          atelier(backHome)
         })
       },
     ),
   )
-  on('#art', () => changeScene(() => atelier(() => changeScene(home))))
+  on('#art', () => changeScene(() => atelier(backHome)))
   const syncSound = () => {
     const b = get('#sound')
 
@@ -116,50 +117,78 @@ export function home() {
     syncSound()
   })
   const switcher = get<HTMLButtonElement>('#eclipse')
+  const failedPrints = new WeakSet<HTMLImageElement>()
   switcher.onclick = async () => {
     switcher.disabled = true
-    if (!paired) {
-      // Keep any open settings, tutorial or room form mounted. The selected
-      // print remains in place until the paired covers are decoded.
-      const paper = get('.paper')
-      const previous = get('picture', paper)
-      previous.remove()
-      paper.innerHTML =
-        scene('opening') + scene('vitrail') + '<div class="nightlight"><i class="flame"></i></div>'
-      animateCover(cover)
-      lake(cover)
-      cover
-        .querySelectorAll<HTMLImageElement>('.paper picture img')
-        .forEach((image, index) => gild(image, index === 1))
-      previous.style.zIndex = '2'
-      paper.append(previous)
-      paired = true
-      cover.classList.add('paired')
-      atmosphere(cover)
-      await Promise.all([...paper.querySelectorAll('img')].map((img) => img.decode().catch(() => {})))
-      if (!switcher.isConnected) return
-      const fade = previous.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: motionReduced() ? 1 : 2900,
-        fill: 'forwards',
-        easing: 'ease-in-out',
-      })
-      fade.onfinish = () => previous.remove()
+    const paper = get('.paper', cover)
+    let staged: HTMLElement | undefined
+    const stagePrints = (markup: string) => {
+      staged = document.createElement('div')
+      staged.hidden = true
+      staged.innerHTML = markup
+      cover.append(staged)
+      return staged
     }
-    await Promise.all(
-      [...document.querySelectorAll<HTMLImageElement>('.paper img')].map((img) =>
-        img.decode().catch(() => {}),
-      ),
-    )
-    if (!switcher.isConnected) return
-    day = !day
-    sound.cue(day ? 'daybreak' : 'eclipse')
-    get('.cover').classList.toggle('day', day)
-    switcher.title = day ? 'Switch to night' : 'Switch to day'
-    switcher.ariaLabel = 'Switch to ' + (day ? 'night' : 'day')
-    prefs.cover = day ? 'vitrail' : 'nocturne'
-    if (['glass', 'eclipse'].includes(prefs.field)) prefs.field = day ? 'glass' : 'eclipse'
-    save()
-    setTimeout(() => (switcher.disabled = false), motionReduced() ? 100 : 3600)
+    try {
+      if (!paired) {
+        // Decode the new pair without reparenting or altering the displayed study.
+        const pair = stagePrints(scene('opening') + scene('vitrail') + '<div class="nightlight"><i class="flame"></i></div>')
+        await Promise.all([...pair.querySelectorAll('img')].map((image) => image.decode()))
+        if (!switcher.isConnected) return
+        const previous = get('picture', paper)
+        paper.replaceChildren(...pair.children)
+        animateCover(cover)
+        lake(cover)
+        paper.querySelectorAll<HTMLImageElement>('picture img').forEach((image, index) => gild(image, index === 1))
+        paired = true
+        cover.classList.add('paired')
+        atmosphere(cover)
+        if (!motionReduced()) {
+          previous.style.zIndex = '2'
+          paper.append(previous)
+          const fade = previous.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: 2900,
+            fill: 'forwards',
+            easing: 'ease-in-out',
+          })
+          fade.oncancel = fade.onfinish = () => previous.remove()
+        }
+      } else {
+        const target = get<HTMLImageElement>(day ? ':scope > picture img' : '.day-print picture img', paper)
+        if (failedPrints.has(target)) {
+          const retry = stagePrints(scene(day ? 'opening' : 'vitrail'))
+          const picture = get('picture', retry)
+          const image = get<HTMLImageElement>('img', picture)
+          await image.decode()
+          if (!switcher.isConnected) return
+          target.closest('picture')!.replaceWith(picture)
+          gild(image, !day)
+        } else {
+          try {
+            await target.decode()
+          } catch (error) {
+            failedPrints.add(target)
+            throw error
+          }
+        }
+      }
+      if (!switcher.isConnected) return
+      day = !day
+      sound.cue(day ? 'daybreak' : 'eclipse')
+      cover.classList.toggle('day', day)
+      switcher.title = day ? 'Switch to night' : 'Switch to day'
+      switcher.ariaLabel = 'Switch to ' + (day ? 'night' : 'day')
+      prefs.cover = day ? 'vitrail' : 'nocturne'
+      if (['glass', 'eclipse'].includes(prefs.field)) prefs.field = day ? 'glass' : 'eclipse'
+      save()
+      setTimeout(() => (switcher.disabled = false), motionReduced() ? 100 : 3600)
+    } catch {
+      if (!switcher.isConnected) return
+      switcher.disabled = false
+      notify('This light could not be loaded.')
+    } finally {
+      staged?.remove()
+    }
   }
   const cover = get('.cover')
   // A deliberate tap on the print can start the score without navigating.
@@ -179,5 +208,5 @@ export function home() {
 }
 prelude(() => {
   home()
-  if (location.hash === '#atelier') atelier(home)
+  if (location.hash === '#atelier') atelier(() => changeScene(home))
 })

@@ -4,7 +4,7 @@ import { motionReduced, prefs, save } from './preferences'
 import { sound } from './sound'
 import { elements } from './types'
 import type { Die, Side } from './types'
-import { get, many, on, stage, write } from './ui'
+import { get, many, notify, on, stage, write } from './ui'
 import './atelier.css'
 
 const covers = [
@@ -41,14 +41,20 @@ export function atelier(back: () => void): void {
   let closed = false
   let id = 0
   let dice: Die[] = []
-  let oldCover: HTMLImageElement | undefined
+  let requestedIndex = index
+  let pendingCover: HTMLPictureElement | undefined
+  let oldCover: HTMLPictureElement | undefined
   let coverFade: Animation | undefined
 
   stage.innerHTML = `<section class="atelier" aria-labelledby="atelier-heading">
+    <div class="atelier-wall felt" data-cloth="eclipse" aria-hidden="true"></div>
+    <div class="atelier-wall felt" data-cloth="glass" aria-hidden="true"></div>
     <div class="atelier-inner">
       <header class="atelier-masthead">
-        <button type="button" class="atelier-back">${icon('back')} Main menu</button>
-        <button id="folio-sky" aria-label="Switch to ${prefs.cover === 'vitrail' ? 'night' : 'day'}"></button>
+        <div class="atelier-tools">
+          <button type="button" class="atelier-back">${icon('back')} Main menu</button>
+          <button id="folio-sky" aria-label="Switch to ${prefs.cover === 'vitrail' ? 'night' : 'day'}"></button>
+        </div>
         <div class="atelier-title">
           <h1 id="atelier-heading" tabindex="-1">The Atelier</h1>
           ${fleuron}
@@ -135,34 +141,25 @@ export function atelier(back: () => void): void {
   </section>`
 
   const root = get('.atelier', stage)
-  const mobileArt = get<HTMLSourceElement>('.atelier-art source', root)
-  const image = get<HTMLImageElement>('.atelier-art img', root)
+  let picture = get<HTMLPictureElement>('.atelier-art picture', root)
   const selectCover = get<HTMLButtonElement>('.atelier-select-cover', root)
   const tableNode = get('.atelier-table', root)
   const diceNode = get('.atelier-dice', root)
 
   const portraitButtons = many('.atelier-portrait', root)
 
-  function showCover() {
+  function showCaption() {
     const cover = covers[index]
-    mobileArt.srcset = `/art/${cover.id === 'nocturne' ? 'opening' : cover.id}-mobile.webp`
-    image.src = `/art/${cover.id === 'nocturne' ? 'opening' : cover.id}.webp`
-    image.alt = `${cover.title}, ${cover.style.toLowerCase()}`
     write(get('.atelier-plate', root), cover.title)
     write(get('.atelier-style', root), cover.style)
     write(get('.atelier-page', root), `${index + 1} / ${covers.length}`)
-    selectCover.disabled = prefs.cover === cover.id
-    write(selectCover, selectCover.disabled ? 'Current cover' : 'Set as cover')
-  }
-
-  image.onerror = () => {
-    if (image.currentSrc.endsWith('-mobile.webp')) mobileArt.removeAttribute('srcset')
+    const selected = prefs.cover === cover.id
+    selectCover.disabled = !!pendingCover || selected || !get<HTMLImageElement>('img', picture).naturalWidth
+    write(selectCover, selected ? 'Current cover' : 'Set as cover')
   }
 
   function rotateCover(by: number) {
-    clearCoverFade()
-    index = (index + by + covers.length) % covers.length
-    showCover()
+    void showCover((requestedIndex + by + covers.length) % covers.length)
   }
 
   function showTable() {
@@ -201,9 +198,15 @@ export function atelier(back: () => void): void {
 
   function exit() {
     closed = true
+    pendingCover?.remove()
+    pendingCover = undefined
     clearCoverFade()
-    renderer?.destroy()
-    back()
+    try {
+      renderer?.destroy()
+    } finally {
+      renderer = undefined
+      back()
+    }
   }
 
   const light = get<HTMLButtonElement>('#folio-sky', root)
@@ -212,41 +215,85 @@ export function atelier(back: () => void): void {
     coverFade = undefined
     oldCover?.remove()
     oldCover = undefined
-    light.disabled = false
+    light.disabled = !!pendingCover
   }
 
-  light.onclick = async () => {
-    const day = prefs.cover !== 'vitrail'
-    const old = !motionReduced() && image.complete && image.naturalWidth
-      ? new Image()
-      : undefined
-    if (old) {
-      old.src = image.currentSrc
-      old.alt = ''
-      old.className = 'atelier-old-cover'
-      image.after(old)
-      oldCover = old
-      light.disabled = true
+  async function showCover(target: number, changeLight?: boolean) {
+    requestedIndex = target
+    pendingCover?.remove()
+    const cover = covers[target]
+    const stem = cover.id === 'nocturne' ? 'opening' : cover.id
+    const next = document.createElement('picture')
+    const source = document.createElement('source')
+    const image = document.createElement('img')
+    source.media = '(orientation: portrait)'
+    source.srcset = `/art/${stem}-mobile.webp`
+    image.alt = `${cover.title}, ${cover.style.toLowerCase()}`
+    next.hidden = true
+    next.append(source, image)
+    root.append(next)
+    image.src = `/art/${stem}.webp`
+    pendingCover = next
+    light.disabled = selectCover.disabled = true
+    try {
+      try {
+        await image.decode()
+      } catch (error) {
+        if (pendingCover !== next || closed) return
+        if (!image.currentSrc.endsWith('-mobile.webp') && !matchMedia(source.media).matches) throw error
+        source.remove()
+        await image.decode()
+      }
+    } catch {
+      if (pendingCover !== next || closed) return
+      pendingCover = undefined
+      requestedIndex = index
+      next.remove()
+      light.disabled = false
+      showCaption()
+      notify('This cover could not be loaded.')
+      return
     }
-    prefs.cover = day ? 'vitrail' : 'nocturne'
-    prefs.field = day ? 'glass' : 'eclipse'
-    table = fields.find((field) => field.id === prefs.field)!
-    index = covers.findIndex((cover) => cover.id === prefs.cover)
-    sound.cue(day ? 'daybreak' : 'eclipse')
-    light.ariaLabel = day ? 'Switch to night' : 'Switch to day'
-    save()
-    showCover()
-    showTable()
-    if (!old) return
-    await image.decode().catch(() => {})
-    if (oldCover !== old || !root.isConnected) return
-    if (motionReduced()) return clearCoverFade()
-    coverFade = old.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 3200,
+    if (pendingCover !== next || closed || !root.isConnected) return
+    pendingCover = undefined
+    clearCoverFade()
+    const previous = picture
+    const previousImage = get<HTMLImageElement>('img', previous)
+    next.hidden = false
+    previous.replaceWith(next)
+    picture = next
+    index = target
+    if (changeLight !== undefined) {
+      prefs.cover = cover.id
+      prefs.field = changeLight ? 'glass' : 'eclipse'
+      table = fields.find((field) => field.id === prefs.field)!
+      sound.cue(changeLight ? 'daybreak' : 'eclipse')
+      light.ariaLabel = changeLight ? 'Switch to night' : 'Switch to day'
+      save()
+      showTable()
+    }
+    showCaption()
+    if (motionReduced() || !previousImage.naturalWidth) return
+    previous.ariaHidden = 'true'
+    previous.className = 'atelier-old-cover'
+    previousImage.className = 'atelier-old-cover'
+    next.after(previous)
+    oldCover = previous
+    if (changeLight !== undefined) light.disabled = true
+    const fade = previous.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: changeLight === undefined ? 340 : 3200,
       easing: 'ease-in-out',
       fill: 'forwards',
     })
-    coverFade.onfinish = clearCoverFade
+    coverFade = fade
+    fade.onfinish = () => {
+      if (coverFade === fade) clearCoverFade()
+    }
+  }
+
+  light.onclick = () => {
+    const day = prefs.cover !== 'vitrail'
+    void showCover(covers.findIndex((cover) => cover.id === (day ? 'vitrail' : 'nocturne')), day)
   }
   on('.atelier-back', exit, root)
   on('.atelier-prev', () => rotateCover(-1), root)
@@ -257,7 +304,7 @@ export function atelier(back: () => void): void {
       prefs.cover = covers[index].id
       light.ariaLabel = prefs.cover === 'vitrail' ? 'Switch to night' : 'Switch to day'
       save()
-      showCover()
+      showCaption()
       get<HTMLButtonElement>('.atelier-next', root).focus()
     },
     root,
@@ -296,7 +343,8 @@ export function atelier(back: () => void): void {
     }
   })
 
-  showCover()
+  showCaption()
+  void showCover(index)
   showTable()
   sampleDice()
   get('#atelier-heading', root).focus({ preventScroll: true })

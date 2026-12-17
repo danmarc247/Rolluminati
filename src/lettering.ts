@@ -10,7 +10,9 @@ export function inscribe(
 ) {
   if (node.textContent === String(text)) return
   const previous = node.textContent
-  if (previous && kind !== 'tally' && !motionReduced() && node.parentElement) {
+  const animate = !document.hidden && !motionReduced()
+  flights.get(node)?.cancel()
+  if (previous && kind !== 'tally' && animate && node.parentElement) {
     const echo = document.createElement('span')
     echo.className = 'word-echo'
     echo.dataset.copy = previous
@@ -24,8 +26,7 @@ export function inscribe(
     ghost.onfinish = () => echo.remove()
   }
   write(node, text)
-  if (!previous || motionReduced()) return
-  flights.get(node)?.cancel()
+  if (!previous || !animate) return
   const numeral = kind === 'tally'
   const time = numeral ? 460 : kind === 'reward' ? 920 : 730
   const motion = node.animate(
@@ -41,7 +42,7 @@ export function inscribe(
 }
 
 export function scatter(anchor: HTMLElement, count: number) {
-  if (motionReduced() || !anchor.isConnected || !anchor.parentElement) return
+  if (document.hidden || motionReduced() || !anchor.isConnected || !anchor.parentElement) return
   const layer = document.createElement('span')
   layer.className = 'ink-sparks'
   layer.ariaHidden = 'true'

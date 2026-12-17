@@ -2,6 +2,7 @@
 const width = 390
 const height = 844
 const tau = 2 * Math.PI
+const frameInterval = 1000 / 30
 type Point = readonly [number, number]
 type Trail = { x: number; y: number; start: number; direction: number; grain: number }
 type Ink = CanvasRenderingContext2D
@@ -94,16 +95,16 @@ function twinkles(ctx: Ink, points: Point[], t: number, fade: number, rgb: strin
 
 function smoke(ctx: Ink, x: number, y: number, t: number, fade: number, wide: boolean) {
   const scale = wide ? 0.77 : 1
+  const stem = ctx.createLinearGradient(0, y, 0, y - 120 * scale)
+  stem.addColorStop(0, 'transparent')
+  stem.addColorStop(0.12, `rgba(238, 195, 141, ${fade * 0.13})`)
+  stem.addColorStop(0.42, `rgba(198, 180, 161, ${fade * 0.17})`)
+  stem.addColorStop(1, 'transparent')
+  ctx.strokeStyle = stem
   // Continuous wisps separate and bend farther as the smoke cools.
   for (let strand = 0; strand < 4; strand++) {
     const drift = strand * 1.58
     const excess = Math.sin(t * 0.53 + drift) * 4
-    const stem = ctx.createLinearGradient(0, y, 0, y - 120 * scale)
-    stem.addColorStop(0, 'transparent')
-    stem.addColorStop(0.12, `rgba(238, 195, 141, ${fade * 0.13})`)
-    stem.addColorStop(0.42, `rgba(198, 180, 161, ${fade * 0.17})`)
-    stem.addColorStop(1, 'transparent')
-    ctx.strokeStyle = stem
     ctx.lineWidth = (strand ? 1.3 : 2.3) * scale
     ctx.beginPath()
     for (let step = 0; step <= 29; step++) {
@@ -181,21 +182,25 @@ function eclipse(ctx: Ink, t: number, fade: number, phone: boolean) {
   // A slow asymmetric stream of light travels around the black disc.
   // Three flares turn with the stream, rising and folding back into it.
   const orbit = t * tau / 25 + 0.06 * Math.sin(t * .81)
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(0, 0, 2, 0, tau)
+  ctx.arc(0, 0, .995, 0, tau, true)
+  ctx.clip()
   for (let i = 0; i < 3; i++) {
     const theta = orbit + i * 2.37
     const radius = 1.05 + .035 * Math.sin(i * 3 + t * .72)
     const x = radius * Math.cos(theta), y = radius * Math.sin(theta)
-    const flare = ctx.createRadialGradient(x, y, 0, x, y, .43 + .19 * light)
+    const spread = .43 + .19 * light
+    const flare = ctx.createRadialGradient(x, y, 0, x, y, spread)
     const glow = (.44 + .53 * light) * (1 - .22 * i) * fade
     flare.addColorStop(0, `rgba(255,244,198,${glow})`)
     flare.addColorStop(.31, `rgba(255,180,69,${glow * .68})`)
     flare.addColorStop(1, 'transparent')
     ctx.fillStyle = flare
-    ctx.beginPath()
-    ctx.arc(0, 0, 2, 0, tau)
-    ctx.arc(0, 0, .995, 0, tau, true)
-    ctx.fill()
+    ctx.fillRect(x - spread, y - spread, spread * 2, spread * 2)
   }
+  ctx.restore()
   ctx.rotate(orbit)
   // Long filament tips drift out of phase. The hot knots follow the rim.
   for (let i = 0; i < 24; i++) {
@@ -362,6 +367,7 @@ export function atmosphere(cover: HTMLElement): void {
   const trails: Trail[] = []
   let raf = 0
   let lastFrame = 0
+  let nextPaint = 0
   let time = 0
   let imageScaleX = 1
   let imageScaleY = 1
@@ -371,6 +377,7 @@ export function atmosphere(cover: HTMLElement): void {
   let disposed = false
 
   function resize() {
+    if (canvas.hidden || document.hidden) return
     const { width: cssWidth, height: cssHeight } = canvas.getBoundingClientRect()
     const dpr = Math.min(devicePixelRatio || 1, 1.32, 1100 / Math.max(1, cssWidth))
     const w = Math.max(1, Math.round(cssWidth * dpr))
@@ -386,7 +393,8 @@ export function atmosphere(cover: HTMLElement): void {
     raf = 0
     if (!cover.isConnected || !cover.classList.contains('paired')) return dispose()
     const frameGap = now - lastFrame
-    if (!lastFrame || frameGap >= 23) {
+    if (now + 0.5 >= nextPaint) {
+      nextPaint = Math.max(nextPaint + frameInterval, now + frameInterval - 3)
       time += lastFrame ? Math.min(frameGap, 50) / 1000 : 0
       lastFrame = now
       const day = Number(cover.classList.contains('day'))
@@ -429,6 +437,7 @@ export function atmosphere(cover: HTMLElement): void {
       // until a touch, theme change or resize brings it back into use.
       if (!phone && dayOpacity === 1 && day && !trails.length) {
         lastFrame = 0
+        nextPaint = 0
         return
       }
     }
@@ -453,20 +462,29 @@ export function atmosphere(cover: HTMLElement): void {
 
   function sync() {
     if (!cover.isConnected || !cover.classList.contains('paired')) return dispose()
-    if (reduced.matches || document.documentElement.classList.contains('still')) {
-      canvas.hidden = true
-      ctx.clearRect(0, 0, width, height)
+    const still = reduced.matches || document.documentElement.classList.contains('still')
+    const wasHidden = canvas.hidden
+    canvas.hidden = still
+    if (still && !wasHidden) {
+      canvas.width = canvas.height = 1
       trails.length = 0
-    } else {
-      canvas.hidden = false
     }
     if (canvas.hidden || document.hidden) {
       cancelAnimationFrame(raf)
       raf = 0
       lastFrame = 0
+      nextPaint = 0
+    } else if (wasHidden) {
+      resize()
     } else if (!raf) {
-      raf = requestAnimationFrame(paint)
+      const day = Number(cover.classList.contains('day'))
+      if (portrait.matches || !day || dayOpacity !== day || trails.length) raf = requestAnimationFrame(paint)
     }
+  }
+
+  function visibility() {
+    sync()
+    if (!document.hidden) resize()
   }
 
   const size = new ResizeObserver(resize)
@@ -479,20 +497,20 @@ export function atmosphere(cover: HTMLElement): void {
     size.disconnect()
     state.disconnect()
     cover.removeEventListener('pointerdown', ripple)
-    document.removeEventListener('visibilitychange', sync)
+    document.removeEventListener('visibilitychange', visibility)
     reduced.removeEventListener('change', sync)
     canvas.width = canvas.height = 1
     canvas.remove()
   }
 
   cover.append(canvas)
+  sync()
   resize()
   size.observe(canvas)
   state.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   state.observe(cover, { attributes: true, attributeFilter: ['class'] })
   if (cover.parentElement) state.observe(cover.parentElement, { childList: true })
   cover.addEventListener('pointerdown', ripple)
-  document.addEventListener('visibilitychange', sync)
+  document.addEventListener('visibilitychange', visibility)
   reduced.addEventListener('change', sync)
-  sync()
 }

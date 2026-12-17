@@ -542,3 +542,38 @@ body :is(.invitation, .company, dialog) .action.primary {
   #panel .saved-actor .portrait { width: 44px; margin-bottom: 5px }
   #panel article:has(.saved-duel) { padding-block: 14px }
 }
+
+/* Follow the alpha of the painting. No generic hover box behind a die-cut. */
+#panel button.action:is(:hover, :focus-visible) {
+  color: #fff3d4;
+  box-shadow: none;
+  background: none;
+  transform: none;
+}
+#panel button.action:is(:hover, :focus-visible)::before {
+  filter: brightness(1.09) drop-shadow(0 1px 3px #d7913738);
+  scale: 1;
+}
+#panel :is(.action, .row, .palette button, .edit-grid button) > .reflection {
+  max-width: 46%;
+  inset: 18% 27%;
+  opacity: 0;
+}
+#panel :is(.action, .row, .palette button, .edit-grid button) > .specular-relief.lit { opacity: .46 }
+#panel .action:active::before { scale: .987 }
+
+
+/* Keyboard focus follows the engraved silhouette, including the tutorial
+   action which receives focus after a practice throw. */
+:is(.invitation, .company, #panel) button.action:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-color: #ffde98;
+  text-underline-offset: .15em;
+}
+:is(.invitation, .company, #panel) button.action:focus-visible::before {
+  filter: brightness(1.13) drop-shadow(0 0 3px #ffd58a91);
+}
+@media (forced-colors: active) {
+  :is(.invitation, .company, #panel) button.action:focus-visible { outline: 2px solid Highlight }
+}

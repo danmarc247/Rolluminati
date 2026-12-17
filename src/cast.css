@@ -104,6 +104,12 @@
     scale 0.75s var(--out);
 }
 .company .animal strong {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
   font: 400 clamp(19px, min(5.5vw, 2.8dvh), 28px) / 1 var(--display);
   margin-top: 4px;
   transition: color 0.45s;
@@ -130,12 +136,13 @@
 .company .animal[aria-pressed='true'] strong::before,
 .company .animal[aria-pressed='true'] strong::after {
   content: '';
-  display: inline-block;
-  width: clamp(10px, 4vw, 25px);
+  /* Flourishes yield to Blaireau's name on the narrowest seats. */
+  flex: 0 1 clamp(10px, 4vw, 25px);
+  min-width: 0;
   height: 1px;
   vertical-align: middle;
   background: linear-gradient(90deg, transparent, #fbc46e);
-  margin-inline: 6px;
+  margin-inline: min(4px, 1.9%);
 }
 .company .animal[aria-pressed='true'] strong::after {
   transform: scaleX(-1);
@@ -266,11 +273,14 @@
     grid-column: 2;
     grid-row: 3;
   }
+  .company .animal strong { width: auto; font-size: clamp(15px,2.4vw,18px) }
   .company .animal {
     flex-direction: row;
   }
   .company .animal .portrait {
-    width: max(45px, 16dvh);
+    /* Reserve the name first on short landscape and split-screen tablets. */
+    width: clamp(42px, min(16dvh, 46%), 86px);
+    flex-shrink: 0;
   }
   .company .animal[aria-pressed='true'] strong::before,
   .company .animal[aria-pressed='true'] strong::after {
@@ -279,23 +289,6 @@
   .company #begin {
     grid-column: 2;
   }
-}
-.credits dl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
-  margin: 0 auto;
-  text-align: left;
-  width: 100%;
-  max-width: 300px;
-}
-.credits dd {
-  margin: 0 0 0 10px;
-  color: var(--brass);
-  font: 400 18px var(--display);
-}
-.credits em {
-  font: italic 600 22px var(--serif);
 }
 .playlist {
   text-transform: none;

@@ -4,7 +4,7 @@ import { prefs, save } from './preferences'
 import { advanceCampaign, campaignMatch, createCampaign, saveCampaignScore } from './campaign'
 import type { CampaignRun } from './campaign'
 import { settings, itemSelection, loadout, setup, showScores } from './setup'
-import { changeScene, get, on, panel, popup } from './ui'
+import { changeScene, closePanel, get, on, panel, popup } from './ui'
 import { sound } from './sound'
 import { Board } from './board'
 import { elements, traySize, roundDuration } from './types'
@@ -98,14 +98,15 @@ export function joinTable(home: Exit, back: Exit, code?: string) {
         exit,
         'Private duel',
       )
-      on('#copy', async () => {
+      const copy = get<HTMLButtonElement>('#copy', panel)
+      copy.onclick = async () => {
         try {
           await navigator.clipboard.writeText(id)
-          get('#copy').textContent = 'Copied'
+          if (copy.isConnected) copy.textContent = 'Copied'
         } catch {
-          get('#copy').textContent = 'Select the code above'
+          if (copy.isConnected) copy.textContent = 'Select the code above'
         }
-      })
+      }
     },
     onStart(cast) {
       changeScene(() => {
@@ -130,7 +131,7 @@ export function joinTable(home: Exit, back: Exit, code?: string) {
 }
 
 function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
-  panel.close()
+  closePanel()
   let s = game.state,
     ended = false,
     paused = false,
@@ -206,13 +207,13 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     room?.close()
     sound.suspend(false)
     sound.intensity(0.08)
-    panel.close()
+    closePanel()
   }
   function leave() {
     launch(home)
   }
   function resume() {
-    panel.close()
+    closePanel()
     paused = false
     board.setPaused(false)
     board.holdFlight(!live || s.phase !== 'play')
@@ -240,9 +241,9 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
         'Duel menu',
         `<div class="stack"><p>The clock is still running. Leaving ends the duel for both players.</p>
         <button id="resume" class="action primary">Keep playing</button><button class="action" id="options">Settings</button><button id="leave" class="action">Leave duel</button></div>`,
-        () => panel.close(),
+        () => closePanel(),
       )
-      on('#resume', () => panel.close())
+      on('#resume', () => closePanel())
       on('#options', () => settings(menu, undefined, true))
       on('#leave', leave)
       return
@@ -337,7 +338,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
   function finish() {
     cancelSave()
     ended = true
-    panel.close()
+    closePanel()
     if (!room) {
       try {
         localStorage.removeItem(key)
@@ -495,7 +496,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     next.onclick = () => {
       if (!acknowledgingWager || closed) return
       acknowledgingWager = false
-      panel.close()
+      if (s.round === initialRound) closePanel()
       last = performance.now()
       render()
       if (!paused && !ended) frame = requestAnimationFrame(loop)

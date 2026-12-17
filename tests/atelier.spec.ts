@@ -1,6 +1,37 @@
 import { expect, test } from '@playwright/test'
 import type { Locator } from '@playwright/test'
 
+test('the Atelier plaque is clear of its controls and Back returns home on portrait phones', async ({ page }) => {
+  await page.route('**/audio/**', (route) => route.abort())
+  await page.goto('/')
+  const gallery = page.getByRole('button', { name: 'Art gallery' })
+  const atelier = page.locator('.atelier')
+  const menu = atelier.getByRole('button', { name: 'Main menu', exact: true })
+  const sky = atelier.locator('#folio-sky')
+  const title = atelier.locator('.atelier-title')
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    for (const daylight of [false, true]) {
+      await gallery.click()
+      if (daylight) await sky.click()
+      await expect(sky).toHaveAccessibleName(daylight ? 'Switch to night' : 'Switch to day')
+      await expect(menu).toBeInViewport()
+      await expect(title.getByRole('heading', { name: 'The Atelier' })).toBeVisible()
+      const plaque = (await title.boundingBox())!
+      for (const control of [menu, sky]) {
+        const bounds = (await control.boundingBox())!
+        expect(bounds.y + bounds.height).toBeLessThan(plaque.y)
+      }
+      await expect(menu).toHaveCSS('position', 'relative')
+      await expect(atelier.getByRole('button', { name: 'Roll sample dice' })).toHaveCSS('position', 'relative')
+      await expect(atelier.locator('.atelier-wall[data-cloth="glass"]')).toHaveCSS('opacity', daylight ? '1' : '0')
+      await menu.click()
+      await expect(gallery).toBeVisible()
+      if (daylight) await page.locator('#eclipse').click()
+    }
+  }
+})
+
 async function fitted(image: Locator, asset: string) {
   await expect.poll(() => image.evaluate(async (node: HTMLImageElement) => {
     await node.decode()

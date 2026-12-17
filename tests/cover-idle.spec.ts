@@ -1,0 +1,69 @@
+import { expect, test } from '@playwright/test'
+import type { Locator } from '@playwright/test'
+
+async function expectIdleMotion(layer: Locator) {
+  await expect(layer).toBeVisible()
+  const tracks = await layer.evaluate((plate) => {
+    return ['.muzzle', '.beak', '.ear', '.knuckle .digit', '.living-eye b', '.poppy-head i'].map((selector) => {
+      const part = plate.querySelector(selector)!
+      const motion = part.getAnimations().find((animation) => animation.effect?.getTiming().iterations === Infinity)
+      if (!motion?.effect) return { selector, running: false, poses: 0, cycle: 0 }
+      const running = motion.playState === 'running'
+      const { duration, delay = 0 } = motion.effect.getTiming()
+      const cycle = Number(duration)
+      const previousTime = motion.currentTime
+      motion.pause()
+      const positions = [0.08, 0.25, 0.38, 0.53, 0.7].map((phase) => {
+        motion.currentTime = cycle * phase - delay
+        return getComputedStyle(part).transform
+      })
+      motion.currentTime = previousTime
+      if (running) motion.play()
+      return { selector, running, poses: new Set(positions).size, cycle }
+    })
+  })
+  for (const track of tracks) {
+    expect(track.running, track.selector).toBe(true)
+    expect(track.poses, track.selector).toBeGreaterThan(1)
+  }
+  expect(new Set(tracks.map((track) => track.cycle)).size).toBeGreaterThanOrEqual(4)
+  await expect(layer.locator('.living-eye')).toHaveCount(2)
+  await expect(layer.locator('.living-eye > b')).toHaveCount(2)
+}
+
+test('night and day performers move on their own and pause when the document is hidden', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/audio/**', (route) => route.abort())
+  await page.goto('/')
+  const cover = page.locator('.cover.paired')
+  const night = cover.locator('.paper > .players')
+  const daylight = cover.locator('.day-print > .players')
+  await expectIdleMotion(night.locator('.portrait-motion'))
+  await expect(daylight.locator('.portrait-motion .living-eye b').first()).toHaveCSS('animation-play-state', 'paused')
+
+  await cover.locator('#eclipse').press('Enter')
+  await expect(cover).toHaveAttribute('data-resting-plate', 'day', { timeout: 8000 })
+  await expectIdleMotion(daylight.locator('.portrait-motion'))
+
+  await page.setViewportSize({ width: 932, height: 430 })
+  await expectIdleMotion(daylight.locator('.wide-motion'))
+  const eye = daylight.locator('.wide-motion .living-eye b').first()
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(eye).toHaveCSS('animation-play-state', 'paused')
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, 'hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(eye).toHaveCSS('animation-play-state', 'running')
+
+  await cover.locator('#eclipse').press('Enter')
+  await expect(cover).toHaveAttribute('data-resting-plate', 'night', { timeout: 8000 })
+  await expectIdleMotion(night.locator('.wide-motion'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(night.locator('.wide-motion')).toBeHidden()
+  await expect(cover.locator('#solo')).toBeInViewport()
+})

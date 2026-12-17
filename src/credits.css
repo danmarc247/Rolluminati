@@ -1,0 +1,144 @@
+/* A playbill printed on the table cloth, with the cast as facing cameos. */
+#panel:has(.credits) {
+  --credit-fade: #1b1014;
+  --credit-paper: #23181c;
+  --ink-name: #f2c789;
+  --rule: #ceaa705c;
+  width: min(94vw, 448px);
+  border-radius: 30px 6px;
+  background: var(--credit-paper);
+  scrollbar-width: none;
+  isolation: isolate;
+}
+#panel:has(.credits) article {
+  padding: clamp(14px, 3dvh, 29px) clamp(17px, 6vw, 36px);
+  isolation: isolate;
+}
+#panel:has(.credits) article::before,
+#panel:has(.credits) article::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  border-radius: 25px 3px;
+  background:
+    linear-gradient(180deg, #180e104f, #221319ea 39%, var(--credit-fade) 85%, #25150fd9),
+    url('/art/eclipse-mobile.webp') center 5% / cover;
+}
+#panel:has(.credits) article::after {
+  background:
+    linear-gradient(180deg, #021d2240, #092b31eb 39%, #061f25fd 85%, #103437db),
+    url('/art/glass-mobile.webp') center 5% / cover;
+  opacity: 0;
+  transition: opacity 2.85s var(--drift);
+}
+.daylight #panel:has(.credits) article::after { opacity: 1 }
+#panel:has(.credits) #heading {
+  font-size: clamp(32px, 8.5vw, 42px);
+  margin: 4px 38px clamp(12px, 2.3dvh, 21px);
+}
+.credits {
+  display: grid;
+  justify-items: center;
+  font-kerning: normal;
+  grid-template-columns: minmax(0, 1fr);
+}
+.credits .players-cut {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(9px, 3vw, 14px);
+}
+.credits .players-cut::before,
+.credits .players-cut::after {
+  content: '';
+  height: 6px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, var(--ink-name)) center / 100% 1px no-repeat;
+}
+.credits .players-cut::after { scale: -1 1 }
+.credits .portrait {
+  width: clamp(41px, min(14.5vw, 7.7dvh), 69px);
+  box-shadow: 0 0 0 2px #1a110c, 0 0 0 3px #d4ae6ca8, 0 5px 12px #070403a1;
+}
+.credits .portrait:is(:first-child, :last-child) { width: clamp(34px, min(12vw, 6.5dvh), 58px) }
+.credits dl {
+  width: min(100%, 356px);
+  margin: clamp(14px, 2.5dvh, 24px) auto 0;
+}
+.credits dl div {
+  display: flex;
+  align-items: baseline;
+  padding-block: clamp(3px, .75dvh, 8px);
+  font: 500 clamp(15px, 4.5vw, 19px)/1.2 var(--body);
+  animation: roll-of-honour 780ms var(--out) backwards;
+}
+.credits dl div:nth-child(2) { animation-delay: 60ms }
+.credits dl div:nth-child(3) { animation-delay: 120ms }
+.credits dl div:nth-child(4) { animation-delay: 180ms }
+.credits dl div:nth-child(5) { animation-delay: 240ms }
+.credits dl div:nth-child(6) { animation-delay: 300ms }
+.credits dt {
+  display: flex;
+  align-items: baseline;
+  text-align: left;
+  white-space: nowrap;
+  flex: 1;
+}
+.credits dt::after {
+  content: '';
+  margin: 0 .45em;
+  flex: 1;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--rule) 0 2px, transparent 2px 6px);
+}
+.credits dd {
+  margin: 0;
+  color: var(--ink-name);
+  font: 400 clamp(18px, 5.4vw, 23px)/1.12 var(--display);
+}
+.credits .postscript {
+  font: italic 600 clamp(17px, 5vw, 21px)/1.18 var(--serif);
+  color: var(--bone);
+  margin: clamp(9px, 2dvh, 18px) 0 0;
+}
+.credits .fleuron { margin-block: clamp(6px, 1.4dvh, 13px); width: 43% }
+.credits .colophon {
+  max-width: 39ch;
+  font-size: clamp(14px, 3.7vw, 16px);
+  line-height: 1.27;
+  text-wrap: pretty;
+  margin: 0;
+}
+.credits a {
+  text-decoration-color: var(--rule);
+  text-underline-offset: .17em;
+  text-decoration-thickness: 1px;
+  transition: color .45s, text-decoration-color .5s;
+}
+.credits .libretto {
+  display: inline-flex;
+  align-items: center;
+  font: 400 clamp(16px, 4.3vw, 18px)/1.12 var(--display);
+  color: var(--ink-name);
+  min-height: 44px;
+}
+.credits a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+  color: #fff3d4;
+}
+.credits #return { width: min(83%, 218px); margin: 2px auto 0 }
+@media (max-height: 640px) {
+  #panel:has(.credits) article { padding-block: 12px }
+  .credits dl { margin-top: 12px }
+  .credits dl div { padding-block: 2px }
+  .credits .postscript { margin-top: 6px }
+  .credits .fleuron { margin-block: 4px }
+  .credits .colophon { font-size: 13px }
+  .credits #return { height: 44px }
+}
+@keyframes roll-of-honour {
+  from { opacity: 0; transform: translateY(5px) }
+  to { opacity: 1; transform: translateY(0) }
+}

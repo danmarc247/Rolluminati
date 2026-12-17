@@ -119,7 +119,15 @@ for (const viewport of [
       await press(page, '#panel button[data-slot="0"]')
       await press(page, '#tutorial-next')
       await labels(page, dialog, actions, `${theme} tutorial counter`)
-      await press(page, '#tutorial-water')
+      await page.locator('#tutorial-fire').hover()
+      const surface = await page.locator('#tutorial-fire').evaluate(node => {
+        const style = getComputedStyle(node)
+        return [style.backgroundImage, style.backgroundColor, style.boxShadow]
+      })
+      expect(surface).toEqual(['none','rgba(0, 0, 0, 0)','none'])
+      await press(page, '#tutorial-fire')
+      await labels(page, dialog, actions, `${theme} tutorial chain`)
+      await press(page, '#tutorial-fire')
       await press(page, '#tutorial-next')
       await labels(page, dialog, actions, `${theme} tutorial clock`)
       await press(page, '#close')

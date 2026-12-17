@@ -91,30 +91,34 @@ async function setup(page: Page) {
   await page.clock.install({ time: epoch })
   await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
   await page.addInitScript(
-    ({ key, records }) => {
+    ({ key, records, tray }) => {
       const fixture = new URL(location.href).searchParams.get('type') ?? ''
       if (records[fixture]) localStorage.setItem(key, records[fixture])
       else localStorage.removeItem(key)
       Math.random = () => 0.99
+      // Mute in preferences so browser caching remains available between fixtures.
+      localStorage.setItem('rolluminati.1', JSON.stringify({
+        tray, difficulty: 'easy', animal: 0, opponent: 1, music: false, ambience: false, effects: false,
+        reduce: true, cover: 'nocturne', field: 'eclipse', wins: 0, losses: 0, inventory: [],
+      }))
     },
-    { key: soloSaveKey, records },
+    { key: soloSaveKey, records, tray: defaultTray },
   )
-  // Timing and screenshots should not depend on network audio or speaker output.
-  await page.route('**/audio/**', (route) => route.abort())
 }
 
 const activate = (page: Page, selector: string) => page.locator(selector).press('Enter')
 
 async function open(page: Page, type: Fixture | 'menu', theme: 'night' | 'day') {
-  await page.goto('/?type=' + type)
-  await page.addStyleTag({
-    content: '*, *::before, *::after { animation:none !important; transition:none !important }',
+  await page.goto('/?type=' + type, { waitUntil: 'domcontentloaded' })
+  await page.evaluate(() => {
+    const sheet = document.createElement('style')
+    sheet.textContent = '*, *::before, *::after { animation:none !important; transition:none !important }'
+    document.head.append(sheet)
   })
   await expect(page.locator('#solo')).toBeVisible()
   if (theme === 'day') {
     await activate(page, '#eclipse')
     await expect(page.locator('.cover')).toHaveClass(/\bday\b/)
-    await page.clock.fastForward(100)
   }
   if (type !== 'menu') {
     await activate(page, '#solo')
@@ -131,9 +135,9 @@ const probeColors = [
 ] as const
 
 async function readInk(page: Page, selector: string, label: string, info: TestInfo) {
-  await page.evaluate(() => document.fonts.ready.then(() => undefined))
-  const boxes = await page.locator(selector).evaluateAll((elements) =>
-    elements.flatMap((element, index) => {
+  const boxes = await page.locator(selector).evaluateAll(async (elements) => {
+    await document.fonts.ready
+    return elements.flatMap((element, index) => {
       const own = element.getBoundingClientRect()
       const style = getComputedStyle(element)
       if (!own.width || !own.height || style.visibility !== 'visible') return []
@@ -162,11 +166,10 @@ async function readInk(page: Page, selector: string, label: string, info: TestIn
           container: [own.left, own.top, own.right, own.bottom],
           button: element.matches('button.action'),
         }))
-    }),
-  )
+    })
+  })
   expect(boxes.length, label).toBeGreaterThan(0)
   const options = { animations: 'disabled', scale: 'css' } as const
-  await page.screenshot({ ...options, path: info.outputPath(label + '.png') })
   // Repaint the same glyph masks with alternating diagnostic colors. This
   // isolates their actual painted bounds from animated artwork and neighbors.
   const markers = [...new Set(boxes.map((box) => box.index))]
@@ -176,11 +179,15 @@ async function readInk(page: Page, selector: string, label: string, info: TestIn
       return `[data-ink-probe="${index}"] { -webkit-text-fill-color:rgb(${color}) !important; text-shadow:none !important; }`
     })
     .join('\n')
-  const pixels = await page.screenshot({ ...options, style: markerStyle })
-  await page
-    .locator('[data-ink-probe]')
-    .evaluateAll((nodes) => nodes.forEach((node) => node.removeAttribute('data-ink-probe')))
-  return page.evaluate(
+  let pixels: Buffer
+  try {
+    pixels = await page.screenshot({ ...options, style: markerStyle })
+  } finally {
+    await page
+      .locator('[data-ink-probe]')
+      .evaluateAll((nodes) => nodes.forEach((node) => node.removeAttribute('data-ink-probe')))
+  }
+  const rows = await page.evaluate(
     async ({ boxes, colors, pixels }) => {
       const image = new Image()
       image.src = pixels
@@ -239,6 +246,11 @@ async function readInk(page: Page, selector: string, label: string, info: TestIn
     },
     { boxes, colors: probeColors, pixels: 'data:image/png;base64,' + pixels.toString('base64') },
   )
+  if (process.env.TYPOGRAPHY_SCREENSHOTS || rows.some((row) =>
+    row.pixels < 3 || row.edge < 2 || Math.min(row.left, row.right, row.top, row.bottom) < -2.5 ||
+    (row.button && Math.min(row.top, row.bottom) < 3)
+  )) await page.screenshot({ ...options, path: info.outputPath(label + '.png') })
+  return rows
 }
 
 test.skip(({ browserName }) => browserName !== 'firefox', 'Portrait ink is measured in Firefox.')
@@ -257,7 +269,6 @@ for (const viewport of [
       await setup(page)
       const readings: Record<string, Ink[]> = {}
       const measure = async (label: string, selectors: string) => {
-        await page.clock.runFor(64)
         readings[label] = await readInk(page, selectors, label, info)
       }
       await open(page, 'menu', theme)
@@ -272,6 +283,10 @@ for (const viewport of [
       await measure('items', modalCopy + ', .item-list strong, .item-list small')
       await open(page, 'board', theme)
       await page.clock.fastForward(1000)
+      await expect.poll(async () => {
+        await page.clock.fastForward(25)
+        return page.locator('#count b').textContent()
+      }).toMatch(/^[1-3]$/)
       await measure('countdown', '#count b, #count > span')
       await page.clock.fastForward(2100)
       await expect(page.locator('.board')).toHaveClass(/\blive\b/)
@@ -280,6 +295,7 @@ for (const viewport of [
       await expect(page.locator(heading)).toHaveText('Duel paused')
       await measure('pause', modalCopy)
       await activate(page, '#options')
+      await expect(page.locator(heading)).toHaveText('Settings')
       await measure('settings', modalCopy + ', .options .row, .options .level span, #skill')
       await open(page, 'wager', theme)
       await page.clock.fastForward(3100)

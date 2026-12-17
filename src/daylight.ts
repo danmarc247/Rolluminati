@@ -57,11 +57,15 @@ export function lake(cover: HTMLElement) {
   let pending: PointerEvent | undefined
   let frame = 0
 
+  const interactive = () =>
+    !document.hidden &&
+    cover.classList.contains('day') &&
+    !document.documentElement.classList.contains('still') &&
+    !reduced.matches
+
   const respond = (e: PointerEvent) => {
     if (
-      !cover.classList.contains('day') ||
-      document.documentElement.classList.contains('still') ||
-      reduced.matches ||
+      !interactive() ||
       (e.target instanceof Element && e.target.closest('button,a,input'))
     ) {
       active = undefined
@@ -136,6 +140,10 @@ export function lake(cover: HTMLElement) {
     'pointermove',
     (event) => {
       if (event.pointerType === 'touch') return
+      if (!interactive()) {
+        clearPointer()
+        return
+      }
       pending = event
       if (frame) return
       frame = requestAnimationFrame(() => {

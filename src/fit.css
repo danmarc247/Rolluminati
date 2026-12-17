@@ -86,3 +86,24 @@
   box-shadow: inset 0 0 0 .75px #432414cf,0 0 0 1px #351e10bd;
 }
 
+
+/* Keep the plate's painted edges wherever they are visible. Only close
+   the foot of an oversized print, with a single rail along the crop. */
+@media (aspect-ratio > 1/1) {
+  .cover::after {
+    border-width: 0 0 2px;
+    box-shadow: none;
+    left: .65%;
+    right: .65%;
+  }
+}
+@media (1/1 < aspect-ratio <= 1.62) {
+  .cover::after { content: none }
+}
+@media (max-aspect-ratio: 1/1) {
+  .cover::after {
+    border-top: 0;
+    box-shadow: none;
+    bottom: 1px;
+  }
+}

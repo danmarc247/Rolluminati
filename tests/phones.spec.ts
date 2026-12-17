@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
+import { defaultTray } from '../src/types'
 
 const phones = [
   { width: 320, height: 568 },
@@ -23,18 +24,14 @@ async function onEachPhone(page: Page, stage: string, verify: () => Promise<void
   for (const viewport of phones) {
     await test.step(`${stage} at ${viewport.width}×${viewport.height}`, async () => {
       await page.setViewportSize(viewport)
-      await expect
-        .poll(() =>
-          page.evaluate(() => ({
-            width: innerWidth,
-            height: innerHeight,
-          })),
-        )
-        .toEqual(viewport)
       await verify()
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        viewport.width,
-      )
+      const { width, height, scrollWidth } = await page.evaluate(() => ({
+        width: innerWidth,
+        height: innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+      }))
+      expect({ width, height }).toEqual(viewport)
+      expect(scrollWidth).toBeLessThanOrEqual(viewport.width)
     })
   }
 }
@@ -43,39 +40,45 @@ async function onEachPhone(page: Page, stage: string, verify: () => Promise<void
 // overflow alone can hide a clipped control inside the full-screen stage.
 async function reachable(controls: Locator, count: number, allowVerticalScroll = false) {
   await expect(controls).toHaveCount(count)
-  for (const control of await controls.all()) {
-    await expect(control).toBeVisible()
-    await expect(control).toBeEnabled()
-    await expect(control).toHaveAccessibleName(/\S/)
-    if (allowVerticalScroll) await control.scrollIntoViewIfNeeded()
-    await expect
-      .poll(() =>
-        control.evaluate((node) => {
+  await expect(controls.and(controls.page().getByRole('button', { name: /\S/ }))).toHaveCount(count)
+  await expect
+    .poll(() =>
+      controls.evaluateAll((nodes, scroll) =>
+        nodes.flatMap((node) => {
+          const label = node.id || node.getAttribute('aria-label') || node.textContent?.trim()
+          if (!node.checkVisibility()) return [label + ' is hidden']
+          if (node.matches(':disabled') || node.closest('[aria-disabled="true"]')) return [label + ' is disabled']
+          if (scroll) node.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
           const box = node.getBoundingClientRect()
           const x = box.left + box.width / 2
           const y = box.top + box.height / 2
           if (box.left < -1 || box.right > innerWidth + 1 || box.top < -1 || box.bottom > innerHeight + 1) {
-            return 'outside viewport'
+            return [label + ' is outside viewport']
           }
           for (let ancestor = node.parentElement; ancestor; ancestor = ancestor.parentElement) {
             const { overflowX } = getComputedStyle(ancestor)
             if (overflowX === 'visible') continue
             const clip = ancestor.getBoundingClientRect()
-            if (box.left < clip.left - 1 || box.right > clip.right + 1) return 'clipped horizontally'
+            if (box.left < clip.left - 1 || box.right > clip.right + 1) return [label + ' is clipped horizontally']
           }
-          return node.contains(document.elementFromPoint(x, y)) ? 'reachable' : 'covered at center'
-        }),
-      )
-      .toBe('reachable')
-  }
+          return node.contains(document.elementFromPoint(x, y)) ? [] : [label + ' is covered at center']
+        }), allowVerticalScroll,
+      ),
+    )
+    .toEqual([])
 }
 
 test('phone controls fit through home, casting, and a live duel in both themes', async ({ page }) => {
   test.setTimeout(60_000)
-  // Keep the six rewards in their default order, with the wager last.
-  await page.addInitScript(() => {
+  // Measure steady-state layout, while the separate test below runs real motion.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript((tray) => {
     Math.random = () => 0.99
-  })
+    localStorage.setItem('rolluminati.1', JSON.stringify({
+      tray, difficulty: 'easy', animal: 0, opponent: 1, music: false, ambience: false, effects: false,
+      reduce: true, cover: 'nocturne', field: 'eclipse', wins: 0, losses: 0, inventory: [],
+    }))
+  }, defaultTray)
   await page.setViewportSize(phones[0])
   await page.goto('/')
 
@@ -123,8 +126,14 @@ test('phone controls fit through home, casting, and a live duel in both themes',
   await dialog.locator('[data-item="feather"]').click()
   await dialog.getByRole('button', { name: 'Save items' }).click()
 
+  const epoch = new Date('2026-01-03T00:00:00Z')
+  await page.clock.install({ time: epoch })
+  await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
   await cast.locator('#begin').click()
   const board = page.locator('.board')
+  await expect(board).toBeVisible()
+  await page.clock.fastForward(3100)
+  await expect(board).toHaveClass(/\blive\b/)
   const tray = board.locator('button.slot')
   const light = board.locator('#light')
   await expect(tray.first()).toBeEnabled({ timeout: 8000 })
@@ -138,6 +147,7 @@ test('phone controls fit through home, casting, and a live duel in both themes',
   await tray.last().tap()
   await expect(tray.last()).toBeDisabled()
   await expect(board.locator('button.slot:enabled')).toHaveCount(7)
+  await page.clock.fastForward(800)
   await expect(board.locator('.lane.mine .landing')).toHaveCount(1)
 })
 

@@ -493,56 +493,27 @@ dialog .reflection {
     opacity: 1;
   }
 }
-@supports (transition-behavior: allow-discrete) and (overlay: auto) {
-  #panel {
-    opacity: 0;
-    scale: .99;
-    transition:
-      opacity 180ms ease-out,
-      scale 230ms var(--out),
-      overlay 230ms allow-discrete,
-      display 230ms allow-discrete;
-  }
-  #panel[open] {
-    opacity: 1;
-    scale: 1;
-    animation: none;
-  }
-  #panel:not([open]) {
-    pointer-events: none;
-  }
-  #panel::backdrop {
-    opacity: 0;
-    transition:
-      opacity 180ms ease-out,
-      overlay 230ms allow-discrete,
-      display 230ms allow-discrete;
-  }
-  #panel[open]::backdrop {
-    opacity: 1;
-  }
-  @starting-style {
-    #panel[open] {
-      opacity: 0;
-      scale: .99;
-    }
-    #panel[open]::backdrop {
-      opacity: 0;
-    }
-  }
-  .scene-transitioning #panel:not([open]),
-  .scene-transitioning #panel:not([open])::backdrop {
-    transition: none;
-  }
+#panel[open] {
+  animation: none;
+}
+#panel[open]::backdrop {
+  animation: panel-backdrop 250ms ease-out both;
+}
+.scene-transitioning #panel::backdrop {
+  animation: none;
+}
+@keyframes panel-backdrop {
+  from { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root),
-  #panel,
   #panel::backdrop {
     animation: none;
-    transition: none;
   }
+}
+.still #panel::backdrop {
+  animation: none;
 }
 dialog .palette button {
   min-width: 44px;

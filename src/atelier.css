@@ -433,7 +433,6 @@
 
 .atelier .atelier-portrait-image .portrait + .portrait {
   opacity: 0;
-  transition: opacity 270ms ease;
 }
 
 .atelier .atelier-portrait[data-top='true'] .portrait + .portrait {

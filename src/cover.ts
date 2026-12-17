@@ -1,5 +1,6 @@
 import { sound } from './sound'
 import './cover.css'
+import './fit.css'
 
 // Each prop has its own bounds and articulation, in the coordinates of the
 // original plate. The pupil is a child of the skull, so a nod carries it too.
@@ -121,9 +122,7 @@ function touchPoppies(
       hovered = undefined
       return
     }
-    const veil = sunrise.getBoundingClientRect()
-    // Match the visible print while sunrise moves through the artwork.
-    const day = event.clientY >= veil.top && event.clientY <= veil.top + veil.height * 0.845
+    const day = Number(getComputedStyle(sunrise).opacity) >= 0.5
     const flowers = paints[Number(day)][wideLayout.matches ? 'wide' : 'portrait']
     let hit: HTMLElement | undefined
     let pressure = 0
@@ -166,11 +165,10 @@ function touchPoppies(
     animation.onfinish = () => responding.delete(petal)
   }
 
-  cover.addEventListener('pointermove', gesture, { passive: true })
-  cover.addEventListener('pointerdown', gesture, { passive: true })
   cover.addEventListener('pointerleave', () => {
     hovered = undefined
   })
+  return gesture
 }
 
 function buildJoints(joints: Joint[], daylight: number, w: number, h: number) {
@@ -180,7 +178,7 @@ function buildJoints(joints: Joint[], daylight: number, w: number, h: number) {
       return `<span class="joint ${name}" style="left:${pct(x, w)};top:${pct(y, h)};width:${pct(width, w)};height:${pct(height, h)};
       background-position:${pct(x, w - width)} ${pct(y, h - height)};background-size:${pct(w, width)} ${pct(h, height)};
       transform-origin:${pct(ox - x, width)} ${pct(oy - y, height)};--phase:-${(index * 1.73 + daylight * 1.08).toFixed(2)}s">
-      ${ex && ey ? `<i class="living-eye" style="left:${pct(ex - x, width)};top:${pct(ey - y, height)}"><b></b></i>` : ''}</span>`
+      ${ex && ey ? `<i class="living-eye" style="left:${pct(ex - x, width)};top:${pct(ey - y, height)}"><b></b></i>` : ['knuckle', 'talon', 'foot'].includes(name) ? '<i class="digit"></i>' : ''}</span>`
     })
     .join('')
 }
@@ -224,17 +222,47 @@ export function animateCover(cover: HTMLElement) {
       delete cover.dataset.attend
     }, 2900)
   }
+  const pupils = [...paper.querySelectorAll<HTMLElement>('.living-eye b')]
   function attend(event: PointerEvent) {
-    const bounds = cover.getBoundingClientRect()
+    if (!cover.isConnected || quietWide()) return
+    const bounds = paper.getBoundingClientRect()
     const x = (event.clientX - bounds.left) / bounds.width
     const y = (event.clientY - bounds.top) / bounds.height
     const portrait = !wideLayout.matches
+    const limit = (n: number) => Math.min(1, Math.max(-1, n * 3)).toFixed(2)
+    const ax = limit(x - (portrait ? 0.5 : 0.26)),
+      ay = limit(y - 0.31)
+    gesture(event)
+    for (const pupil of pupils) {
+      pupil.style.setProperty('--gx', ax)
+      pupil.style.setProperty('--gy', ay)
+    }
     if ((portrait && y > 0.61) || (!portrait && (x > 0.48 || y > 0.72))) return
-    if (!portrait && quietWide()) return
     acknowledge(x < (portrait ? 0.48 : 0.244), true)
   }
-  cover.addEventListener('pointermove', attend)
-  cover.addEventListener('pointerdown', attend)
+  let cursor: PointerEvent,
+    frame = 0
+  cover.addEventListener(
+    'pointermove',
+    (event) => {
+      cursor = event
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          attend(cursor)
+        })
+    },
+    { passive: true },
+  )
+  cover.addEventListener('pointerdown', attend, { passive: true })
+  cover.addEventListener('pointerleave', () => {
+    cancelAnimationFrame(frame)
+    frame = 0
+    for (const pupil of pupils) {
+      pupil.style.removeProperty('--gx')
+      pupil.style.removeProperty('--gy')
+    }
+  })
   cover.addEventListener('focusin', (event) => {
     if (!wideLayout.matches || quietWide()) return
     const target = event.target
@@ -242,8 +270,7 @@ export function animateCover(cover: HTMLElement) {
       acknowledge(target.id === 'solo', false)
     }
   })
-  // A soft edge crosses the picture once. Opposing translations keep the
-  // day print in perfect register. The title is never double exposed.
+  // Group the glass, its animated figures and lake for a single opacity fade.
   const day = pictures[1]
   const players = day.nextElementSibling!
   const veil = document.createElement('div')
@@ -253,5 +280,5 @@ export function animateCover(cover: HTMLElement) {
   day.before(veil)
   veil.append(print)
   print.append(day, players)
-  touchPoppies(cover, veil, wideLayout, quiet)
+  const gesture = touchPoppies(cover, veil, wideLayout, quiet)
 }

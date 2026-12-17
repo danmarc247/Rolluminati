@@ -1,4 +1,5 @@
 import { fleuron, icon, names, portrait } from './art'
+import { expression, veil } from './expression'
 import { prefs, save } from './preferences'
 import { sound } from './sound'
 import { elements } from './types'
@@ -85,7 +86,7 @@ export function atelier(back: () => void): void {
                 animal,
               ) => `<button type="button" class="atelier-portrait" data-top="false" data-face-index="0"
             aria-label="${name}, idle. Change expression">
-            <span class="atelier-portrait-image" aria-hidden="true">${portraitLayer(animal)}${portraitLayer(animal)}</span>
+            <span class="atelier-portrait-image" aria-hidden="true">${portraitLayer(animal)}${portraitLayer(animal)}${veil}</span>
             <span class="atelier-portrait-label">${name}<small>Idle</small></span>
           </button>`,
             )
@@ -190,10 +191,7 @@ export function atelier(back: () => void): void {
 
   function changeFace(button: HTMLElement, animal: number) {
     const next = (Number(button.dataset.faceIndex) + 1) % faces.length
-    const toTop = button.dataset.top === 'false'
-    const layers = many('.portrait', button)
-    layers[toTop ? 1 : 0].dataset.face = String(next)
-    button.dataset.top = String(toTop)
+    expression(button, next)
     button.dataset.faceIndex = String(next)
     write(get('small', button), faces[next])
     button.setAttribute('aria-label', `${names[animal]}, ${faces[next].toLowerCase()}. Change expression`)

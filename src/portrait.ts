@@ -41,6 +41,20 @@ const strokes = {
   invite: [0.37, -0.22, 0.58, -0.35, -0.31, 0.49, -0.21],
   bow: [0.13, 0.57, -0.31, 0.25, 0.16, -0.19, 0.45],
   present: [0.34, -0.39, -0.36, 0.44, 0.27, 0.32, -0.38],
+  // A second repertoire of longer, more legible actions for the small
+  // table cameos. Eye cues precede the head, with the jaw trailing.
+  stalk: [0.68, -0.19, 0.43, -0.29, -0.51, 0.91, 0.08],
+  sniff: [0.25, -0.61, -0.58, 0.27, -0.88, 0.34, -0.57],
+  inspect: [0.22, 0.88, 0.84, 0.19, 0.64, 0.47, 0.85],
+  protest: [-0.39, -0.61, -1.03, -0.57, 0.82, -0.94, 0.04],
+  ruffle: [-0.22, -0.28, 0.6, -1.31, -0.27, 0.14, -0.38],
+  study: [-0.21, 0.17, -1.09, 0.47, 0.1, -0.77, 0.16],
+  flinch: [-0.73, 0.19, 0.44, -0.89, -0.51, -0.68, 0.56],
+  grin: [0.55, -0.41, -0.89, 0.12, 1.04, 0.84, -0.63],
+  doze: [-0.1, 0.95, 0.25, 0.81, 0.56, -0.52, 0.83],
+  settle: [-0.41, 0.4, -0.14, 0.6, -0.36, -0.4, 0.21],
+  perk: [0.12, -0.57, 0.17, -1.26, 0.11, 0.73, -0.71],
+  peer: [0.63, 0.28, 0.67, -0.16, 0.41, 0.82, 0.39],
   preen: [-0.27, 0.24, 0.38, -0.43, 0.38, -0.42, 0.19],
 } satisfies Record<string, Stroke>
 
@@ -100,7 +114,46 @@ const scores: Repertoire = [
   ],
 ]
 
+const animalVoices: Motion[][] = [
+  ['sniff', 'stalk', 'peer', 'grin'],
+  ['study', 'ruffle', 'inspect', 'protest'],
+  ['perk', 'flinch', 'sniff', 'peer'],
+  ['inspect', 'study', 'settle', 'grin'],
+]
+const moodVoices: Motion[][] = [
+  ['peer', 'inspect', 'study', 'sniff'],
+  ['stalk', 'grin', 'protest', 'ruffle'],
+  ['flinch', 'settle', 'inspect', 'protest'],
+  ['settle', 'doze', 'flinch', 'study'],
+]
+const matchDecks = new Map<number, Score[]>()
+function repertoire(key: number, animal: number, mood: number, light: number) {
+  let deck = matchDecks.get(key)
+  if (!deck) {
+    const voices = animalVoices[animal],
+      state = moodVoices[mood]
+    deck = [...scores[mood]]
+    for (const [i, lead] of [...voices, ...state].entries()) {
+      // Repeated leads take a different reply. Preserve a unique physical
+      // pair for every card, even when voice and mood share a motif.
+      for (let j = 0; j < 3; j++) {
+        const replies = scores[mood].map((entry) => entry[1])
+        let start = (light * 5 + i * 3 + j) % replies.length
+        while (deck.some(([l, r]) => l === lead && r === replies[start])) start = (start + 1) % replies.length
+        deck.push([lead, replies[start], (i + j) % 3])
+      }
+    }
+    matchDecks.set(key, deck)
+  }
+  return deck
+}
+
 const castingIdle: Score[] = [
+  ['study', 'preen', 0],
+  ['sniff', 'present', 1],
+  ['inspect', 'bow', 2],
+  ['ruffle', 'present', 1],
+  ['perk', 'preen', 0],
   ['preen', 'scent', 1],
   ['ask', 'bow', 0],
   ['lookBack', 'preen', 2],
@@ -108,16 +161,19 @@ const castingIdle: Score[] = [
   ['tuck', 'present', 0],
 ]
 const castingAttention: Score[] = [
+  ['peer', 'invite', 1],
+  ['grin', 'present', 0],
+  ['perk', 'bow', 2],
   ['invite', 'bow', 0],
   ['present', 'plume', 1],
   ['glance', 'invite', 2],
 ]
 type Scene = 'match' | 'casting' | 'attention'
-const castingDecks = new Map<number, number[]>()
-const lastCastingGesture = new Map<number, number>()
+const gestureDecks = new Map<number, number[]>()
+const lastGesture = new Map<number, number>()
 
-function chooseCasting(key: number, collection: Score[]) {
-  let deck = castingDecks.get(key)
+function drawGesture(key: number, collection: Score[]) {
+  let deck = gestureDecks.get(key)
   if (!deck?.length) {
     deck = collection.map((_, index) => index)
     for (let i = deck.length - 1; i > 0; i--) {
@@ -126,11 +182,11 @@ function chooseCasting(key: number, collection: Score[]) {
       deck[i] = deck[j]
       deck[j] = next
     }
-    if (deck[deck.length - 1] === lastCastingGesture.get(key)) deck.unshift(deck.pop()!)
-    castingDecks.set(key, deck)
+    if (deck[deck.length - 1] === lastGesture.get(key)) deck.unshift(deck.pop()!)
+    gestureDecks.set(key, deck)
   }
   const picked = deck.pop()!
-  lastCastingGesture.set(key, picked)
+  lastGesture.set(key, picked)
   return collection[picked]
 }
 
@@ -147,7 +203,7 @@ const moods = [
   { pace: 1.42, strength: 0.61, drop: 0.29 },
 ] as const
 const ease = 'cubic-bezier(.36, 0, .22, 1)'
-const cursors = new Map<number, number>()
+
 type Performance = { mood: number; light: number; scene: Scene; at: number; animations: Animation[] }
 const visibleActors = new Set<HTMLElement>()
 const performing = new Map<HTMLElement, Performance>()
@@ -170,14 +226,11 @@ function foreground(portrait: HTMLElement) {
 function playGesture(portrait: HTMLElement, state: Performance, animal: number) {
   const { mood, light, scene } = state
   const key = animal * 8 + mood * 2 + light
-  const count = cursors.get(key) ?? 0
   let score: Score
   if (scene === 'match') {
-    cursors.set(key, count + 1)
-    const collection = scores[mood]
-    score = collection[(count * (light ? 5 : 7) + animal * 3 + light) % collection.length]
+    score = drawGesture(key, repertoire(key, animal, mood, light))
   } else {
-    score = chooseCasting(
+    score = drawGesture(
       100 + animal * 4 + light * 2 + Number(scene === 'attention'),
       scene === 'attention' ? castingAttention : castingIdle,
     )
@@ -193,10 +246,12 @@ function playGesture(portrait: HTMLElement, state: Performance, animal: number) 
       actor.pace *
       style.pace *
       (light ? 0.88 : 1.15) *
-      (scene === 'attention' ? 0.74 : 1),
+      (scene === 'attention' ? 0.74 : 1) *
+      (0.93 + 0.14 * Math.random()),
   )
-  const strength = style.strength * (light ? 0.99 : 0.88) * (scene === 'attention' ? 1.1 : 1)
-  const bias = actor.facing * (light ? 1 : -0.84)
+  const strength =
+    style.strength * (light ? 1.03 : 0.97) * (scene === 'attention' ? 1.65 : scene === 'match' ? 1.43 : 1.13)
+  const bias = actor.facing * (light ? 1 : 0.97)
   const space = rhythm === 0 ? [0.29, 0.62] : rhythm === 1 ? [0.23, 0.72] : [0.39, 0.6]
   const print = (name: string) =>
     portrait.querySelector<HTMLElement>(`.${light ? 'portrait-day' : 'portrait-night'} .${name}`)
@@ -230,6 +285,26 @@ function playGesture(portrait: HTMLElement, state: Performance, animal: number) 
   layer(pose, 'transform', 'none', head(a), head(b))
   layer(print('portrait-crest'), 'transform', 'none', crest(a), crest(b), actor.lag / 2)
   layer(print('portrait-muzzle'), 'transform', 'none', muzzle(a), muzzle(b), actor.lag)
+  if (lead === 'study' || lead === 'inspect' || lead === 'doze' || lead === 'grin' || lead === 'flinch') {
+    const eye = print('portrait-eye')
+    if (eye)
+      state.animations.push(
+        eye.animate(
+          [
+            { scale: '1 1' },
+            { scale: '1 1', offset: 0.19, easing: ease },
+            {
+              scale: lead === 'grin' ? '1 1.16' : lead === 'doze' ? '1 .09' : '1 .55',
+              offset: 0.42,
+              easing: ease,
+            },
+            { scale: '1 1', offset: 0.68 },
+            { scale: '1 1' },
+          ],
+          duration,
+        ),
+      )
+  }
   if (!portrait.hasAttribute('data-attentive')) {
     layer(print('portrait-iris'), 'transform', 'none', iris(a), iris(b), -0.13)
   }
@@ -249,7 +324,11 @@ function easeToRest(portrait: HTMLElement, state: Performance) {
   const transforms = state.animations.flatMap((animation) => {
     const node = animation.effect instanceof KeyframeEffect ? animation.effect.target : null
     if (!(node instanceof HTMLElement)) return []
-    const property = node.matches('.portrait-lens') ? 'opacity' : 'transform'
+    const property = node.matches('.portrait-lens')
+      ? 'opacity'
+      : node.matches('.portrait-eye')
+        ? 'scale'
+        : 'transform'
     return [
       { node, property, from: getComputedStyle(node)[property], to: property === 'opacity' ? '0' : 'none' },
     ]
@@ -293,7 +372,7 @@ function reconcileGestures() {
       !visibleActors.has(portrait) ||
       !portrait.isConnected ||
       !allowed ||
-      !foreground(portrait) ||
+      (!foreground(portrait) && !portrait.hasAttribute('data-departing')) ||
       (modal && !modal.contains(portrait))
     ) {
       stopGesture(portrait, state)
@@ -373,7 +452,7 @@ function observePortraits() {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['class', 'data-face', 'data-top', 'open'],
+    attributeFilter: ['class', 'data-face', 'data-top', 'data-departing', 'open'],
   }
   for (const root of document.querySelectorAll('#stage, #panel')) {
     tree.observe(root, structure)
@@ -531,6 +610,6 @@ export function portraitArtwork(): string {
       <span class="portrait-lens"></span>
     </span>`
   return `<span class="portrait-pose" aria-hidden="true">
-    <span class="portrait-breath"><span class="portrait-gesture">${print('night')}${print('day')}</span></span>
+    <span class="portrait-turn"><span class="response"><span class="portrait-breath"><span class="portrait-gesture">${print('night')}${print('day')}</span></span></span></span>
   </span>`
 }

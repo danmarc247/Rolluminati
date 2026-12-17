@@ -373,7 +373,7 @@ export function atmosphere(cover: HTMLElement): void {
       const progress = Math.min(1, (time - switched) / 3.6)
       const eased = progress * progress * (3 - 2 * progress)
       const boundary = dayFrom + (day - dayFrom) * eased
-      dayOpacity = Math.min(1, Math.max(0, (boundary - 0.19) / 0.39))
+      dayOpacity = boundary
 
       ctx.setTransform(imageScaleX, 0, 0, imageScaleY, 0, 0)
       ctx.clearRect(0, 0, width, height)

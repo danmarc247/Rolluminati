@@ -20,6 +20,26 @@ async function registered(page: Page, theme: 'night' | 'day', layout: 'wide' | '
   const file =
     (theme === 'night' ? 'opening' : 'vitrail') + (layout === 'portrait' ? '-mobile' : '') + '.webp'
   await expect.poll(() => picture.evaluate((img) => (img as HTMLImageElement).currentSrc)).toContain(file)
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  const fitted = await picture.evaluate((img: HTMLImageElement, layout) => {
+    const cover = img.closest('.cover')!.getBoundingClientRect()
+    const rect = img.getBoundingClientRect()
+    const canvas = img.closest('.cover')!.querySelector('canvas[data-atmosphere]')!.getBoundingClientRect()
+    const title = layout === 'wide' ? [0.47, 0.98, 0.04, 0.35] : [0.095, 0.945, 0.038, 0.17]
+    return {
+      scaleError: Math.abs((rect.width * img.naturalHeight) / img.naturalWidth - rect.height),
+      canvasError: Math.max(
+        ...(['top', 'left', 'width', 'height'] as const).map((axis) => Math.abs(canvas[axis] - rect[axis])),
+      ),
+      left: rect.left + rect.width * title[0] - cover.left,
+      right: cover.right - rect.left - rect.width * title[1],
+      top: rect.top + rect.height * title[2] - cover.top,
+      bottom: cover.bottom - rect.top - rect.height * title[3],
+    }
+  }, layout)
+  expect(fitted.scaleError).toBeLessThan(0.5)
+  expect(fitted.canvasError).toBeLessThan(0.5)
+  expect(Math.min(fitted.left, fitted.right, fitted.top, fitted.bottom)).toBeGreaterThan(0)
   const metrics = await layer.evaluate((plate, asset) => {
     const image = plate.parentElement!.previousElementSibling!.querySelector('img')!
     const art = image.getBoundingClientRect()
@@ -123,6 +143,13 @@ test('wide night and day plates are registered, articulate, and adapt across a c
   await expect.poll(() => advancing(day)).toBe(true)
   await expect(page.locator('.paper > .players')).toBeHidden()
 
+  await page.setViewportSize({ width: 940, height: 850 })
+  await registered(page, 'day', 'wide')
+  await expect(page.locator('#solo')).toBeInViewport()
+  await page.setViewportSize({ width: 680, height: 850 })
+  await registered(page, 'day', 'portrait')
+  await expect(page.locator('#eclipse')).toBeInViewport()
+
   await page.locator('#solo').click()
   await expect(page.locator('.casting')).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
@@ -132,6 +159,9 @@ test('wide night and day plates are registered, articulate, and adapt across a c
   await expect(themeSwitch).toHaveAccessibleName('Switch to day')
   await expect(themeSwitch).toBeEnabled({ timeout: 8000 })
   await registered(page, 'night', 'portrait')
+  await page.setViewportSize({ width: 320, height: 568 })
+  await registered(page, 'night', 'portrait')
+  await expect(page.locator('#eclipse')).toBeInViewport()
 
   await page.locator('#solo').click()
   await page.locator('#begin').click()

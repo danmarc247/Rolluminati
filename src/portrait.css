@@ -561,3 +561,25 @@ html:not(.daylight) .portrait-day .portrait-eye,
 .daylight .portrait-night .portrait-eye {
   animation-play-state: paused;
 }
+
+.portrait-turn,
+.portrait .response {
+  display: block;
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 77%;
+}
+.expression-veil {
+  position: absolute;
+  inset: 1px;
+  opacity: 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 42% 28%, #fac27966, #411d13 80%);
+  pointer-events: none;
+}
+.daylight .expression-veil {
+  background: radial-gradient(ellipse at 48% 32%, #ffedb483, #174150e8 80%);
+}
+.atelier .expression-veil {
+  border-radius: 0;
+}

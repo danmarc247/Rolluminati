@@ -1,0 +1,262 @@
+import { expect, test } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+
+const preferences = {
+  tray: ['water', 'fire', 'grass', 'ground', 'electric', 'fire', 'water', 'grass'],
+  difficulty: 'normal',
+  animal: 0,
+  opponent: 1,
+  music: false,
+  ambience: false,
+  effects: false,
+  reduce: false,
+  cover: 'nocturne',
+  field: 'eclipse',
+  wins: 0,
+  losses: 0,
+  inventory: [],
+}
+
+async function cover(page: Page) {
+  await page.addInitScript((preferences) => {
+    localStorage.setItem('rolluminati.1', JSON.stringify(preferences))
+  }, preferences)
+  await page.goto('/')
+  await expect(page.locator('.cover.paired')).toBeVisible()
+}
+
+function flower(page: Page, day: boolean, wide: boolean, name = 'crown') {
+  const panel = day ? '.day-print .players' : '.paper > .players'
+  const plate = wide ? '.wide-motion' : '.portrait-motion'
+  return page.locator(`${panel} ${plate} [data-poppy="${name}"]`)
+}
+
+async function center(petal: Locator) {
+  const bounds = await petal.boundingBox()
+  expect(bounds).not.toBeNull()
+  return { x: bounds!.x + bounds!.width / 2, y: bounds!.y + bounds!.height / 2 }
+}
+
+function reactions(petal: Locator) {
+  return petal
+    .locator('i')
+    .evaluate((head) => head.getAnimations().filter((animation) => animation.id === 'flower-touch').length)
+}
+
+async function daylight(page: Page) {
+  const scene = page.locator('.cover')
+  const switcher = page.locator('#eclipse')
+  await expect(scene).toHaveClass(/\bday\b/)
+  await expect(switcher).toBeEnabled({ timeout: 8000 })
+  await expect(scene.locator('.sunrise')).toHaveCSS('opacity', '1')
+  await expect(scene.locator('.lake')).toBeVisible()
+  await expect(scene.locator('.lake')).toHaveCSS('background-image', /lilies\.webp/)
+  const lake = await scene.locator('.lake').boundingBox()
+  const painting = await scene.locator('.day-print > picture').boundingBox()
+  expect(lake!.y - painting!.y).toBeCloseTo(painting!.height * 0.6304, 0)
+  expect(lake!.y + lake!.height).toBeCloseTo(painting!.y + painting!.height, 0)
+}
+
+async function enamel(page: Page, day: boolean) {
+  const faces = [
+    { button: '#solo', opacity: '0.91', channel: 0 },
+    { button: '#duel', opacity: '0.91', channel: 2 },
+    { button: '#learn', opacity: '1', channel: 0 },
+  ]
+  const paints: number[][] = []
+  for (const { button, opacity, channel } of faces) {
+    const face = page.locator(`${button} .day-face`)
+    await expect(face).toHaveCSS('opacity', day ? opacity : '0')
+    await expect(face).toHaveCSS('pointer-events', 'none')
+    await expect(face).toHaveAttribute('aria-hidden', 'true')
+    const swatch = await face.locator('stop').first().getAttribute('stop-color')
+    expect(swatch).toMatch(/^#[0-9a-f]{6}$/i)
+    const paint = swatch!
+      .slice(1)
+      .match(/../g)!
+      .map((value) => Number.parseInt(value, 16))
+    expect(paint[channel]).toBe(Math.max(...paint))
+    paints.push(paint)
+  }
+  // The gold face has a brighter green channel than either red or teal.
+  expect(paints[2][1]).toBeGreaterThan(Math.max(paints[0][1], paints[1][1]) + 55)
+}
+
+async function leftLilyTouch(page: Page) {
+  const pad = page.locator('.lake .lily.left')
+  await expect(pad).toBeVisible()
+  const rect = await pad.boundingBox()
+  expect(rect).not.toBeNull()
+  const x = rect!.x + rect!.width * 0.2
+  const y = rect!.y + rect!.height / 2
+  expect(
+    await page.evaluate(
+      ({ x, y }) => {
+        const hit = document.elementFromPoint(x, y)
+        return !!hit?.closest('.cover') && !hit.closest('button,a,input')
+      },
+      { x, y },
+    ),
+  ).toBe(true)
+  await page.touchscreen.tap(x, y)
+  return pad
+}
+
+test.describe('flowers with motion', () => {
+  test.use({ reducedMotion: 'no-preference', hasTouch: true })
+
+  for (const wide of [false, true]) {
+    test(`poppies respond to touch under both themes on a ${wide ? 'wide' : 'portrait'} cover`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(wide ? { width: 1100, height: 720 } : { width: 390, height: 844 })
+      await cover(page)
+      const night = flower(page, false, wide)
+      const day = flower(page, true, wide)
+      await expect(night).toBeVisible()
+      const a = await center(night)
+      await page.touchscreen.tap(a.x, a.y)
+      await expect.poll(() => reactions(night)).toBe(1)
+      await expect(page.locator('.cover')).not.toHaveClass(/\bday\b/)
+
+      await page.locator('#eclipse').tap()
+      await expect(page.locator('.cover')).toHaveClass(/\bday\b/)
+      await expect(page.locator('#eclipse')).toBeEnabled({ timeout: 8000 })
+      if (wide) expect(await page.locator('.cover').evaluate((node) => node.scrollTop)).toBe(0)
+      await expect(day).toBeVisible()
+      const b = await center(day)
+      await page.touchscreen.tap(b.x, b.y)
+      await expect.poll(() => reactions(day)).toBe(1)
+      await expect(day).toHaveCSS('pointer-events', 'none')
+      await page.locator('#solo').tap()
+      await expect(page.locator('.casting')).toBeVisible()
+      await expect(page.locator('[data-poppy]')).toHaveCount(0)
+    })
+  }
+
+  test('the painted eclipse has a luminous ring, a clear center, and animated light', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await cover(page)
+    const canvas = page.locator('canvas[data-atmosphere]')
+    await expect(canvas).toBeVisible()
+    await expect(canvas).toHaveCSS('pointer-events', 'none')
+    const sample = () =>
+      canvas.evaluate((surface: HTMLCanvasElement) => {
+        const ctx = surface.getContext('2d')!
+        const x = Math.round((surface.width * 192) / 390)
+        const y = Math.round((surface.height * 218.5) / 844)
+        const width = Math.round((surface.width * 52) / 390)
+        const pixels = ctx.getImageData(x - Math.floor(width / 2), y - 2, width, 5).data
+        let alpha = 0
+        for (let i = 3; i < pixels.length; i += 4) alpha += pixels[i]
+        return { center: ctx.getImageData(x, y, 1, 1).data[3], alpha }
+      })
+    await expect.poll(async () => (await sample()).alpha).toBeGreaterThan(0)
+    const first = await sample()
+    expect(first.center).toBe(0)
+    await expect.poll(async () => (await sample()).alpha).not.toBe(first.alpha)
+  })
+
+  test('the completed day transition reveals three enamel faces and the left lily responds without a click-through action', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await cover(page)
+    await expect(page.locator('.sunrise')).toHaveCSS('opacity', '0')
+    await enamel(page, false)
+    await page.locator('#eclipse').tap()
+    await daylight(page)
+    await enamel(page, true)
+    const lake = page.locator('.lake')
+    expect(await lake.evaluate((el) => getComputedStyle(el, '::after').animationName)).toBe('waterline')
+
+    await page.locator('.cover').evaluate((el) => {
+      el.dataset.buttonClicks = '0'
+      el.addEventListener(
+        'click',
+        (event) => {
+          if (event.target instanceof Element && event.target.closest('button')) {
+            el.dataset.buttonClicks = String(Number(el.dataset.buttonClicks) + 1)
+          }
+        },
+        { capture: true },
+      )
+    })
+    const pad = await leftLilyTouch(page)
+    await expect
+      .poll(() => pad.evaluate((el) => el.getAnimations().some((animation) => animation.id === 'lily-touch')))
+      .toBe(true)
+    await expect(lake.locator('b').first()).toBeVisible()
+    await expect(page.locator('.cover.day')).toHaveAttribute('data-button-clicks', '0')
+    await expect(page.locator('dialog[open], .casting, .board')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Play vs CPU' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Private duel' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'How to play' })).toBeEnabled()
+  })
+})
+
+test.describe('still daylight', () => {
+  test.use({ reducedMotion: 'reduce', hasTouch: true })
+
+  test('reduced motion keeps the lake and enamel visible and suppresses lily touch effects', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await cover(page)
+    await page.locator('#eclipse').tap()
+    await daylight(page)
+    await enamel(page, true)
+    const pad = await leftLilyTouch(page)
+    await expect(page.locator('.cover.day')).toBeVisible()
+    await expect(page.locator('dialog[open], .casting, .board')).toHaveCount(0)
+    await expect(page.locator('.lake b')).toHaveCount(0)
+    expect(
+      await pad.evaluate((el) => el.getAnimations().filter((animation) => animation.playState === 'running')),
+    ).toHaveLength(0)
+    await expect(page.locator('canvas[data-atmosphere]')).toBeHidden()
+  })
+})
+
+test('reduced motion presents the printed flowers and keeps the menu interactive', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await cover(page)
+  const night = flower(page, false, false)
+  await expect(night).toBeHidden()
+  await expect(page.locator('canvas[data-atmosphere]')).toBeHidden()
+  await page.mouse.click(38, 21)
+  expect(await reactions(night)).toBe(0)
+  await page.locator('#eclipse').click()
+  await expect(page.locator('.cover')).toHaveClass(/\bday\b/)
+  await expect(flower(page, true, false)).toBeHidden()
+  await page.locator('#solo').click()
+  await expect(page.locator('.casting')).toBeVisible()
+})
+
+test('wrist, fingertip, gaze and gilt each have an independent motion track', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await cover(page)
+  await expect(page.locator('.calligraphy.engraved')).toHaveCount(2)
+  for (const panel of ['.paper > .players', '.day-print .players']) {
+    if (panel.startsWith('.day')) await page.locator('#eclipse').click()
+    const motion = page.locator(panel + ' .portrait-motion')
+    await expect(motion).toBeVisible()
+    const names = await motion.evaluate((root) =>
+      ['.knuckle', '.knuckle .digit', '.foot .digit', '.living-eye b'].map(
+        (s) => getComputedStyle(root.querySelector(s)!).animationName,
+      ),
+    )
+    expect(names).toEqual(['rest-fingers', 'flex-index', 'flex-index', 'watch'])
+    await page.mouse.move(110, 220)
+    await expect
+      .poll(() =>
+        motion
+          .locator('.living-eye b')
+          .first()
+          .evaluate((n) => n.style.getPropertyValue('--gx')),
+      )
+      .toMatch(/^-0\./)
+    await page.mouse.move(315, 300)
+  }
+})

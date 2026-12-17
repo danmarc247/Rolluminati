@@ -7,13 +7,15 @@ type ReliefMap = {
   height: number
   nx: Float32Array
   ny: Float32Array
+  nz: Float32Array
   lift: Float32Array
   mask: Uint8ClampedArray
 }
 
 const atlasDimensions = { width: 1024, height: 1536 }
 const images = new Map<string, Promise<HTMLImageElement>>()
-const maps = new Map<string, Promise<ReliefMap>>()
+const maps = new Map<string, ReliefMap>()
+let probe: HTMLCanvasElement | undefined
 
 function getImage(url: string): Promise<HTMLImageElement> {
   const cached = images.get(url)
@@ -65,21 +67,20 @@ function layer(host: HTMLElement, pseudo?: '::before' | '::after'): Surface | un
       : value.endsWith('px')
         ? Number.parseFloat(value)
         : 0
+  if (!pseudo) return { host, crop, inset: [0, 0, 0, 0], flip: false }
   const width = host.clientWidth
   const height = host.clientHeight
-  const inset: Surface['inset'] = pseudo
-    ? [
-        length(style.top, height),
-        length(style.right, width),
-        length(style.bottom, height),
-        length(style.left, width),
-      ]
-    : [0, 0, 0, 0]
-  if (pseudo && style.width.endsWith('px')) {
+  const inset: Surface['inset'] = [
+    length(style.top, height),
+    length(style.right, width),
+    length(style.bottom, height),
+    length(style.left, width),
+  ]
+  if (style.width.endsWith('px')) {
     if (style.right === 'auto') inset[1] = width - inset[3] - length(style.width, width)
     if (style.left === 'auto') inset[3] = width - inset[1] - length(style.width, width)
   }
-  if (pseudo && style.height.endsWith('px')) {
+  if (style.height.endsWith('px')) {
     if (style.bottom === 'auto') inset[2] = height - inset[0] - length(style.height, height)
     if (style.top === 'auto') inset[0] = height - inset[2] - length(style.height, height)
   }
@@ -109,60 +110,52 @@ function selectSurface(control: HTMLElement, hit?: Element): Surface | undefined
   return layer(control, dayToggle ? '::after' : '::before') ?? layer(control) ?? layer(control, '::after')
 }
 
-function mapFor(surface: Surface): Promise<ReliefMap> {
+function buildMap(surface: Surface, image: HTMLImageElement): ReliefMap | undefined {
   const { crop, flip } = surface
-  const key = [crop.url, crop.x, crop.y, crop.width, crop.height, flip].join(':')
-  const cached = maps.get(key)
-  if (cached) return cached
-  const loading = getImage(crop.url).then((image) => {
-    const scale = Math.min(72 / crop.width, 48 / crop.height)
-    const width = Math.max(12, Math.round(crop.width * scale))
-    const height = Math.max(12, Math.round(crop.height * scale))
-    const probe = document.createElement('canvas')
-    probe.width = width
-    probe.height = height
-    const context = probe.getContext('2d', { willReadFrequently: true })
-    if (!context) throw new Error('Canvas 2D is unavailable')
-    if (flip) {
-      context.translate(width, 0)
-      context.scale(-1, 1)
+  const scale = Math.min(72 / crop.width, 48 / crop.height)
+  const width = Math.max(12, Math.round(crop.width * scale))
+  const height = Math.max(12, Math.round(crop.height * scale))
+  probe ??= document.createElement('canvas')
+  if (probe.width !== width) probe.width = width
+  if (probe.height !== height) probe.height = height
+  const context = probe.getContext('2d', { willReadFrequently: true })
+  if (!context) return
+  context.setTransform(1, 0, 0, 1, 0, 0)
+  context.clearRect(0, 0, width, height)
+  if (flip) context.setTransform(-1, 0, 0, 1, width, 0)
+  context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height)
+  const pixels = context.getImageData(0, 0, width, height).data
+  const size = width * height
+  const heightMap = new Float32Array(size)
+  const mask = new Uint8ClampedArray(size)
+  for (let i = 0; i < size; i++) {
+    const offset = i * 4
+    const alpha = pixels[offset + 3]
+    mask[i] = alpha < 12 ? 0 : alpha
+    heightMap[i] =
+      ((pixels[offset] * 0.46 + pixels[offset + 1] * 0.42 + pixels[offset + 2] * 0.12) / 255) * (alpha / 255)
+  }
+  const nx = new Float32Array(size)
+  const ny = new Float32Array(size)
+  const nz = new Float32Array(size)
+  const lift = new Float32Array(size)
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x
+      if (!mask[i]) continue
+      const dx = heightMap[y * width + Math.min(width - 1, x + 1)] - heightMap[y * width + Math.max(0, x - 1)]
+      const dy = heightMap[Math.min(height - 1, y + 1) * width + x] - heightMap[Math.max(0, y - 1) * width + x]
+      const normalX = dx * 2.7
+      const normalY = dy * 2.7
+      const inverse = 1 / Math.hypot(1, normalX, normalY)
+      nx[i] = normalX * inverse
+      ny[i] = normalY * inverse
+      nz[i] = inverse
+      const brightness = heightMap[i]
+      const warm = Math.max(0, (pixels[i * 4] - pixels[i * 4 + 2]) / 255)
+      lift[i] = Math.min(1, (Math.abs(dx) + Math.abs(dy)) * 2.7 + brightness * 0.22 + warm * 0.38)
     }
-    context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height)
-    const pixels = context.getImageData(0, 0, width, height).data
-    const size = width * height
-    const heightMap = new Float32Array(size)
-    const mask = new Uint8ClampedArray(size)
-    for (let i = 0; i < size; i++) {
-      const offset = i * 4
-      const r = pixels[offset]
-      const g = pixels[offset + 1]
-      const b = pixels[offset + 2]
-      const alpha = pixels[offset + 3]
-      mask[i] = alpha < 12 ? 0 : alpha
-      heightMap[i] = ((r * 0.46 + g * 0.42 + b * 0.12) / 255) * (alpha / 255)
-    }
-    const nx = new Float32Array(size)
-    const ny = new Float32Array(size)
-    const lift = new Float32Array(size)
-    for (let y = 0; y < height; y++)
-      for (let x = 0; x < width; x++) {
-        const i = y * width + x
-        if (!mask[i]) continue
-        const dx =
-          heightMap[y * width + Math.min(width - 1, x + 1)] - heightMap[y * width + Math.max(0, x - 1)]
-        const dy =
-          heightMap[Math.min(height - 1, y + 1) * width + x] - heightMap[Math.max(0, y - 1) * width + x]
-        nx[i] = dx * 2.7
-        ny[i] = dy * 2.7
-        const brightness = heightMap[i]
-        const warm = Math.max(0, (pixels[i * 4] - pixels[i * 4 + 2]) / 255)
-        lift[i] = Math.min(1, (Math.abs(dx) + Math.abs(dy)) * 2.7 + brightness * 0.22 + warm * 0.38)
-      }
-    return { width, height, nx, ny, lift, mask }
-  })
-  if (maps.size >= 24) maps.delete(maps.keys().next().value!)
-  maps.set(key, loading)
-  return loading
+  return { width, height, nx, ny, nz, lift, mask }
 }
 
 class SpecularRelief {
@@ -175,6 +168,8 @@ class SpecularRelief {
   private normals?: ReliefMap
   private pixels?: ImageData
   private frame = 0
+  private building?: number
+  private readonly idleBuild = typeof window.requestIdleCallback === 'function'
   private version = 0
   private x = 0.47
   private y = 0.37
@@ -190,32 +185,8 @@ class SpecularRelief {
       this.state = state
       this.surface = selectSurface(control, event.target instanceof Element ? event.target : undefined)
       if (!this.surface) return
-      const { host } = this.surface
-      this.geometry = host.getBoundingClientRect()
-      const current = this.version
-      void mapFor(this.surface)
-        .then((normals) => {
-          if (current !== this.version || !control.isConnected || !host.isConnected || !this.surface) return
-          this.canvas ??= document.createElement('canvas')
-          this.canvas.className = 'specular-relief'
-          this.canvas.ariaHidden = 'true'
-          this.canvas.width = normals.width
-          this.canvas.height = normals.height
-          const context = this.canvas.getContext('2d')
-          if (!context) return
-          const [top, right, bottom, left] = this.surface.inset
-          this.canvas.style.inset = `${top}px ${right}px ${bottom}px ${left}px`
-          this.canvas.style.width = `calc(100% - ${left + right}px)`
-          this.canvas.style.height = `calc(100% - ${top + bottom}px)`
-          this.context = context
-          this.normals = normals
-          this.pixels = context.createImageData(normals.width, normals.height)
-          host.append(this.canvas)
-          this.schedule()
-        })
-        .catch(() => {
-          /* The CSS reflection remains available without the atlas. */
-        })
+      this.geometry = this.surface.host.getBoundingClientRect()
+      this.prepare(this.surface, control)
     }
 
     if (event instanceof PointerEvent && this.geometry && this.surface) {
@@ -235,8 +206,70 @@ class SpecularRelief {
     this.schedule()
   }
 
+  private prepare(surface: Surface, control: HTMLElement) {
+    const { crop, flip, host } = surface
+    const key = [crop.url, crop.x, crop.y, crop.width, crop.height, flip].join(':')
+    const cached = maps.get(key)
+    if (cached) {
+      this.attach(surface, cached)
+      return
+    }
+    const version = this.version
+    const current = () => version === this.version && control.isConnected && host.isConnected
+    void getImage(crop.url).then(image => {
+      if (!current()) return
+      const build = () => {
+        this.building = undefined
+        if (!current()) return
+        try {
+          const warmed = maps.get(key)
+          const normals = warmed ?? buildMap(surface, image)
+          if (!normals) return
+          if (!warmed) {
+            if (maps.size >= 24) maps.delete(maps.keys().next().value!)
+            maps.set(key, normals)
+          }
+          this.attach(surface, normals)
+        } catch {
+          /* The CSS reflection remains available without the atlas. */
+        }
+      }
+      // The CSS sheen already gives feedback. Decode and build a map only
+      // when the pointer or focus still belongs to this control.
+      this.building = this.idleBuild
+        ? window.requestIdleCallback(build, { timeout: 140 })
+        : window.setTimeout(build, 24)
+    }).catch(() => {
+      /* The CSS reflection remains available without the atlas. */
+    })
+  }
+
+  private attach(surface: Surface, normals: ReliefMap) {
+    this.canvas ??= document.createElement('canvas')
+    this.canvas.className = 'specular-relief'
+    this.canvas.ariaHidden = 'true'
+    this.canvas.width = normals.width
+    this.canvas.height = normals.height
+    const context = this.canvas.getContext('2d')
+    if (!context) return
+    const [top, right, bottom, left] = surface.inset
+    this.canvas.style.inset = `${top}px ${right}px ${bottom}px ${left}px`
+    this.canvas.style.width = `calc(100% - ${left + right}px)`
+    this.canvas.style.height = `calc(100% - ${top + bottom}px)`
+    this.context = context
+    this.normals = normals
+    this.pixels = context.createImageData(normals.width, normals.height)
+    surface.host.append(this.canvas)
+    this.schedule()
+  }
+
   clear(): void {
     this.version++
+    if (this.building !== undefined) {
+      if (this.idleBuild) window.cancelIdleCallback(this.building)
+      else window.clearTimeout(this.building)
+      this.building = undefined
+    }
     this.control = this.surface = this.geometry = this.normals = this.pixels = undefined
     cancelAnimationFrame(this.frame)
     this.frame = 0
@@ -251,7 +284,7 @@ class SpecularRelief {
   private draw(): void {
     this.frame = 0
     if (!this.control?.isConnected || !this.normals || !this.pixels || !this.context || !this.canvas) return
-    const { width, height, nx, ny, lift, mask } = this.normals
+    const { width, height, nx, ny, nz, lift, mask } = this.normals
     const { data } = this.pixels
     for (let row = 0; row < height; row++)
       for (let col = 0; col < width; col++) {
@@ -262,8 +295,7 @@ class SpecularRelief {
         const distance = dx * dx + dy * dy
         const directional = Math.max(
           0,
-          (1 + nx[index] * dx + ny[index] * dy) /
-            Math.sqrt((1 + distance) * (1 + nx[index] ** 2 + ny[index] ** 2)),
+          (nz[index] + nx[index] * dx + ny[index] * dy) / Math.sqrt(1 + distance),
         )
         const sheen = directional ** 7 * Math.max(0, 1 - distance * 0.66)
         const peak = directional ** 20 * lift[index]

@@ -145,3 +145,14 @@ body .cover.day .invitation :is(#solo, #duel) {
 .day .invitation .gear {
   filter: brightness(1.16) saturate(1.22);
 }
+
+.still .lily,
+.still .lake::after {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lily,
+  .lake::after {
+    animation: none;
+  }
+}

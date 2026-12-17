@@ -543,6 +543,8 @@ a {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  animation-delay: 0s !important;
 }
 .still .motes {
   display: none;
@@ -550,32 +552,6 @@ a {
 
 #eclipse {
   padding: 0;
-}
-.glint {
-  position: absolute;
-  left: 8%;
-  top: 3%;
-  width: 86%;
-  height: 13%;
-  overflow: hidden;
-  mix-blend-mode: soft-light;
-}
-.glint::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(112deg, transparent 32%, #fff5b99c, transparent 68%);
-  animation: waxlight 10s infinite var(--drift);
-}
-@keyframes waxlight {
-  0%,
-  30% {
-    transform: translateX(-84%);
-  }
-  93%,
-  100% {
-    transform: translateX(84%);
-  }
 }
 dialog {
   background:

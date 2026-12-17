@@ -1,0 +1,59 @@
+/* The cover, its optical layers and the effects canvas share the painted
+   plate's bounds. The menu remains a sibling in viewport coordinates. */
+.cover {
+  container-type: inline-size;
+  --cover-plate-ratio: calc(864 / 1821);
+  --cover-plate-height: 100dvh;
+  --cover-plate-width: min(108cqw, max(100cqw, calc(var(--cover-plate-height) * var(--cover-plate-ratio))));
+  --cover-painted-height: calc(var(--cover-plate-width) / var(--cover-plate-ratio));
+}
+.cover.day {
+  --cover-plate-ratio: calc(863 / 1823);
+}
+.cover > .paper,
+.cover > canvas[data-atmosphere] {
+  inset: 0 auto auto 50% !important;
+  width: var(--cover-plate-width) !important;
+  height: var(--cover-painted-height) !important;
+  translate: -50% 0;
+}
+.cover > .paper img {
+  object-fit: cover;
+  object-position: center top;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .cover {
+    /* A wider portrait gets a centered poster with a narrow matte. On a
+       tall phone, a little extra width keeps the artwork in view without
+       cropping away the lettering and corner ornaments. */
+    max-width: calc(var(--cover-plate-height) * 0.498);
+    margin-inline: auto;
+  }
+}
+@media (max-height: 545px) and (orientation: portrait) {
+  .cover {
+    --cover-plate-height: 545px;
+  }
+}
+
+@media (aspect-ratio > 1/1) {
+  .cover,
+  .cover.day {
+    --cover-plate-ratio: calc(1586 / 992);
+    /* Keep both the duelists and the title visible. A compact landscape
+       trims the lower border first; near square, the base shows below it. */
+    --cover-plate-width: 100cqw;
+  }
+}
+@media (1/1 < aspect-ratio < 3/2) {
+  .cover > .invitation {
+    top: calc(var(--cover-painted-height) * 0.37);
+    bottom: max(6%, calc(100% - var(--cover-painted-height) * 0.95));
+    gap: clamp(4px, calc(var(--cover-painted-height) * 0.014), 14px);
+  }
+  .cover > .invitation .action {
+    height: clamp(40px, calc(var(--cover-painted-height) * 0.099), 80px);
+    min-height: 40px;
+  }
+}

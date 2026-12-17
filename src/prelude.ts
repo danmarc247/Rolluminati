@@ -74,19 +74,34 @@ export function prelude(start: () => void): void {
     if (connection?.saveData) return
     // Stagger the decodes. A burst of eight bitmaps could otherwise steal
     // the first frame from a theme change on a high-density phone.
-    const groups = [
-      ['inlay', 'fox', 'rivals'],
-      ['gauge', 'eclipse' + suffix],
-      ['light-fox', 'light-rivals', 'glass' + suffix],
+    const assets = [
+      'inlay',
+      'fox',
+      'rivals',
+      'gauge',
+      'eclipse' + suffix,
+      'light-fox',
+      'light-rivals',
+      'glass' + suffix,
     ]
-    const warm = () => {
-      const batch = groups.shift()
-      if (!batch) return
-      const loaded = batch.map((name) => decode(name, 'low'))
-      if (groups.length === 1) void import('./dice').catch(() => {})
-      if (groups.length) void Promise.allSettled(loaded).then(() => window.setTimeout(warm, 180))
+    const schedule = () =>
+      window.setTimeout(() => {
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: 750 })
+        else requestAnimationFrame(warm)
+      }, 130)
+    function warm() {
+      if (document.hidden || document.querySelector('#eclipse:disabled')) {
+        window.setTimeout(schedule, 600)
+        return
+      }
+      const name = assets.shift()
+      if (!name) {
+        void import('./dice').catch(() => {})
+        return
+      }
+      void decode(name, 'low').then(schedule, schedule)
     }
-    requestAnimationFrame(() => window.setTimeout(warm, 120))
+    requestAnimationFrame(schedule)
   }
 
   for (const job of jobs) {

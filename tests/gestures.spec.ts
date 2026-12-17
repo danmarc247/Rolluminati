@@ -60,7 +60,7 @@ for (const day of [false, true]) {
     await expect(page.locator('html')).toHaveClass(day ? /\bdaylight\b/ : /^(?!.*\bdaylight\b)/)
     await page.mouse.move(2, 2)
     await expect(enabled).toHaveCount(4)
-    const idle = await gestures(page, castPortraits, 5, 'casting')
+    const idle = await gestures(page, castPortraits, 10, 'casting')
 
     for (let id = 0; id < 4; id++) {
       const animal = animals.nth(id)
@@ -68,7 +68,7 @@ for (const day of [false, true]) {
       // Wait until the reveal has settled and the live card itself receives input.
       await animal.hover()
       await expect(portrait).toHaveAttribute('data-attentive', '')
-      const [invitations] = await gestures(page, portrait, 3, 'attention')
+      const [invitations] = await gestures(page, portrait, 6, 'attention')
       for (const invitation of invitations)
         expect(idle[id].has(invitation.replace(/^attention-/, 'casting-'))).toBe(false)
       await page.mouse.move(2, 2)
@@ -158,15 +158,15 @@ test('the real duel maps a lead and HP thresholds onto the four combat mood laye
   }
 })
 
-test('every combat mood plays a full 24-gesture deck for each animal in each palette', async ({ page }) => {
-  test.setTimeout(60_000)
+test('every combat mood plays a full 48-gesture deck for each animal in each palette', async ({ page }) => {
+  test.setTimeout(100_000)
   await freeze(page)
   await page.goto('/')
   await page.locator('#solo').click({ force: true })
   await expect(page.locator('.casting .portrait')).toHaveCount(4)
   // Use copies of the production portrait markup outside the casting
   // screen. A fixed stage isolates the motion scheduler from CPU turns
-  // and lets two dozen gestures elapse without advancing combat.
+  // and lets four dozen gestures elapse without advancing combat.
   await page.evaluate(() => {
     const copies = [...document.querySelectorAll<HTMLElement>('.casting .portrait')].map(
       (node) => node.cloneNode(true) as HTMLElement,
@@ -199,7 +199,7 @@ test('every combat mood plays a full 24-gesture deck for each animal in each pal
         { day, mood },
       )
       // Palette/face changes allow the old gesture to finish first.
-      await gestures(page, portraits, 24, 'match')
+      await gestures(page, portraits, 48, 'match')
     }
   }
   await portraits.first().evaluate((el) => {
@@ -213,4 +213,33 @@ test('every combat mood plays a full 24-gesture deck for each animal in each pal
     document.dispatchEvent(new Event('visibilitychange'))
   })
   await expect(page.locator('#stage .portrait[data-moving], #stage .portrait[data-gesture]')).toHaveCount(0)
+})
+
+test('a change of temper passes through half-light and keeps the last requested face', async ({ page }) => {
+  await page.route('**/audio/**', (r) => r.abort())
+  await page.goto('/#atelier')
+  const fox = page.locator('.atelier-portrait').first()
+  await fox.scrollIntoViewIfNeeded()
+  const blend = await fox.evaluate((button: HTMLElement) => {
+    button.click()
+    const stack = button.querySelectorAll<HTMLElement>('.portrait')
+    const clock = stack[1].getAnimations().find((a) => a.id === 'expression-change')!
+    const duration = Number(clock.effect!.getTiming().duration)
+    clock.pause()
+    clock.currentTime = duration / 2
+    const intermediate = Number(getComputedStyle(stack[1]).opacity)
+    const eyes = stack[1].querySelector('.portrait-night .portrait-eye')!.getAnimations().length
+    button.click()
+    button.click()
+    const faces = Array.from(stack, (layer) => layer.dataset.face)
+    clock.finish()
+    return { duration, intermediate, eyes, faces }
+  })
+  expect(blend.duration).toBeGreaterThan(1000)
+  expect(blend.intermediate).toBeGreaterThan(0.1)
+  expect(blend.intermediate).toBeLessThan(0.95)
+  expect(blend.eyes).toBeGreaterThan(1)
+  expect(blend.faces).toEqual(['0', '1'])
+  await expect(fox.locator('.portrait[aria-hidden="false"]')).toHaveAttribute('data-face', '3')
+  await expect(fox.locator('.portrait').nth(1)).toHaveCSS('opacity', '0')
 })

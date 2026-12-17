@@ -25,6 +25,8 @@ async function enter(page: Page, state?: State) {
   )
   await page.goto('/')
   await click(page, 'solo')
+  // Isolate queue capacity from Normal's immediate reservation after reveal.
+  if (!state) await page.locator('[data-level=easy]').click({ force: true })
   await click(page, state ? 'continue' : 'begin')
   await expect(page.locator('.board')).toBeVisible()
 }
@@ -100,6 +102,13 @@ test('a sixth-gem wager and palette switch wait for the owner before the recap',
   await page.clock.fastForward(35000)
   expect((await snapshot(page)).phase).toBe('wager')
   await click(page, 'cash')
+  await expect(page.locator('#heading')).toHaveText('Wager passed')
+  await expect(page.locator('#round')).toHaveText('Round 1')
+  await expect(page.locator('#clock')).toHaveText('0:00')
+  await page.clock.fastForward(3000)
+  await expect(page.locator('#heading')).toHaveText('Wager passed')
+  await expect(page.locator('#keep-dice')).toHaveCount(0)
+  await click(page, 'wager-continue')
   await expect(page.locator('#keep-dice')).toBeVisible()
   await click(page, 'round-save')
   await expect(page.locator('#solo')).toHaveText('Resume duel')

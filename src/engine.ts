@@ -125,6 +125,7 @@ function hurt(s: State, target: Side, amount: number): number {
 
 function consumeItem(s: State, side: Side, slot: number) {
   s.inventory[side].splice(slot, 1)
+  s.charmReserve?.[side].splice(slot, 1)
   const armed = s.charmSlot[side]
   if (armed === null) return
   if (armed === slot) {
@@ -170,6 +171,14 @@ function nextGem(s: State, rng: () => number) {
   s.gems = newGems(rng)
   s.trays = [s.trays[0].slice(0, traySize), s.trays[1].slice(0, traySize)]
   s.spent = [[], []]
+  for (const side of [0, 1] as const) {
+    const slot = s.charmSlot[side]
+    if (slot === null || s.charm[side] >= 3) continue
+    const reserve = (s.charmReserve ??= [[], []])
+    reserve[side] = s.inventory[side].map((_, index) =>
+      index === slot ? s.charm[side] : (reserve[side][index] ?? null),
+    )
+  }
   s.charm = [0, 0]
   s.charmSlot = [null, null]
   s.queue = []
@@ -337,27 +346,32 @@ export function counterTarget(s: State, side: Side, element: Element): Die | und
   }
 }
 
-/** A die can reach through its own contiguous same-element chain.
- * The pair cache prevents repeat damage when unrelated dice land. */
+function strike(s: State, attacker: Die, target: Die): void {
+  if (
+    attacker.value === 0 ||
+    target.value === 0 ||
+    attacker.side === target.side ||
+    !beats(attacker.element, target.element) ||
+    target.damagedBy?.includes(attacker.id)
+  )
+    return
+  target.damagedBy ??= []
+  target.damagedBy.push(attacker.id)
+  target.value--
+  record(s, 'counter', attacker.side, target.value)
+}
+
+// Resolve the new contact first. A die it knocks out cannot hit across an
+// older boundary, and removed dice open new boundaries on a later landing.
 function contact(s: State, incoming: Die, target?: Die) {
-  const strikes: [Die, Die][] = target ? [[incoming, target]] : []
+  const neighbor = s.dice.at(-2)
+  if (target) strike(s, incoming, target)
+  if (neighbor) strike(s, neighbor, incoming)
   for (let index = 1; index < s.dice.length; index++) {
     const left = s.dice[index - 1]
     const right = s.dice[index]
-    strikes.push([left, right], [right, left])
-  }
-  for (const [attacker, target] of strikes) {
-    if (
-      attacker.side === target.side ||
-      !beats(attacker.element, target.element) ||
-      target.damagedBy?.includes(attacker.id) ||
-      target.value === 0
-    )
-      continue
-    target.damagedBy ??= []
-    target.damagedBy.push(attacker.id)
-    target.value--
-    record(s, 'counter', attacker.side, target.value)
+    strike(s, left, right)
+    strike(s, right, left)
   }
   s.dice = s.dice.filter((die) => die.value > 0)
 }
@@ -438,9 +452,11 @@ function useItem(s: State, side: Side, slot: number) {
     record(s, 'item', side, amount, item)
   } else if (item === 'charm') {
     if (s.charm[side] > 0) return false
-    s.charm[side] = 3
+    const reserve = s.charmReserve?.[side]
+    s.charm[side] = reserve?.[slot] ?? 3
+    if (reserve && slot < reserve.length) reserve[slot] = null
     s.charmSlot[side] = slot
-    record(s, 'item', side, 3, item)
+    record(s, 'item', side, s.charm[side], item)
     return true
   } else {
     if (queueFull(s)) return false

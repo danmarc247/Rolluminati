@@ -124,9 +124,33 @@ test('a roll exactly at its reveal boundary survives a wager and can resume afte
   act(state, 0, { type: 'cash-out' }, six)
   assert.deepEqual(parse(snapshot), snapshot)
   advance(state, 800, six)
-  assert.equal(state.dice.length, 1)
-  assert.equal(state.dice[0]?.slot, 1)
+  assert.deepEqual(state.dice.map((die) => die.slot), [1])
+  assert.equal(state.dice[0]?.expires, 20_800)
   assert.deepEqual(parse(snapshot), snapshot)
+})
+
+test('a save with an exact fractional die expiration retains that deadline', () => {
+  const snapshot = setup()
+  act(snapshot.state, 0, { type: 'throw', slot: 0 })
+  advance(snapshot.state, 650, six)
+  assert.equal(snapshot.state.dice[0].expires, 10_650)
+  const resumed = parse(snapshot)
+  assert.deepEqual(resumed, snapshot)
+  advance(resumed!.state, 10_000, six)
+  assert.deepEqual(resumed!.state.dice, [])
+})
+
+test('an older tick-aligned save cannot restore more than ten seconds of die life', () => {
+  const snapshot = setup()
+  act(snapshot.state, 0, { type: 'throw', slot: 0 })
+  advance(snapshot.state, 650, six)
+  snapshot.state.dice[0].expires = 11_000
+  const resumed = parse(snapshot)
+  assert.equal(resumed?.state.dice[0].expires, 10_650)
+  advance(resumed!.state, 9999, six)
+  assert.equal(resumed!.state.dice.length, 1)
+  advance(resumed!.state, 1, six)
+  assert.deepEqual(resumed!.state.dice, [])
 })
 
 test('malformed, incomplete and stale solo saves are ignored', () => {
@@ -139,7 +163,6 @@ test('malformed, incomplete and stale solo saves are ignored', () => {
     { ...snapshot, version: 3 },
     { ...snapshot, level: 'legendary' },
     { ...snapshot, cast: [1, 4] },
-    { ...snapshot, cast: [2, 2] },
     { ...snapshot, cast: { 0: 0, 1: 1, length: 2 } },
     { ...snapshot, state: null },
     { ...snapshot, state: { phase: 'play' } },
@@ -263,6 +286,14 @@ test('solo saves preserve an armed charm and reject inconsistent charge and slot
   assert.deepEqual(state.inventory[0], [])
 })
 
+test('Exhibition saves permit every mirror pairing and still validate both cast indices', () => {
+  for (const animal of [0, 1, 2, 3]) {
+    const snapshot: Snapshot = { ...setup(), cast: [animal, animal] }
+    assert.deepEqual(parse(snapshot), snapshot)
+  }
+  assert.equal(parse({ ...setup(), cast: [4, 4] }), null)
+})
+
 test('solo saves validate the campaign and permit the scheduled mirror match', () => {
   let campaign = createCampaign(0, six)
   const snapshot: Snapshot = { ...setup(), cast: [0, campaign.opponent], campaign }
@@ -275,7 +306,6 @@ test('solo saves validate the campaign and permit the scheduled mirror match', (
     assert.equal(parse({ ...duel, cast: [1, campaign.opponent] }), null)
     assert.equal(parse({ ...duel, campaign: { ...campaign, score: -1 } }), null)
     assert.equal(parse({ ...duel, campaign: { ...campaign, status: 'lost' } }), null)
-    if (stage === 3) assert.equal(parse({ ...duel, campaign: undefined }), null)
   }
   assert.equal(parse({ ...snapshot, campaign: null }), null)
 })

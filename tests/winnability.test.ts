@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { act, advance, counterTarget, createCpu, createGame, gemDamage, gemGrade, scores } from '../src/engine'
-import { boardLimit, defaultTray, items, pendingQueueLimit, trayLimit } from '../src/types'
+import { act, advance, beats, counterTarget, createCpu, createGame, gemDamage, gemGrade, scores } from '../src/engine'
+import { boardLimit, defaultTray, items, pendingQueueLimit, roundDuration, segmentDuration, standardRollDuration, trayLimit } from '../src/types'
 import type { Difficulty, State } from '../src/types'
 
 const six = () => .99
@@ -42,18 +42,47 @@ function simulatedPlayer(style: 'casual'|'veteran', rng: () => number) {
     const potion = s.inventory[0].indexOf('potion')
     if (potion >= 0 && s.hp[0] <= 80 && act(s, 0, { type: 'use', slot: potion })) return
     const [mine, theirs] = scores(s)
-    if (mine - theirs >= 1) return
+    if (style === 'casual' && mine > theirs) return
     const ready = s.trays[0].map((_, slot) => slot).filter(slot => !s.spent[0].includes(slot))
     if (!ready.length) return
     if (style === 'veteran') {
-      if (s.rolling?.side === 0 || s.queue.some(entry => entry.side === 0)) return
+      const current = s.gems[s.segment].control
+      const gemEnd = (s.segment + 1) * segmentDuration
+      const samplesLeft = (gemEnd - Math.floor(s.elapsed / 1000) * 1000) / 1000
+      const pending = s.rolling ? [s.rolling, ...s.queue] : s.queue
+      const landing = s.elapsed + (s.rolling?.remain ?? 0) + standardRollDuration * (s.queue.length + 1)
+      const before = current[0] - current[1]
+      const own = pending.filter((entry) => entry.side === 0)
+      if (landing >= roundDuration || own.length >= 2) return
+      const projection = s.dice.reduce((lead, die) =>
+        die.expires <= landing ? lead : lead + die.value * (die.side === 0 ? 1 : -1), 0)
+      const predicted = pending.reduce((lead, roll) =>
+        roll.element === 'void' ? 0 : lead + (roll.side === 0 ? 3.5 : -3.5), projection)
+      // Preserve the finite tray when an existing or pending lead will outlast the wait.
+      if (predicted >= 2 || (own.length && predicted >= 0)) return
+      if (before + samplesLeft < 0 && (ready.length <= 4 || predicted >= 0) &&
+          landing < gemEnd - 1000) return
+      if (before - samplesLeft > 0 && predicted >= 0 &&
+          landing < gemEnd - 1000) return
       const charm = s.inventory[0].indexOf('charm')
       if (charm >= 0 && s.charm[0] === 0 && mine <= theirs) act(s, 0, { type: 'use', slot: charm })
-      const counter = ready.find(slot => counterTarget(s, 0, s.trays[0][slot]))
-      if (counter !== undefined) {
-        act(s, 0, { type: 'throw', slot: counter })
-        return
+      // The next target could be arriving ahead of this die in the shared queue.
+      const front = pending.at(-1) ?? s.dice.findLast((die) => die.expires > landing)
+      const strength = (slot: number) => {
+        const element = s.trays[0][slot]
+        if (front?.element === 'void') return 0
+        if (!front || front.side === 0) {
+          if (!pending.length && counterTarget(s, 0, element)) return 4
+          return 0
+        }
+        if (beats(element, front.element)) return 4
+        if (beats(front.element, element)) return -4
+        return 0
       }
+      const best = Math.max(...ready.map(strength))
+      const candidates = ready.filter((slot) => strength(slot) === best)
+      act(s, 0, { type: 'throw', slot: candidates[Math.floor(rng() * candidates.length)] })
+      return
     }
     act(s, 0, { type: 'throw', slot: ready[Math.floor(rng() * ready.length)] })
   }
@@ -115,7 +144,7 @@ function duel(seed: number, difficulty: Difficulty, style: 'casual'|'veteran') {
 }
 
 test('seeded complete knockouts remain winnable even on the strongest CPU', context => {
-  const trials = 40
+  const trials = 120
   const seeds = Array.from({ length: trials }, (_, index) => index + 1)
   const simulate = (difficulty: Difficulty, player: 'casual'|'veteran') =>
     seeds.map(seed => duel(seed, difficulty, player))
@@ -123,10 +152,10 @@ test('seeded complete knockouts remain winnable even on the strongest CPU', cont
   const [easy, normal, hard, veteran] = all.map(matches => matches.filter(match => match.winner === 0).length)
   assert.ok(all.every(matches => matches.some(match => match.wagers > 0 && match.round > 1)))
   context.diagnostic(`Player knockouts out of ${trials}: casual Easy ${easy}, Normal ${normal}, Hard ${hard}; veteran Hard ${veteran}.`)
-  assert.ok(easy >= 26 && easy > normal)
-  assert.ok(normal > hard + 3)
-  assert.ok(hard <= 9 && veteran > hard + 1)
-  assert.ok(veteran > 0 && veteran < trials)
+  assert.ok(easy >= trials * .65 && easy > normal)
+  assert.ok(normal > hard + trials * .075)
+  assert.ok(hard > 0 && hard <= trials * .225)
+  assert.ok(veteran > hard + trials * .075 && veteran < trials)
 })
 
 test('Hard conserves a finite tray ahead and selects the legal immediate counter', () => {

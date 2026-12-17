@@ -90,6 +90,8 @@ export type State = {
   inventory: Pair<Item[]>
   charm: Pair<number>
   charmSlot: Pair<number | null>
+  /** Remaining charges on partially used, unarmed charms, by inventory slot. */
+  charmReserve?: Pair<Array<number | null>>
   trays: Pair<Element[]>
   spent: Pair<number[]>
   queue: QueueEntry[]

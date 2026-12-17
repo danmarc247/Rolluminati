@@ -194,8 +194,7 @@ export function attachRooms(server: Server) {
         if (room.host.ws.readyState !== WebSocket.OPEN) return ws.close(1008, 'The host left the room.')
         room.guest = peer
         peer.side = 1
-        const choice = animal ?? 1
-        peer.animal = choice === room.host.animal ? (choice + 1) % animalCount : choice
+        peer.animal = animal ?? 1
         peer.room = room
         room.startsAt = now + countdown
         room.expires = now + matchLifetime

@@ -1,14 +1,20 @@
 # Rolluminati V1 rules
 
-Designer reference for the original game's shared combat and the Redux V1 adaptation. The shared engine governs solo and private tables. The controller handles setup, presentation, intermissions, campaign progression, and saves. The [reference audit](docs/REFERENCE.md) records where the original's behavior or wording differs.
+Designer reference for the original game's shared combat and the Redux V1 adaptation. The shared engine governs solo and private tables. The controller handles setup, presentation, intermissions, campaign progression, and saves. See the [comparison for Dillon](docs/PARITY.md) for tested outcomes and open decisions. The [reference audit](docs/REFERENCE.md) covers the original's flow.
+
+## The game in one minute
+
+Both players start at 100 HP. Take the zone by beating the rival’s live pip total. Hold it for more seconds than your rival to win the gem. A larger lead in pips still earns only one second of control each second. More time in control means a stronger payout. Win by knockout, over as many rounds as it takes.
+
+The empty zone is grey and the clock keeps running. The first landed die takes control, even on a 1. Your total is on the left and your rival’s on the right. The zone turns blue for you and orange-red for your rival. The zone glows more strongly for a larger proportional lead. Equal totals return it to grey. The seconds already banked stay with their respective players.
 
 ## Start a duel
 
 | Mode | Duelist and dice | Starting items |
 | --- | --- | --- |
-| Exhibition | Select your duelist and a rival. Pick exactly eight dice. The CPU gets eight independently drawn from the six die types. | Choose up to two items. CPU equipment can mirror yours, consist of two distinct random items, or use a manual choice of zero to two items. |
+| Exhibition | Select either side independently from the four duelists. Both sides can choose the same duelist. Pick exactly eight dice. The CPU gets eight independently drawn from the six die types. | Choose up to two items. CPU equipment can mirror yours, consist of two distinct random items, or use a manual choice of zero to two items. |
 | Campaign | Select one duelist. The other three duelists appear in random order, followed by a mirror match. Each new challenger starts at 100 HP, as does the player. Set your first eight-die loadout, then keep or edit it between rounds. | The stage supplies the player's item. The original does not give the CPU a stage item. See the [Campaign table](#campaign-and-endless). |
-| Private duel | Each human brings a duelist, eight dice, and their own loadout to a two-seat room. If the duelists match, the host keeps the pick and the guest takes the next duelist in cast order. | Zero to two items per player. |
+| Private duel | Each human brings a duelist, eight dice, and their own loadout to a two-seat room. Each keeps their own choice, including when both choose the same animal. | Zero to two items per player. |
 
 Selections can repeat an element. The original editor begins with zero counted dice before the first loadout. Clear empties the draft, Shuffle draws eight, and Confirm requires eight. Redux always offers eight ready starter dice, in slot order Water, Fire, Grass, Ground, Electric, Fire, Water, Grass. You can begin with that hand without opening the editor. Subsequent edits start from the saved hand, and all eight selected dice start ready each round. Tray dice have no combat value until a throw resolves. Each fight opens at 100 HP per side, round 1, with no board dice, a fresh six-gem order, and a countdown.
 
@@ -17,7 +23,7 @@ Selections can repeat an element. The original editor begins with zero counted d
 - The combat clock runs for 60 seconds per round. Each of six gems occupies ten seconds of that clock. Countdown, solo pause, solo intermission, and a wager suspend combat time.
 - Throwing spends a tray slot immediately. That slot stays spent for the rest of the round, even if the die expires, is knocked down to zero, is cleared by Void, or cannot land because the board is full. Grant gems create extra slots. No player can have more than eleven slots in a single round.
 - Both players feed one shared FIFO and one resolution lane. The preparing entry counts toward the three-place queue. Once it reveals its face and begins the animation, it leaves the waiting queue and one more entry can join. During animation, up to three dice can wait behind the active roll. A standard entry prepares for 500 ms, then animates for 800 ms. The opening empty-board roll uses 150 ms and 500 ms within the first combat second. The face is drawn uniformly from 1–6 at reveal. The die enters the board in landing order after its animation, and only then do contact and pips apply.
-- A live die contributes its current pips for ten seconds after landing. The board holds up to ten dice combined. If a normal roll lands on a full board, it is discarded and its slot remains spent. Expiration removes the die and leaves the rest in order.
+- A die stays live for exactly 10 seconds of combat time from landing, unless removed earlier. A die landing at 0.65 seconds contributes at seconds 1 through 10 and expires at 10.65. The original sometimes counted an extra second. Dillon’s explicit ten-second rule takes precedence. The board holds up to ten dice combined. If a normal roll lands on a full board, it is discarded and its slot remains spent. Expiration leaves the remaining dice in order.
 - Solo's numeric countdown accepts up to three reservations and begins resolving them when combat starts. No item or wager actions happen during countdown. Private rooms start accepting actions once the server starts combat.
 
 ### Contact
@@ -33,7 +39,9 @@ Selections can repeat an element. The original editor begins with zero counted d
 
 A landing die makes contact with the die beside it. Opposing dice at any adjacent boundary can apply one pip of damage in the direction of the matchup. The die that lands can therefore take the hit. An incoming die can also attack the enemy at the far end of a contiguous friendly chain of the same element. A different friendly element or Generic breaks the chain. Generic neither deals nor receives elemental damage.
 
-Each attacker can damage the same target once. A second attacker can still take another pip from that target. A die with zero pips leaves the board and is already spent. An existing pair can first make contact after dice leave and a new die lands.
+**Dillon’s example.** With only Grass 1 in the zone, any opposing Fire roll removes it and takes control. Against Grass 2, Fire reduces it to 1. Fire 1 leaves the zone neutral, and Fire 2–6 takes it. Against Generic 2, Fire 1 loses the comparison and both dice retain their values. Void still clears Generic.
+
+Resolve the incoming die's contact and chain reach before checking older adjacent pairs from left to right. A die knocked down to zero cannot attack during the remaining checks. Each attacker can damage the same target once. A second attacker can still take another pip from that target. A die with zero pips leaves the board and is already spent. Newly exposed pairs can make contact on a subsequent landing.
 
 ## Claiming gems
 
@@ -55,7 +63,7 @@ The side with more samples wins. Purity is the number of winning samples divided
 | 9 | Mythic | 5 | 1.30 | 21 | 14 |
 | 10 | Mythic | 5 | 1.30 | 23 | 16 |
 
-Ordinary damage rounds `18 × purity × multiplier` to the nearest integer. Healing rounds `12 × purity × multiplier` and caps the recipient at 100 HP. Each round shuffles exactly one of each gem below.
+The clock credits control each second. HP changes when a gem resolves, after the tenth sample. Damage cannot reduce HP below zero. Ordinary damage rounds `18 × purity × multiplier` to the nearest integer. Healing rounds `12 × purity × multiplier` and caps the recipient at 100 HP. Each round shuffles exactly one of each gem below.
 
 | Gem | Clear claimant's payout |
 | --- | --- |
@@ -82,7 +90,7 @@ The target is a uniformly drawn integer from 6–16. The displayed item is drawn
 | Stealer beats the bank without exceeding target | Deny both damage and item. The stealer receives no additional reward. |
 | Stealer exceeds target or uses three rolls without beating the bank | Pay the claimant's original full grade damage and the item if there is space. Matching the bank does not steal it. |
 
-Only the claimant can Hold, after at least one roll. Lucky Charm applies to combat dice only. An inventory at capacity still permits the full damage payout. A resolved wager proceeds to the next gem, the next round, or the knockout result as appropriate.
+Only the claimant can Hold, after at least one roll. Lucky Charm applies to combat dice only. An inventory at capacity still permits the full damage payout. Solo play holds the result, combat clock and pending throws until Continue. A room advances automatically after resolution. Play then proceeds to the next gem, the next round, or the knockout result as appropriate.
 
 ## Items and knockout
 
@@ -90,14 +98,14 @@ Only the claimant can Hold, after at least one roll. Lucky Charm applies to comb
 | --- | --- |
 | Healing Potion | Use in combat to restore up to 20 HP. Using it at 100 HP does nothing and keeps the item. |
 | Revive Feather | Acts automatically after damage would leave the owner at zero. Consume one Feather and restore 10 HP. |
-| Lucky Charm | Arm one equipped Charm. Each of the next three non-Void combat reveals consumes a charge, even on a face of 3 or higher. The Charm raises faces 1 and 2 to 3 and stays visible in its selected item slot until the third charge. A still-equipped Charm disarms at the round boundary and can be armed again. |
+| Lucky Charm | Arm one equipped Charm. A fresh Charm has three charges. Each non-Void combat reveal consumes a charge, even on a face of 3 or higher. The Charm raises faces 1 and 2 to 3 and stays equipped until its last charge. At the round boundary, it disarms and retains its unused charges. |
 | Void Die | Uses a position in the shared queue. Clears both sides' dice at landing and leaves spent slots spent. Redux leaves the item equipped if the queue rejects it, preserves later entries, and can clear a completely full table. |
 
 After applying a payout, check both sides for revive before ending the match. A surviving opponent wins by knockout. Simultaneous zero without any revival resolves in favor of side 1, following the original's CPU precedence. In a private room, side 1 is the guest. Remaining HP is a result, not a round victory condition.
 
 ## Between rounds
 
-A round ends after all six gems and any final wager resolve, or sooner on knockout. An empty table and empty trays alone do not end a round. A normal reset clears active dice, outstanding rolls, spent markers, charges on an armed Charm, and granted dice. It replenishes the eight starting dice and shuffles six new gems.
+A round ends after all six gems and any final wager resolve, or sooner on knockout. An empty table and empty trays alone do not end a round. A normal reset clears active dice, outstanding rolls, spent markers, and granted dice. It disarms the active Charm, replenishes the eight starting dice, and shuffles six new gems.
 
 In solo, the reference shows an HP recap. **Continue with Dice** keeps the saved eight. **Select New Dice** opens the editor with the previous selection and requires eight at confirmation. Both paths give the CPU a new random eight and begin a fresh countdown. HP carries over against the same rival. In Exhibition surviving items also carry over. Campaign refreshes the player's stage kit as described below. Automatic private-room advancement keeps both humans' configured trays and carried inventory, with no separate draft or recap vote.
 
@@ -121,10 +129,10 @@ The original campaign score is the sum of the player's remaining HP across victo
 | CPU level | Approach |
 | --- | --- |
 | Easy | Random available dice, simpler reactions, and a conservative offer or hold policy. |
-| Normal | Looks for immediate counters and a sufficiently stable lead. Predicts queued landings and imminent expirations before spending. |
+| Normal | Can reserve a Generic opener at countdown 1 and waits for a quiet opponent to commit. Keeps one CPU throw pending, looks for counters and safe follow-ups, and saves dice when a lead is stable or a later gem offers more value. |
 | Hard | Reacts rapidly, considers queue position, live and future pressure, counter availability, control already secured, item timing, and how much of its finite tray remains. Compares six legal next-roll outcomes against holding, including steal odds and lethal bust risk. |
 
-All three levels commit through the same actions as a human. They use the actual six-sided roll distribution and can lose. The repeatable baseline tests ran 40 duels per condition. A casual policy won 31 against Easy, 11 against Normal, and 5 against Hard. The counter-aware policy won 8 against Hard. Every run reached a knockout.
+All three levels commit through the same actions as a human. They use the actual six-sided roll distribution and can lose. The repeatable baseline tests ran 120 duels per condition. A casual policy won 84 against Easy, 41 against Normal, and 21 against Hard. A policy that forecasts queued throws and expiry and avoids unfavorable elemental matchups won 59 against Hard. Every run reached a knockout.
 
 A private duel uses a case-insensitive six-character room code on one server, one host and one guest. The server validates both loadouts, starts with a three-second countdown, owns the clock, RNG, action ordering, and outcome, and publishes shared state at 50 ms intervals. It uses the connection's assigned side even if a client supplies a different side. The clock stays live while a player opens a leave dialog. A disconnect ends the room for both players. Waiting rooms expire in 15 minutes, active rooms after an hour, and finished rooms after two minutes. Online games use the same finite trays, gem grade math, and wagers as solo. They do not use CPU, local solo saves, or campaign progression. See [Private multiplayer](docs/MULTIPLAYER.md) for hosting.
 
@@ -133,11 +141,13 @@ A private duel uses a case-insensitive six-character room code on one server, on
 | Topic | Observed original | Redux V1 |
 | --- | --- | --- |
 | Starter hand | The first selector begins with zero counted dice, requiring a full selection or Shuffle. | The eight ready starter dice allow direct play and remain editable. |
-| Damage gem resolution | The regular grade method coexists with an early UI pulse that can apply a separate 30-HP strike if a newly entered segment already has a control entry. This is not a generally observed extra payout in ordinary Exhibition starts. | Resolve once at the standard sample boundary and use grade damage. |
-| Die expiry | The original uses a countdown of whole ticks with dying animations and resolves ties through sampled control. | Each die has a ten-second clock from landing. The board before simultaneous landing or expiry supplies the boundary sample. |
+| Damage gem resolution | An early pulse writes to separate fields from the actual HP display. A second real hit has not been demonstrated. | Resolve once at the standard sample boundary and use grade damage. |
+| Die lifetime | A counter at zero can still score one tick before removal. | Exactly ten seconds, per Dillon. A fractional landing cannot score an eleventh tick. |
+| Countdown and queue | CPU reservations can bypass the human waiting limit. The item handlers have no countdown guard. | Both sides obey a single three-place queue. Solo countdown accepts only dice reservations. |
+| Simultaneous tick and landing | A global tick samples the existing board before aging its dice. Roll landing uses a separate animation callback. | At a simultaneous tick and landing, sample and expire first, then land the incoming die. |
 | Void clearing | Queues a special die, stages approximately one second of dissolution, and can consume the item on queue-full or discard it on full-board placement. | Clear logically at Void landing, keep the item when the queue refuses it, and permit Void to clear a full board. Later queue entries survive. |
 | Wager safe path | Copy offers a guaranteed strike, but the result handler applies no damage. | Preserve the observed no-damage behavior and describe it as a pass. |
-| CPU policy | One behavior set, including more situational item decisions. For example Potion considers ≤50% HP, the upcoming heal, and a probability gate. | Three difficulties assess the same public board and use the same legal combat actions. |
+| CPU policy | One behavior set with reactive throw timing, selective preparation during countdown, and situational item decisions. | Normal follows the observed countdown, reaction and wager cadence. Its Potion policy also considers ≤50% HP, the healing gem and a probability gate. Easy and Hard keep their custom strategies. |
 | Online | Exhibition flow is local human versus CPU. | Server-authoritative private two-human room with synchronized engine, same configured trays every round, and explicit room lifetime. |
 
 The rules and parity tests cover finite inventory and queue timing, all attainable control splits, all adjacent elemental pairings, knockouts, all wager branches, and an independently adjudicated room. The original trace is summarized in the [reference notes](docs/REFERENCE.md).

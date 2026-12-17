@@ -166,7 +166,7 @@ export function settings(back: () => void, gallery?: () => void, online = false)
       <dt>Everything else</dt><dd>Dillon</dd></dl><p>Yelling at the machines by Coalbucket.</p>
       <p><em>The fox has requested a recount.</em></p>${fleuron}
       <p>Ten pieces in each salon, including Erik Satie’s <em>Ogive No. 1</em> and Scott Joplin’s <em>Peacherine Rag</em>.</p>
-      <p>Performances use samples adapted from Alexander Holm’s <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano</a> under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Dice recordings by Kenney, CC0.</p>
+      <p>Performances use samples adapted from Alexander Holm’s <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano</a> under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Dice by Kenney and chamber instruments by <a href="https://versilian-studios.com/vsco-community/" target="_blank" rel="noopener">Versilian Studios</a>, CC0.</p>
       <p>Illustrations made with OpenAI. Type from Google Fonts.</p>
       <a href="/credits.txt" target="_blank" rel="noopener">All music, sources and licences</a><button class="action" id="return">Settings</button></div>`,
           show,
@@ -315,7 +315,6 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     )
     const roomPlayers = many('.room-players .animal')
     characterPreviews(roomPlayers, (i) => {
-      if (prefs.opponent === i) prefs.opponent = prefs.animal
       prefs.animal = i
       save()
       roomPlayers.forEach((card, id) => (card.ariaPressed = String(id === i)))
@@ -441,7 +440,11 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     get('#cast-title').textContent = side === 'animal' ? 'Choose your duelist' : 'Choose your rival'
     cards.forEach((card, i) => {
       card.ariaPressed = String(prefs[side] === i)
-      card.dataset.role = prefs.animal === i ? 'player' : !campaign && prefs.opponent === i ? 'cpu' : ''
+      const player = prefs.animal === i
+      const rival = !campaign && prefs.opponent === i
+      card.dataset.role = player && rival
+        ? (side === 'animal' ? 'player' : 'cpu')
+        : player ? 'player' : rival ? 'cpu' : ''
     })
   }
   show()
@@ -455,8 +458,6 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     show()
   })
   characterPreviews(cards, (i) => {
-    const other = side === 'animal' ? 'opponent' : 'animal'
-    if (prefs[other] === i) prefs[other] = prefs[side]
     prefs[side] = i
     save()
     show()

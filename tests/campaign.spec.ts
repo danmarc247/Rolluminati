@@ -132,6 +132,40 @@ for (const policy of ['mirror', 'manual', 'random'] as const) {
   })
 }
 
+test('Exhibition lets all four duelists mirror and resumes the chosen pair after a save', async ({ page }) => {
+  await setupPage(page)
+  await press(page, '#solo')
+  const cards = page.locator('.casting .animal')
+  await expect(cards).toHaveCount(4)
+  for (const card of await cards.all()) {
+    const name = await card.locator('strong').innerText()
+    await press(page, '#animal')
+    await card.press('Enter')
+    await press(page, '#opponent')
+    await card.press('Enter')
+    await card.press('Enter')
+    await expect(page.locator('#animal')).toContainText(name)
+    await expect(page.locator('#opponent')).toContainText(name)
+    await expect(card).toHaveAttribute('aria-pressed', 'true')
+  }
+  await press(page, '#begin')
+  await expect(page.locator('.board')).toBeVisible()
+  await page.clock.fastForward(3100)
+  await page.keyboard.press('1')
+  await press(page, '#table-menu')
+  await press(page, '#save-exit')
+  await expect(page.locator('#solo')).toBeVisible()
+  const exhibition = await save(page)
+  expect(exhibition.cast).toEqual([3, 3])
+  expect(exhibition.campaign).toBeUndefined()
+  expect(exhibition.state.spent[0]).toEqual([0])
+  await page.reload()
+  await resume(page)
+  const reloaded = await save(page)
+  expect(reloaded.cast).toEqual(exhibition.cast)
+  expect(reloaded.state.spent).toEqual(exhibition.state.spent)
+})
+
 test('a Campaign defeat restarts the campaign instead of advancing the challenger', async ({ page }) => {
   const run = stage(2)
   await setupPage(page, snapshot(run, nextDamage(1)))

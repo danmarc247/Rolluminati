@@ -79,7 +79,7 @@ test('private rooms pair two players and apply only valid actions on the assigne
     host.waitFor(msg => msg.type === 'start'),
     guest.waitFor(msg => msg.type === 'start'),
   ])
-  assert.deepEqual(hostStart.cast, [3, 0])
+  assert.deepEqual(hostStart.cast, [3, 3])
   assert.deepEqual(guestStart.cast, hostStart.cast)
 
   guest.ws.send(JSON.stringify({ type: 'action', action: { type: 'throw', slot: 1 } }))

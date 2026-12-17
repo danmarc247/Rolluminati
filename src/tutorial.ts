@@ -33,9 +33,9 @@ function die(element: Element, value: number, emptyLabel = 'No active die') {
 
 function duel(player: string, opponent: string) {
   return `<div class="tutorial-duel">
-    <div class="tutorial-duelist">${portrait(0)}<span>You</span>${player}</div>
+    <div class="tutorial-duelist">${portrait(0)}<span>You</span><div class="tutorial-line">${player}</div></div>
     ${icon('swap')}
-    <div class="tutorial-duelist">${portrait(1)}<span>Raven</span>${opponent}</div>
+    <div class="tutorial-duelist">${portrait(1)}<span>Raven</span><div class="tutorial-line">${opponent}</div></div>
   </div>`
 }
 
@@ -114,13 +114,13 @@ export function tutorial(back: () => void, play: () => void): void {
       <div class="tutorial-tray" role="group" aria-label="Practice tray">
         ${defaultTray.map((element, slot) => `<button type="button" data-slot="${slot}" aria-label="Throw ${element} die ${slot + 1}">${tile(element)}</button>`).join('')}
       </div>
-      <p class="tutorial-result" role="status">Choose a die to begin.</p>
+      <p class="tutorial-result" role="status">The zone starts neutral. Choose a die.</p>
       <div class="tutorial-actions"></div>`)
     for (const [slot, element] of defaultTray.entries()) {
       on(
         `button[data-slot="${slot}"]`,
         () => {
-          if (!throwPractice(0, slot, five)) return
+          if (!throwPractice(0, slot, low)) return
           sound.cue('throw')
           const selected = get<HTMLButtonElement>(`button[data-slot="${slot}"]`, panel)
           selected.innerHTML = die(element, scores(game)[0])
@@ -129,7 +129,7 @@ export function tutorial(back: () => void, play: () => void): void {
           for (const option of panel.querySelectorAll<HTMLButtonElement>('button[data-slot]'))
             option.disabled = true
           result(
-            `You rolled ${scores(game)[0]}. It counts toward your score for ten seconds. You’ll get that slot back next round.`,
+            'You rolled 1 and took control. The die stays active for 10 seconds. Your slot returns next round.',
             button('next', 'Next lesson'),
             'next',
           )
@@ -141,32 +141,38 @@ export function tutorial(back: () => void, play: () => void): void {
   }
 
   function counterLesson() {
-    throwPractice(1, 1, five)
-    render(`<p>Water beats Fire when the two dice meet. A chain of matching dice can carry that attack through to the rival at the far end.</p>
-      ${duel(die('generic', 0), die('fire', scores(game)[1]))}
+    game.trays[1][0] = 'generic'
+    throwPractice(1, 0, five)
+    throwPractice(1, 2, () => 0.2)
+    const active = (side: Side) =>
+      game.dice.filter((piece) => piece.side === side).map((piece) => die(piece.element, piece.value)).join('')
+    render(`<p>Fire takes one pip from Grass on contact, even if Fire rolls a 1. Generic adds to your total, but it can’t counter or be countered.</p>
+      ${duel(die('generic', 0), active(1))}
       <div class="tutorial-cycle">${cycle()}</div>
-      <p class="tutorial-result" role="status">A Generic die stops a chain and can’t be countered.</p>
-      <div class="tutorial-actions">${button('water', `${icon('water')} Throw Water`)}</div>`)
-    on(
-      '#tutorial-water',
-      () => {
-        const before = scores(game)[1]
-        if (!throwPractice(0, 0, five)) return
-        sound.cue('throw')
-        sound.cue('counter')
-        get('.tutorial-duel', panel).outerHTML = duel(
-          die('water', scores(game)[0]),
-          die('fire', scores(game)[1]),
-        )
+      <p class="tutorial-result" role="status">Raven has a Grass die showing 2.</p>
+      <div class="tutorial-actions">${button('fire', `${icon('fire')} Throw Fire`)}</div>`)
+    function throwFire(slot: number) {
+      if (!throwPractice(0, slot, low)) return
+      sound.cue('throw')
+      sound.cue('counter')
+      get('.tutorial-duel', panel).outerHTML = duel(active(0), active(1))
+      if (slot === 1) {
         result(
-          `Raven’s Fire drops from ${before} to ${scores(game)[1]}. Your Water knocked off a pip.`,
-          button('next', 'Next lesson'),
-          'next',
+          'Fire rolled 1. Grass fell from 2 to 1. Matching Fire dice can reach through the chain.',
+          button('fire', `${icon('fire')} Throw Fire again`),
+          'fire',
         )
-        next()
-      },
-      panel,
-    )
+        on('#tutorial-fire', () => throwFire(5), panel)
+        return
+      }
+      result(
+        'The Fire chain took the last pip. Grass disappeared at 0. Generic stayed at 5.',
+        button('next', 'Next lesson'),
+        'next',
+      )
+      next()
+    }
+    on('#tutorial-fire', () => throwFire(1), panel)
   }
 
   function placeFirstGem(reward: Reward) {
@@ -178,13 +184,13 @@ export function tutorial(back: () => void, play: () => void): void {
 
   function gemLesson() {
     placeFirstGem('grant-generic')
-    render(`<p>Each second, the higher dice total earns control. Lead for longer to claim the gem. After six gems, a new round clears the board and refills both trays.</p>
+    render(`<p>Each second, the higher active total earns a control point. Ties earn none. The leader after 10 seconds claims the gem. Six gems make a round.</p>
       <div class="tutorial-gem">
         <span class="tutorial-sigil">${icon('grant-generic')}</span>
         <span>Generic die</span>
         ${jewelTrail('tutorial-control', 10, 'Time in control')}
       </div>
-      <p class="tutorial-result" role="status">Throw before the practice clock starts.</p>
+      <p class="tutorial-result" role="status">The clock starts neutral. Throw to take the lead.</p>
       <div class="tutorial-actions">${button('gem', 'Throw and start clock')}</div>`)
     on(
       '#tutorial-gem',

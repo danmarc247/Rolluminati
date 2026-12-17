@@ -63,9 +63,23 @@ export function startSolo(
 export function joinTable(home: Exit, back: Exit, code?: string) {
   let side: Side = 0
   let match: ReturnType<typeof play> | undefined
+  let latest: State | undefined
+  let closedMessage: string | undefined
+  let waiting = true
   const exit = () => {
+    waiting = false
     room.close()
     back()
+  }
+  function showClosed(message: string) {
+    match?.stop()
+    home()
+    popup(
+      'Room closed',
+      '<p class="dialog-message" id="reason"></p><button class="action" id="retry">Private duel</button>',
+    )
+    get('#reason').textContent = message
+    on('#retry', back)
   }
   popup('Private duel', '<p>Connecting to the table…</p>', exit)
   const room = connectRoom({
@@ -94,20 +108,23 @@ export function joinTable(home: Exit, back: Exit, code?: string) {
       })
     },
     onStart(cast) {
-      const state = createGame([prefs.tray, prefs.tray])
-      match = play({ state, cast, level: 'normal' }, home, side, room)
+      changeScene(() => {
+        if (!waiting) return
+        if (closedMessage !== undefined) return showClosed(closedMessage)
+        const state = createGame([prefs.tray, prefs.tray])
+        match = play({ state, cast, level: 'normal' }, home, side, room)
+        if (latest) match.receive(latest)
+        latest = undefined
+      })
     },
-    onState: (s) => match?.receive(s),
+    onState(state) {
+      if (match) match.receive(state)
+      else latest = state
+    },
     onClose(message) {
       if (match?.finished()) return
-      match?.stop()
-      home()
-      popup(
-        'Room closed',
-        '<p class="dialog-message" id="reason"></p><button class="action" id="retry">Private duel</button>',
-      )
-      get('#reason').textContent = message
-      on('#retry', back)
+      closedMessage = message
+      changeScene(() => showClosed(message))
     },
   })
 }
@@ -139,6 +156,8 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
 
   const board = new Board(me, game.cast, !!room, action, menu, togglePause)
   if (mode) get('#count .eyebrow').textContent = mode
+  let acknowledgingWager = false
+  let preparedRound = initialRound
   let frame = 0,
     last = performance.now(),
     countdown = 3000,
@@ -267,11 +286,19 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
       })
     })
   }
+  function prepareIntermission() {
+    if (preparedRound === s.round) return
+    preparedRound = s.round
+    s.trays[1] = cpuTray()
+    if (run?.mode === 'campaign') {
+      s.inventory[0] = campaignMatch(run).inventory[0]
+      if (s.charmReserve) s.charmReserve[0] = []
+    }
+  }
   function intermission() {
     paused = true
     cancelAnimationFrame(frame)
-    s.trays[1] = cpuTray()
-    if (run?.mode === 'campaign') s.inventory[0] = campaignMatch(run).inventory[0]
+    prepareIntermission()
     store()
     sound.accent('round')
     sound.intensity(0.18)
@@ -372,7 +399,11 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
         }
       }
       const again = () => {
-        if (!next) return launch(() => startSolo(home, undefined, startingItems))
+        if (!next) {
+          const trays: Pair<State['trays'][0]> = [s.trays[0].slice(0, traySize), cpuTray()]
+          const state = createGame(trays, Math.random, [prefs.inventory, startingItems])
+          return launch(() => play({ state, cast: game.cast, level: game.level }, home, 0))
+        }
         if (!won) return launch(() => setup(false, home, false, true))
         if (next.mode === 'endless') {
           itemSelection(
@@ -397,8 +428,74 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     board.paint(s, live)
     if (!ended && s.phase === 'over') finish()
   }
+  function beforeWager() {
+    return s.wager ? { board: { ...s }, event: s.events.at(-1)?.id ?? 0 } : undefined
+  }
+  function acknowledgeResult(before: ReturnType<typeof beforeWager>) {
+    if (!before || s.wager) return false
+    acknowledgingWager = true
+    cancelAnimationFrame(frame)
+    const wager = before.board.wager!
+    const events = s.events.filter((event) => event.id > before.event)
+    const outcome = events.find((event) => event.kind === 'pass' || event.kind === 'stolen' || event.kind === 'bust')
+    const damage = events.find((event) => event.kind === 'hit')?.amount ?? 0
+    const prize = events.find((event) => event.kind === 'prize')?.item
+    const face = events.find((event) => event.kind === 'roll')?.amount
+    const owner = wager.owner === me ? 'You' : names[game.cast[wager.owner]]
+    const rival = wager.owner === me ? names[game.cast[1 - me]] : 'You'
+    const prizeNames = {
+      potion: 'Healing Potion',
+      feather: 'Revive Feather',
+      charm: 'Lucky Charm',
+      void: 'Void Die',
+    }
+    let title = 'Wager won'
+    let detail = `${owner} won the wager and dealt ${damage} HP damage.`
+    if (outcome?.kind === 'pass') {
+      title = 'Wager passed'
+      detail = `${owner} passed. No damage or prize.`
+    } else if (outcome?.kind === 'stolen') {
+      title = 'Wager stolen'
+      detail = `${rival} stole the wager. No damage or prize.`
+    } else if (outcome?.kind === 'bust') {
+      title = 'Wager bust'
+      detail = `${owner} went over the target and lost ${damage} HP. No prize.`
+    } else if (wager.phase === 'steal-turn') {
+      detail = `The steal failed. ${owner} dealt ${damage} HP damage.`
+    }
+    // Keep the old gem and any airborne die on screen through the result.
+    board.paint({
+      ...before.board,
+      hp: s.hp,
+      inventory: s.inventory,
+      events: s.events,
+      wager: null,
+    }, live)
+    if (s.round !== initialRound) prepareIntermission()
+    store()
+    popup(
+      title,
+      `<div class="stack"><p>${detail}</p>
+        ${face ? `<p>Final roll · ${face}</p>` : ''}
+        ${outcome ? '' : `<p>${prize ? 'Prize won · ' + prizeNames[prize] : 'Inventory full. The item was left behind.'}</p>`}
+        <button id="wager-continue" class="action primary">Continue</button></div>`,
+      null,
+      'Wager result',
+    )
+    const next = get<HTMLButtonElement>('#wager-continue')
+    next.onclick = () => {
+      if (!acknowledgingWager || closed) return
+      acknowledgingWager = false
+      panel.close()
+      last = performance.now()
+      render()
+      if (!paused && !ended) frame = requestAnimationFrame(loop)
+    }
+    next.focus({ preventScroll: true })
+    return true
+  }
   function action(a: Action) {
-    if (paused || ended || closed || panel.open) return
+    if (paused || acknowledgingWager || ended || closed || panel.open) return
     if (
       !live &&
       (room || s.phase !== 'play' || a.type !== 'throw' || s.elapsed !== 0 || s.spent[me].length >= 3)
@@ -409,18 +506,28 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
       room.send(a)
       return
     }
+    const before = beforeWager()
     if (act(s, me, a)) {
       if (a.type === 'throw') sound.cue('click')
+      if (acknowledgeResult(before)) return
       render()
       store()
     }
   }
   function loop(now: number) {
-    if (paused || ended || closed) return
+    if (paused || acknowledgingWager || ended || closed) return
     let dt = Math.max(0, now - last)
     last = now
     if (!live) {
       countdown = Math.max(0, countdown - dt)
+      // A fresh numeric lead-in is a reservation window for both players.
+      // No die lands and no gem gains time until play starts.
+      if (!room && !s.elapsed && countdown > 0) {
+        const serial = s.spent[1].length
+        const actionCount = s.events.length
+        cpu(s, dt, countdown)
+        if (serial !== s.spent[1].length || s.events.length !== actionCount) render()
+      }
       const n = Math.ceil(countdown / 1000)
       if (n !== shown) {
         shown = n
@@ -440,7 +547,9 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
           intermission()
           return
         }
+        const before = beforeWager()
         cpu(s, step)
+        if (acknowledgeResult(before)) return
         if (s.round !== initialRound) {
           intermission()
           return
@@ -476,7 +585,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     document.addEventListener(
       'visibilitychange',
       () => {
-        if (document.hidden && !paused) menu()
+        if (document.hidden && !paused && !acknowledgingWager) menu()
       },
       opts,
     )

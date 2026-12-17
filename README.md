@@ -2,6 +2,8 @@
 
 Rolluminati is a real-time elemental dice duel set in a Parisian salon. Play an exhibition against the CPU, challenge the four duelists in Campaign, or share a room code with a friend. The rebuild is designed for portrait phones first, with Firefox as the primary browser target and landscape and desktop layouts also supported.
 
+[Rules for Dillon](RULES.md) · [Comparison with the published prototype](docs/PARITY.md) · [Sharing and metadata](docs/SHARING.md)
+
 ## Run locally
 
 Use Node.js 22.12 or newer, or Node.js 20.19 or newer from the Node 20 series. Install the locked dependencies and start Vite.
@@ -60,4 +62,4 @@ npm run test:ui
 
 [Dillon’s original game](https://rolluminati.netlify.app/) and its public browser bundle informed the gameplay review. This project has its own engine, UI, art and audio. [Design system](docs/DESIGN.md) · [Agent handover](AGENTS.md) · [How to record a portrait preview](docs/FILM.md)
 
-The cover and character illustrations were made for this project with OpenAI. Audio credits and regeneration instructions are recorded per asset family, including Mutopia score contributors, Alexander Holm’s CC BY 3.0 Salamander Grand Piano samples, and Kenney’s CC0 casino foley. Several performances use CC BY-SA 4.0 scores. Keep the credits and applicable licenses with redistributed assets. [Bundled credits](public/credits.txt) · [Audio and tools](docs/AUDIO.md) · [Daytime repertoire](docs/DAYTIME.md) · [Night repertoire](docs/ENCORES.md)
+The cover and character illustrations were made for this project with OpenAI. Audio credits and regeneration instructions are recorded per asset family, including Mutopia score contributors, Alexander Holm’s CC BY 3.0 Salamander Grand Piano samples, Kenney’s CC0 casino foley and the VSCO 2 Community Edition instruments. Several performances use CC BY-SA 4.0 scores. Keep the credits and applicable licenses with redistributed assets. [Bundled credits](public/credits.txt) · [Audio and tools](docs/AUDIO.md) · [Daytime repertoire](docs/DAYTIME.md) · [Night repertoire](docs/ENCORES.md)

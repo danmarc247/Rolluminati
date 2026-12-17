@@ -90,7 +90,7 @@ test('the Atelier navigates five covers with arrow keys and exposes portrait exp
   await expect(page.locator('.cover')).toBeVisible()
 })
 
-test('keyboard casting switches roles and swaps duelists when the same animal is selected', async ({
+test('keyboard casting switches roles and allows an independent Exhibition mirror choice', async ({
   page,
 }) => {
   const cast = page.locator('.casting')
@@ -101,10 +101,10 @@ test('keyboard casting switches roles and swaps duelists when the same animal is
 
   const duelist = cast.locator('#animal')
   const rival = cast.locator('#opponent')
-  const playerCard = cast.locator('.animal[data-role="player"]')
-  const rivalCard = cast.locator('.animal[data-role="cpu"]')
+  const cards = cast.locator('.animal')
+  const playerCard = cards.nth(0)
+  const rivalCard = cards.nth(1)
   const playerName = await playerCard.locator('strong').innerText()
-  const rivalName = await rivalCard.locator('strong').innerText()
   await expect(duelist).toHaveAttribute('aria-pressed', 'true')
   await expect(playerCard).toHaveAttribute('aria-pressed', 'true')
 
@@ -114,14 +114,21 @@ test('keyboard casting switches roles and swaps duelists when the same animal is
   await expect(rivalCard).toHaveAttribute('aria-pressed', 'true')
   await playerCard.press('Enter')
   await expect(rival).toContainText(playerName)
+  await expect(duelist).toContainText(playerName)
+  await expect(playerCard).toHaveAttribute('aria-pressed', 'true')
+
+  await duelist.press('Space')
+  await rivalCard.press('Enter')
+  const rivalName = await rivalCard.locator('strong').innerText()
   await expect(duelist).toContainText(rivalName)
-  await expect(rivalCard).toContainText(playerName)
+  await expect(rival).toContainText(playerName)
+  await playerCard.press('Enter')
 
   await cast.locator('#back-home').press('Enter')
   await expect(page.locator('.cover')).toBeVisible()
   await page.reload()
   await page.locator('#solo').press('Enter')
-  await expect(duelist).toContainText(rivalName)
+  await expect(duelist).toContainText(playerName)
   await expect(rival).toContainText(playerName)
   await page.keyboard.press('Escape')
   await expect(cast).toHaveCount(0)
@@ -226,7 +233,9 @@ test('tutorial resets on dismissal and a practice bust can lead directly to setu
 
   await page.locator('.tutorial-tray button').first().click()
   await next.click()
-  await page.locator('#tutorial-water').click()
+  await page.locator('#tutorial-fire').press('Enter')
+  await expect(page.getByRole('button', { name: 'Throw Fire again' })).toBeFocused()
+  await page.locator('#tutorial-fire').press('Enter')
   await next.click()
   await page.locator('#tutorial-gem').click()
   await next.click()

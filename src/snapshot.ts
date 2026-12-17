@@ -147,7 +147,7 @@ function validEvents(value: unknown, round: number): value is GameEvent[] {
           case 'feather':
             return amount === 10
           case 'charm':
-            return amount === 3
+            return integer(amount, 1, 3)
           case 'void':
             return integer(amount, 0, boardLimit)
         }
@@ -248,6 +248,8 @@ function validCombat(
   }
 
   const latestEvent = history.at(-1)?.id ?? 0
+  const exactLifetimeLimit = elapsed + segmentDuration + timerTolerance
+  const legacyTickLimit = (Math.floor((elapsed + timerTolerance) / 1000) + 1) * 1000 + segmentDuration
   let previous = 0
   return rawDice.every((die: unknown) => {
     if (
@@ -259,7 +261,11 @@ function validCombat(
       return false
     previous = die.id
     if (!integer(die.rolled, 1, 6) || !integer(die.value, 1, die.rolled)) return false
-    if (!between(die.expires, elapsed, elapsed + segmentDuration + timerTolerance) || die.expires <= elapsed)
+    if (
+      !between(die.expires, elapsed, legacyTickLimit) ||
+      die.expires <= elapsed ||
+      (die.expires > exactLifetimeLimit && die.expires % 1000 !== 0)
+    )
       return false
     const thrown = history.find((event) => event.id === die.id)
     if (thrown && (thrown.kind !== 'throw' || thrown.side !== die.side || thrown.amount !== die.rolled))
@@ -314,6 +320,7 @@ function validState(value: unknown): value is State {
     hp,
     charm,
     charmSlot,
+    charmReserve,
     inventory,
     trays,
     spent,
@@ -347,6 +354,23 @@ function validState(value: unknown): value is State {
   )
     return false
   if (
+    charmReserve !== undefined &&
+    (!pair(charmReserve) ||
+      !charmReserve.every((reserve, player) => {
+        const bag = inventory[player] as Item[]
+        return (
+          Array.isArray(reserve) &&
+          reserve.length <= bag.length &&
+          reserve.every(
+            (charge, slot) =>
+              charge === null ||
+              (integer(charge, 1, 2) && bag[slot] === 'charm' && charmSlot[player] !== slot),
+          )
+        )
+      }))
+  )
+    return false
+  if (
     !validGems(gems, segment, elapsed, phase === 'wager') ||
     !validEvents(events, round) ||
     !validTrays(trays, gems) ||
@@ -371,8 +395,13 @@ export function parseSoloSnapshot(serialized: string | null, castSize: number): 
   if (!integer(player, 0, castSize - 1) || !integer(rival, 0, castSize - 1) || !validState(data.state))
     return null
 
+  // An older save can still contain a deadline snapped to the next tick.
+  // Without a saved landing time only the remaining duration can be capped.
+  const expiryLimit = data.state.elapsed + segmentDuration
+  for (const die of data.state.dice) die.expires = Math.min(die.expires, expiryLimit)
+
   if (data.campaign === undefined) {
-    return player !== rival ? { state: data.state, cast: [player, rival], level: data.level } : null
+    return { state: data.state, cast: [player, rival], level: data.level }
   }
   const campaign = parseCampaign(data.campaign)
   if (campaign?.status !== 'active' || campaign.player !== player || campaign.opponent !== rival) return null

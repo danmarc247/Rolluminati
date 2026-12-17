@@ -1,4 +1,5 @@
 import './prelude.css'
+import { prefs } from './preferences'
 import { sound } from './sound'
 
 const deadline = 3500
@@ -37,6 +38,7 @@ export function prelude(start: () => void): void {
     decode('lilies'),
     ...fonts.map((font) => document.fonts.load(font)),
   ]
+  if (prefs.music || prefs.ambience || prefs.effects) sound.prepareOutput()
   let settled = 0
   let finished = false
   let lastNotch = 0

@@ -154,6 +154,7 @@ type MusicPlayer = {
   fade?: GainNode
   level?: GainNode
   stopTimer?: ReturnType<typeof setTimeout>
+  roomNodes?: AudioNode[]
 }
 type AmbienceVoice = { source: AudioBufferSourceNode; gain: GainNode }
 
@@ -209,6 +210,10 @@ const transitionNotes: Record<TransitionCue, readonly (readonly [number, number,
   ],
 }
 const themeFadeSeconds = 3.6
+const outgoingSeconds = 0.86
+const bridgeStarts = 0.92
+const pianoReturns = 2.49
+type ThemeHandoff = { outgoing: number; bridge: number; incoming: number; end: number }
 const decodedCueLimit = 28 * 1024 * 1024
 // Order and duration of the six four-take families in music-controls.py.
 const controlKinds: readonly ControlKind[] = ['brass', 'switch', 'notch', 'enter', 'back', 'hover']
@@ -287,6 +292,7 @@ class Sound {
   private momentum = 0
   private format?: 'ogg' | 'mp3'
   private context?: AudioContext
+  private primed?: AudioContext
   private effectsBus?: GainNode
   private sceneMusic?: GainNode
   private sceneRoom?: GainNode
@@ -297,7 +303,8 @@ class Sound {
   private currentScene: SceneStage = 'home'
   private sceneStarted = -Infinity
   private coldTheme?: boolean
-  private themeMixStarted?: number
+  private themeHandoff?: ThemeHandoff
+  private pianoRoom?: AudioBuffer
   private animalWaves?: Record<'day' | 'night', PeriodicWave>
   private lastAnimal?: { id: number; day: boolean; at: number }
   private lastWhisper = -Infinity
@@ -319,6 +326,20 @@ class Sound {
   private lastDiceTake = new Map<Theme, number>()
   private generation = 0
 
+  // Opening the platform audio device can monopolize the first gesture
+  // for several frames. Pay that cost during preloading, defer all media,
+  // graph connections and playback until the user's gesture.
+  prepareOutput(): void {
+    if (this.context || this.primed || typeof AudioContext === 'undefined' || document.hidden) return
+    try {
+      const idle = new AudioContext()
+      this.primed = idle
+      void idle.suspend().catch(() => {})
+    } catch {
+      // Some engines need a trusted gesture even to construct the context.
+    }
+  }
+
   unlock(firstTrackIsDay?: boolean): void {
     if (!this.unlocked) {
       // A first gesture on the cover switch can open straight into its destination.
@@ -336,7 +357,9 @@ class Sound {
     this.format ??= new Audio().canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'mp3'
     if (!this.context && typeof AudioContext !== 'undefined') {
       try {
-        this.context = new AudioContext()
+        this.context = this.primed && this.primed.state !== 'closed' ? this.primed : new AudioContext()
+        this.primed = undefined
+        void this.context.resume().catch(() => {})
         this.effectsBus = this.context.createGain()
         this.effectsBus.gain.value = this.effectsEnabled && this.audible() ? 0.45 : 0
         const compressor = this.context.createDynamicsCompressor()
@@ -357,11 +380,11 @@ class Sound {
         this.sceneRoom = this.context.createGain()
         this.sceneRoom.connect(this.context.destination)
         this.applySceneMix()
+        this.warmBridges()
       } catch {
         // Audio can be unavailable on devices without an active output.
       }
-    }
-    if (this.context?.state === 'suspended') void this.context.resume().catch(() => {})
+    } else if (this.context?.state === 'suspended') void this.context.resume().catch(() => {})
     this.syncMusic()
     this.syncAmbience()
   }
@@ -385,25 +408,48 @@ class Sound {
     this.generation++
     this.cueTimes.clear()
     this.cancelScoreTimer()
-    this.themeMixStarted = this.context?.currentTime
-    this.selectScore(this.scoreFor(this.theme()) ?? this.track, themeFadeSeconds, true)
+    const destination = this.scoreFor(this.theme()) ?? this.track
+    if (this.context) {
+      const now = this.context.currentTime
+      const handoff = {
+        outgoing: now + outgoingSeconds,
+        bridge: now + bridgeStarts,
+        incoming: now + pianoReturns,
+        end: now + themeFadeSeconds,
+      }
+      this.themeHandoff = handoff
+      this.activeTrack = undefined
+      for (const [track, player] of this.players) {
+        if (track !== destination && (!player.media.paused || player.stopTimer !== undefined)) {
+          this.fadePlayer(player, 0, handoff.outgoing - now)
+        }
+      }
+      if (this.uiEnabled()) {
+        this.lastTransitionCue = performance.now()
+        this.foregroundBusyUntil = this.lastTransitionCue + themeFadeSeconds * 1000
+        this.playTransition(day ? 'daybreak' : 'eclipse', this.context, handoff)
+      }
+    }
+    this.selectScore(destination, themeFadeSeconds, true)
     this.syncAmbience()
   }
 
   nextTrack(): void {
     this.cancelScoreTimer()
     const theme = this.theme()
-    const next = this.scoreScene() === 'table'
-      ? this.takeDuelScore(theme)
-      : this.salonSuccessor(this.track)
+    const next = this.scoreScene() === 'table' ? this.takeDuelScore(theme) : this.salonSuccessor(this.track)
     this.selectScore(next, themeFadeSeconds)
   }
 
   roundScore(): void {
     if (this.scoreScene() !== 'table' || this.activeTrack !== this.track) return
     const player = this.players.get(this.track)
-    if (!player || player.media.currentTime < longRoundScore ||
-        player.media.duration - player.media.currentTime < 8) return
+    if (
+      !player ||
+      player.media.currentTime < longRoundScore ||
+      player.media.duration - player.media.currentTime < 8
+    )
+      return
     this.selectScore(this.takeDuelScore(this.theme()), 4.2)
   }
 
@@ -460,9 +506,7 @@ class Sound {
     const scene = this.scoreScene()
     if (scene !== 'table') {
       const signature = sceneScores[scene][theme]
-      return this.unavailableTracks.has(signature)
-        ? this.salonSuccessor(signature)
-        : signature
+      return this.unavailableTracks.has(signature) ? this.salonSuccessor(signature) : signature
     }
     const track = this.duelTracks.get(theme)
     return track && !this.unavailableTracks.has(track) ? track : this.takeDuelScore(theme)
@@ -477,7 +521,14 @@ class Sound {
       const player = this.players.get(prepared)
       if (player?.media.paused) this.releasePlayer(player)
     }
-    if (!changingTheme) this.themeMixStarted = undefined
+    if (!changingTheme && this.themeHandoff && this.context) {
+      if (this.context.currentTime >= this.themeHandoff.end) this.themeHandoff = undefined
+      else if (this.activeTrack !== undefined && this.activeTrack !== track) {
+        const outgoing = this.players.get(this.activeTrack)
+        if (outgoing) this.fadePlayer(outgoing, 0, 0.18)
+        this.activeTrack = undefined
+      }
+    }
     this.transitionSeconds = seconds
     this.syncMusic()
   }
@@ -655,6 +706,7 @@ class Sound {
     if (this.effectsEnabled === enabled) return
     this.effectsEnabled = enabled
     this.syncEffects()
+    if (enabled) this.warmBridges()
     this.syncAmbience()
   }
 
@@ -840,19 +892,18 @@ class Sound {
   }
 
   cue(name: Cue, strength = 1): void {
+    // The visual callers cue before saving the new palette. Begin the audible
+    // timeline in setDay, once the new palette is committed.
+    if (name === 'eclipse' || name === 'daybreak') {
+      if (this.context && this.uiEnabled()) void this.buffer(name, this.context)
+      return
+    }
     const { context, effectsBus, generation } = this
     if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
     const requested = performance.now()
     if (name === 'click' && requested - this.lastControlAt < 120) return
     if (requested - (this.cueTimes.get(name) ?? -Infinity) < cueSpacing[name]) return
     this.cueTimes.set(name, requested)
-    if (name === 'eclipse' || name === 'daybreak') {
-      if (requested - this.lastTransitionCue < 600) return
-      this.lastTransitionCue = requested
-      this.foregroundBusyUntil = requested + 2700
-      this.playTransition(name, context, effectsBus)
-      return
-    }
     if (name === 'throw') {
       const dedicated = this.diceTake(context)
       if (dedicated) {
@@ -978,6 +1029,7 @@ class Sound {
           this.decodedCueBytes += pcmBytes(sample)
           for (const [oldName, oldSample] of this.readyBuffers) {
             if (this.decodedCueBytes <= decodedCueLimit) break
+            if (oldName === 'eclipse' || oldName === 'daybreak') continue
             // A running source keeps its own reference until playback ends.
             this.readyBuffers.delete(oldName)
             this.buffers.delete(oldName)
@@ -994,46 +1046,74 @@ class Sound {
     return loading
   }
 
-  private playTransition(name: TransitionCue, context: AudioContext, output: GainNode): void {
-    const now = context.currentTime
-    this.transitionBus?.gain.setTargetAtTime(0, now, 0.032)
-    const bus = context.createGain()
-    bus.connect(output)
-    this.transitionBus = bus
-    const finish = () => {
-      bus.disconnect()
-      if (this.transitionBus === bus) this.transitionBus = undefined
+  private warmBridges(): void {
+    if (!this.context || !this.effectsEnabled) return
+    void this.buffer('daybreak', this.context)
+    void this.buffer('eclipse', this.context)
+  }
+
+  private playTransition(name: TransitionCue, context: AudioContext, handoff: ThemeHandoff): void {
+    const output = this.uiBus ?? this.effectsBus
+    if (!output) return
+    this.transitionBus?.gain.setTargetAtTime(0, context.currentTime, 0.032)
+    let fired = false
+    const schedule = (sample?: AudioBuffer) => {
+      if (fired || this.themeHandoff !== handoff || !this.uiEnabled()) return
+      fired = true
+      const start = Math.max(context.currentTime, handoff.bridge)
+      if (start >= handoff.incoming) return
+      const bus = context.createGain()
+      this.transitionBus = bus
+      bus.gain.setValueAtTime(1, start)
+      bus.gain.setValueAtTime(1, Math.max(start, handoff.incoming - 0.13))
+      bus.gain.linearRampToValueAtTime(0, handoff.end)
+      bus.connect(output)
+      const finish = () => {
+        bus.disconnect()
+        if (this.transitionBus === bus) this.transitionBus = undefined
+      }
+
+      if (sample) {
+        const source = context.createBufferSource()
+        source.buffer = sample
+        source.connect(bus)
+        source.onended = finish
+        source.start(start)
+        source.stop(handoff.end + 0.015)
+        return
+      }
+
+      const tone = context.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.3, 0.12, 0.035]))
+      const notes = transitionNotes[name]
+      for (const [index, [delay, key, level]] of notes.entries()) {
+        const onset = start + delay
+        const oscillator = context.createOscillator()
+        const envelope = context.createGain()
+        oscillator.setPeriodicWave(tone)
+        oscillator.frequency.value = 440 * 2 ** ((key - 69) / 12)
+        envelope.gain.setValueAtTime(0, onset)
+        envelope.gain.linearRampToValueAtTime(level, onset + 0.031)
+        envelope.gain.exponentialRampToValueAtTime(0.0001, onset + 1.25)
+        oscillator.connect(envelope).connect(bus)
+        oscillator.start(onset)
+        oscillator.stop(onset + 1.26)
+        if (index === notes.length - 1) oscillator.onended = finish
+      }
     }
 
-    const sample = this.readyBuffers.get(name)
-    if (sample) {
-      const source = context.createBufferSource()
-      source.buffer = sample
-      source.connect(bus)
-      source.onended = finish
-      source.start(now)
+    const ready = this.readyBuffers.get(name)
+    if (ready) {
+      schedule(ready)
       return
     }
-
-    // The first touch can arrive before either network asset has decoded.
-    // A small local voicing plays immediately and never overlaps the download.
-    void this.buffer(name, context)
-    const tone = context.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.3, 0.12, 0.035]))
-    const notes = transitionNotes[name]
-    for (const [index, [delay, key, level]] of notes.entries()) {
-      const start = now + delay
-      const oscillator = context.createOscillator()
-      const envelope = context.createGain()
-      oscillator.setPeriodicWave(tone)
-      oscillator.frequency.value = 440 * 2 ** ((key - 69) / 12)
-      envelope.gain.setValueAtTime(0, start)
-      envelope.gain.linearRampToValueAtTime(level, start + 0.031)
-      envelope.gain.exponentialRampToValueAtTime(0.0001, start + 1.65)
-      oscillator.connect(envelope).connect(bus)
-      oscillator.start(start)
-      oscillator.stop(start + 1.66)
-      if (index === notes.length - 1) oscillator.onended = finish
-    }
+    // A cold gesture has the outgoing fade in which to fetch and decode. Use
+    // the local voicing only if both encodings miss the bridge's entry.
+    const fallback = setTimeout(schedule, Math.max(0, handoff.bridge - context.currentTime) * 1000)
+    void this.buffer(name, context).then((sample) => {
+      if (!sample) return
+      clearTimeout(fallback)
+      schedule(sample)
+    })
   }
 
   private async decode(name: CueAsset, format: 'ogg' | 'mp3', context: AudioContext): Promise<AudioBuffer> {
@@ -1105,10 +1185,16 @@ class Sound {
           const now = context.currentTime
           const end = now + sample.duration
           space.gain.setValueAtTime(0, now)
-          space.gain.linearRampToValueAtTime(choice > 3 ? 1.84 : 1, now + Math.min(.38, sample.duration * .18))
-          space.gain.setTargetAtTime(0, end - Math.min(.81,sample.duration*.29), .16)
+          space.gain.linearRampToValueAtTime(
+            choice > 3 ? 1.84 : 1,
+            now + Math.min(0.38, sample.duration * 0.18),
+          )
+          space.gain.setTargetAtTime(0, end - Math.min(0.81, sample.duration * 0.29), 0.16)
           source.connect(space).connect(this.ambienceVoice.gain)
-          source.onended = () => {source.disconnect();space.disconnect()}
+          source.onended = () => {
+            source.disconnect()
+            space.disconnect()
+          }
           source.start()
         }
         this.scheduleAccent(theme, context, version, 15_000)
@@ -1165,21 +1251,26 @@ class Sound {
     const player = this.players.get(track)
     if (player) player.media.loop = this.scoreScene() !== 'table' && this.scoreFor(this.theme()) === track
     if (this.activeTrack !== track) {
-      const elapsed =
-        this.themeMixStarted === undefined || !this.context
-          ? undefined
-          : this.context.currentTime - this.themeMixStarted
-      const midpoint = elapsed === undefined ? undefined : themeFadeSeconds / 2 - elapsed
-      const seconds =
-        elapsed === undefined
-          ? this.activeTrack === undefined
-            ? 0.3
-            : this.transitionSeconds
-          : Math.max(0.26, themeFadeSeconds - elapsed)
+      const handoff = this.themeHandoff
+      const now = this.context?.currentTime
       const outgoing = this.activeTrack
-      const gap = elapsed === undefined ? (outgoing ? seconds / 2 : undefined) : Math.max(0.13, midpoint ?? 0)
-      this.themeMixStarted = undefined
       this.activeTrack = track
+      if (handoff && now !== undefined) {
+        if (player) {
+          this.fadePlayer(
+            player,
+            1,
+            Math.max(0.3, handoff.end - now),
+            Math.max(0, handoff.incoming - now),
+            Math.max(0, handoff.outgoing - now),
+          )
+        }
+        if (now >= handoff.end) this.themeHandoff = undefined
+        if (track === 'moonlight') this.syncStrings(true)
+        return
+      }
+      const seconds = outgoing === undefined ? 0.3 : this.transitionSeconds
+      const gap = outgoing === undefined ? undefined : seconds / 2
       for (const [candidate, player] of this.players) {
         if (candidate !== track && player.media.paused && player.stopTimer === undefined) {
           this.releasePlayer(player)
@@ -1191,7 +1282,13 @@ class Sound {
     if (track === 'moonlight') this.syncStrings(true)
   }
 
-  private fadePlayer(player: MusicPlayer, target: number, seconds: number, midpoint?: number): void {
+  private fadePlayer(
+    player: MusicPlayer,
+    target: number,
+    seconds: number,
+    midpoint?: number,
+    quietBy?: number,
+  ): void {
     if (player.stopTimer !== undefined) clearTimeout(player.stopTimer)
     player.stopTimer = undefined
     if (!player.fade || !this.context) {
@@ -1209,7 +1306,12 @@ class Sound {
     const end = target === 0 && midpoint !== undefined ? midpoint : seconds
     // Both pieces reach silence at the handover. This avoids stacking unrelated
     // piano chords, and the room layer carries through the center of the fade.
-    if (target === 1 && midpoint !== undefined) gain.linearRampToValueAtTime(0, now + midpoint)
+    if (target === 1 && midpoint !== undefined) {
+      // A quick reversal can bring back a piece still fading out. Finish
+      // muting it before the bridge and hold it quiet through the full dip.
+      if (quietBy !== undefined && quietBy < midpoint) gain.linearRampToValueAtTime(0, now + quietBy)
+      gain.linearRampToValueAtTime(0, now + midpoint)
+    }
     gain.linearRampToValueAtTime(target, now + end)
     if (target === 0 && !player.media.paused) {
       player.stopTimer = setTimeout(
@@ -1248,8 +1350,61 @@ class Sound {
     player.source?.disconnect()
     player.level?.disconnect()
     player.fade?.disconnect()
+    for (const node of player.roomNodes ?? []) node.disconnect()
     media.removeAttribute('src')
     media.load()
+  }
+
+  private connectNightPiano(
+    player: MusicPlayer,
+    level: GainNode,
+    fade: GainNode,
+    context: AudioContext,
+  ): void {
+    const treble = context.createBiquadFilter()
+    treble.type = 'highshelf'
+    treble.frequency.value = 2350
+    treble.gain.value = -2.35
+    level.connect(treble).connect(fade)
+
+    try {
+      const hall = context.createConvolver()
+      hall.normalize = false
+      this.pianoRoom ??= this.makePianoRoom(context)
+      hall.buffer = this.pianoRoom
+      const wet = context.createGain()
+      wet.gain.value = 0.115
+      treble.connect(hall).connect(wet).connect(fade)
+      player.roomNodes = [treble, hall, wet]
+    } catch {
+      player.roomNodes = [treble]
+    }
+  }
+
+  private makePianoRoom(context: AudioContext): AudioBuffer {
+    const length = Math.round(context.sampleRate * 0.93)
+    const room = context.createBuffer(2, length, context.sampleRate)
+    let seed = 19371
+    for (let channel = 0; channel < room.numberOfChannels; channel++) {
+      const samples = room.getChannelData(channel)
+      let diffuse = 0
+      let energy = 0
+      for (let frame = 0; frame < samples.length; frame++) {
+        const time = frame / context.sampleRate
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+        diffuse = 0.83 * diffuse + 0.17 * (seed / 0x80000000 - 1)
+        const attack = Math.min(1, Math.max(0, (time - 0.028) / 0.067))
+        const end = Math.min(1, (0.93 - time) / 0.09)
+        const value = diffuse * attack * Math.exp(-6.3 * time) * end
+        samples[frame] = value
+        energy += value * value
+      }
+      const scale = 1 / Math.sqrt(energy)
+      for (let frame = 0; frame < samples.length; frame++) samples[frame] *= scale
+      samples[Math.round(context.sampleRate * (channel ? 0.042 : 0.034))] += 0.16
+      samples[Math.round(context.sampleRate * (channel ? 0.069 : 0.081))] += 0.1
+    }
+    return room
   }
 
   private createPlayer(track: SoundTrack): MusicPlayer {
@@ -1294,7 +1449,9 @@ class Sound {
         fade.gain.value = 0
         level.gain.value = this.musicLevel(track)
         player.source = this.context.createMediaElementSource(media)
-        player.source.connect(level).connect(fade)
+        player.source.connect(level)
+        if (playlistFor(track) === nightPlaylist) this.connectNightPiano(player, level, fade, this.context)
+        else level.connect(fade)
         fade.connect(this.sceneMusic ?? this.context.destination)
         player.fade = fade
         player.level = level
@@ -1316,8 +1473,14 @@ class Sound {
   }
 
   private checkPlaylist(track: SoundTrack, media: HTMLAudioElement): void {
-    if (track !== this.track || track !== this.activeTrack || !this.musicEnabled || !this.audible() ||
-        this.scoreTimer !== undefined) return
+    if (
+      track !== this.track ||
+      track !== this.activeTrack ||
+      !this.musicEnabled ||
+      !this.audible() ||
+      this.scoreTimer !== undefined
+    )
+      return
     const remaining = media.duration - media.currentTime
     if (!media.ended && (!Number.isFinite(remaining) || remaining > 8)) return
     const theme = this.theme()
@@ -1402,7 +1565,7 @@ class Sound {
 
   private musicLevel(track: SoundTrack): number {
     if (track === 'moonlight') return 0.38
-    if (track === 'vesper-waltz') return 0.30
+    if (track === 'vesper-waltz') return 0.3
     const baseline = playlistFor(track) === dayPlaylist ? 0.31 : 0.35
     return reservedScores.has(track) ? baseline : baseline * (0.72 + this.momentum * 0.28)
   }

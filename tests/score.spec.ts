@@ -8,7 +8,10 @@ type ScoreProbe = {
 }
 
 declare global {
-  interface Window { scoreProbe: ScoreProbe }
+  interface Window {
+    scoreProbe: ScoreProbe
+    opened: AudioContext[]
+  }
 }
 
 async function observeScore(page: Page) {
@@ -22,7 +25,9 @@ async function observeScore(page: Page) {
     const original = HTMLMediaElement.prototype.play
     HTMLMediaElement.prototype.play = function () {
       this.muted = true
-      const match = /\/audio\/(moonlight|vesper-waltz|(?:elation|nocturne)[2-9]?)\.(?:ogg|mp3)$/.exec(this.src)
+      const match = /\/audio\/(moonlight|vesper-waltz|(?:elation|nocturne)[2-9]?)\.(?:ogg|mp3)$/.exec(
+        this.src,
+      )
       if (match) {
         probe.started.push(match[1])
         probe.players.set(match[1], this)
@@ -53,8 +58,7 @@ async function observeScore(page: Page) {
 }
 
 const activeTitle = (page: Page) => page.evaluate(() => window.scoreProbe.sound.title())
-const named = (page: Page, title: RegExp | string) =>
-  expect.poll(() => activeTitle(page)).toMatch(title)
+const named = (page: Page, title: RegExp | string) => expect.poll(() => activeTitle(page)).toMatch(title)
 const started = (page: Page, name: string) =>
   expect.poll(() => page.evaluate((track) => window.scoreProbe.started.includes(track), name)).toBe(true)
 
@@ -92,7 +96,9 @@ test('each palette has its own fixed title and casting pieces, and Settings can 
   await named(page, /Ogive No\. 1/)
 })
 
-test('the duel shuffles eight distinct pieces per palette and keeps its place across brief visits', async ({ page }) => {
+test('the duel shuffles eight distinct pieces per palette and keeps its place across brief visits', async ({
+  page,
+}) => {
   await observeScore(page)
   await page.evaluate(() => {
     const { sound } = window.scoreProbe
@@ -138,7 +144,9 @@ test('the duel shuffles eight distinct pieces per palette and keeps its place ac
   expect(await activeTitle(page)).toBe(tracks.returned)
 })
 
-test('short rounds keep the playing score, while long rounds and natural endings advance it', async ({ page }) => {
+test('short rounds keep the playing score, while long rounds and natural endings advance it', async ({
+  page,
+}) => {
   test.setTimeout(60_000)
   await observeScore(page)
   await page.locator('#solo').press('Enter')
@@ -147,12 +155,16 @@ test('short rounds keep the playing score, while long rounds and natural endings
   await page.clock.fastForward(650)
 
   const currentDuelPlayer = async () => {
-    await expect.poll(() => page.evaluate(() => {
-      const { started, players } = window.scoreProbe
-      const last = started.at(-1)
-      if (!last || !/^nocturne(?!2$)/.test(last)) return false
-      return (players.get(last)?.readyState ?? 0) >= 3
-    })).toBe(true)
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const { started, players } = window.scoreProbe
+          const last = started.at(-1)
+          if (!last || !/^nocturne(?!2$)/.test(last)) return false
+          return (players.get(last)?.readyState ?? 0) >= 3
+        }),
+      )
+      .toBe(true)
     return page.evaluate(() => window.scoreProbe.started.at(-1)!)
   }
   const first = await currentDuelPlayer()
@@ -209,4 +221,32 @@ test('short rounds keep the playing score, while long rounds and natural endings
   }, second)
   await expect.poll(() => activeTitle(page)).not.toBe(beforeEnd)
   await expect.poll(() => page.evaluate(() => window.scoreProbe.started.at(-1))).not.toBe(second)
+})
+
+test('a deliberate tap on the night painting starts the title without opening a screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    const opened: AudioContext[] = []
+    Object.assign(window, { opened })
+    const Native = AudioContext
+    window.AudioContext = class extends Native {
+      constructor(options?: AudioContextOptions) {
+        super(options)
+        opened.push(this)
+      }
+    }
+  })
+  await observeScore(page)
+  const devices = () =>
+    page.evaluate(() => {
+      const contexts = window.opened
+      return contexts.map((context) => context.state)
+    })
+  await expect.poll(devices).toEqual(['suspended'])
+  expect(await page.evaluate(() => window.scoreProbe.started)).toEqual([])
+  await page.mouse.click(30, 24)
+  await expect.poll(devices).toEqual(['running'])
+  await expect(page.locator('.cover')).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => window.scoreProbe.players.get('moonlight')?.paused)).toBe(false)
 })

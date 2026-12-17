@@ -154,6 +154,12 @@ export function home() {
     setTimeout(() => (switcher.disabled = false), prefs.reduce ? 100 : 3600)
   }
   const cover = get('.cover')
+  // A deliberate tap on the print can start the score without navigating.
+  // Leave the theme button's first gesture to the destination-aware unlock.
+  cover.addEventListener('click', (event) => {
+    if (event.isTrusted && event.target instanceof Element && !event.target.closest('button,a,input'))
+      sound.unlock()
+  })
   atmosphere(cover)
   if (paired) {
     animateCover(cover)

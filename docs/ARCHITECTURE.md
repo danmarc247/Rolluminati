@@ -46,12 +46,14 @@ The first title reveal is night. The session can switch between night and day or
 | Command | Scope |
 | --- | --- |
 | `npm run build` | Strict TypeScript check and production Vite build |
-| `npm test` | Engine, regression, and local WebSocket integration tests |
+| `npm test` | Rules, asset families, regressions, and local WebSocket integration tests |
 | `npm run test:ui` | Playwright in Firefox portrait, Chromium desktop, and WebKit mobile |
 | `npm run test:ui -- --project=firefox` | Primary browser pass |
 | `npm run build && npm start` | Manual smoke test of the production server and built assets |
 
 Use [engine.test.ts](../tests/engine.test.ts) for happy paths and deterministic rule examples, and [regressions.test.ts](../tests/regressions.test.ts) for failure boundaries and invariant coverage. Assert effects at exact expiry or payout boundaries, including a wager on the sixth gem and an update spanning the boundary. A fixed seed makes a long sequence repeatable and avoids depending on real time. Place wire validation and multi-client synchronization cases in [rooms.test.ts](../tests/rooms.test.ts). It binds an ephemeral loopback port. Cover player interactions in [game.spec.ts](../tests/game.spec.ts). Playwright uses assertions and locator state to wait for the UI, starts Vite on 5183, and writes failure screenshots under `test-results/`. Use an isolated browser context when testing fresh preferences or separate player profiles.
+
+For a typography change, run the Firefox cases in [enamel spacing](../tests/enamel-spacing.spec.ts), [combat typography](../tests/typography.spec.ts) and [menu captions](../tests/menu-type.spec.ts). The first two inspect the painted glyphs. The menu pass checks the line boxes and the visual controls. The combat report contains the captures and a JSON table for each palette and viewport. [Gesture tests](../tests/gestures.spec.ts) follow individual motion tracks, including mid-dissolve changes. [Dissolve tests](../tests/dissolve.spec.ts) distinguish the moment the die leaves scoring from the last frame of the decorative exit.
 
 Manual checks complement the automated matrix. Review an actual portrait handset for touch comfort, audio unlock, muted startup, reduced motion, theme changes, and portrait artwork. Check a duel with WebGL unavailable. Exercise production room creation and a full audio track transition when changing deployment or audio streaming. The emulated Playwright viewports and reduced-motion setting do not establish device frame rate or exercise every animation path.
 

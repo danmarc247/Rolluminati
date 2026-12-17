@@ -67,7 +67,7 @@ async function separated(above: Locator, below: Locator) {
     .toBe(true)
 }
 
-async function resumeFixture(page: Page, state: State) {
+async function resumeFixture(page: Page, state: State, manualClock = false) {
   await page.evaluate(
     ({ key, state }) => {
       localStorage.setItem(key, JSON.stringify({ state, cast: [0, 3], level: 'easy' }))
@@ -77,6 +77,7 @@ async function resumeFixture(page: Page, state: State) {
   await page.reload()
   await page.locator('#solo').click()
   await page.locator('#continue').click()
+  if (manualClock) await page.clock.fastForward(3100)
   await expect(page.locator('.board.live')).toBeVisible({ timeout: 8000 })
 }
 
@@ -169,8 +170,13 @@ for (const size of sizes) {
 
     test('table clock, pending rolls, wager, and pause remain readable', async ({ page }) => {
       test.setTimeout(45_000)
+      // Measure the board within a single throw regardless of rendering
+      // speed. The CPU may take a queue position after 950 ms of play.
+      const epoch = new Date('2026-01-03T00:00:00Z')
+      await page.clock.install({ time: epoch })
+      await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
       await page.goto('/')
-      await resumeFixture(page, activeTable())
+      await resumeFixture(page, activeTable(), true)
       const board = page.locator('.board')
       const rail = board.locator('.rail')
       await fits(rail.locator('button'), true)
@@ -191,6 +197,7 @@ for (const size of sizes) {
       await expect(pending).toHaveCount(3)
       const fourth = board.locator('.tray button').nth(3)
       // Once the first face appears, the animated die releases its place in the queue.
+      await page.clock.fastForward(550)
       await expect(board.locator('.spot.in-air')).toHaveCount(1)
       await expect(fourth).toBeEnabled()
       await page.keyboard.press('4')
@@ -206,7 +213,7 @@ for (const size of sizes) {
       await panel.locator('#done').click()
       await panel.locator('#save-exit').click()
 
-      await resumeFixture(page, wagerOffer())
+      await resumeFixture(page, wagerOffer(), true)
       const wager = page.getByRole('region', { name: 'Wager' })
       await fits(wager.locator('h2, .bet-total, .bet-rolls span, p, small'))
       await fits(wager.locator('#accept, #cash'), true)

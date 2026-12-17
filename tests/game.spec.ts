@@ -127,6 +127,8 @@ test('settings persist and the Atelier applies cover and table choices', async (
 
 test('CPU setup remembers the selected animal, items and eighth die', async ({ page }) => {
   await page.locator('#solo').click()
+  await page.locator('#mode').click()
+  await page.locator('#exhibition').click()
   await page.locator('#animal').click()
   const animal = page.locator('button.animal').last()
   const name = await animal.locator('strong').innerText()
@@ -150,6 +152,8 @@ test('CPU setup remembers the selected animal, items and eighth die', async ({ p
 
   await page.reload()
   await page.locator('#solo').click()
+  await page.locator('#mode').click()
+  await page.locator('#exhibition').click()
   await expect(page.locator('#animal')).toContainText(name)
   await expect(page.locator('#edit-items')).toContainText(/charm.*feather/)
   await page.locator('#edit-dice').click()

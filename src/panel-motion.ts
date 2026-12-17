@@ -77,9 +77,29 @@ function snapshot(panel: HTMLDialogElement, closing: boolean) {
     'position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;pointer-events:none;overflow:clip;z-index:2147483647'
   const shadow = ghost.attachShadow({ mode: 'closed' })
   copyPanelStyles(shadow)
-  const frame = document.createElement('div')
+  // Preserve body-scoped enamel selectors inside the isolated tree.
+  const frame = document.createElement('body')
+  frame.style.display = 'contents'
   frame.className = document.documentElement.className
   const copy = panel.cloneNode(true) as HTMLDialogElement
+  // Keep the outgoing icons at their painted size even before WebKit
+  // resolves the cloned dialog's shadow styles. Skip invisible fallbacks.
+  const originals = panel.querySelectorAll('svg')
+  copy.querySelectorAll('svg').forEach((icon, index) => {
+    const source = originals[index]
+    const { width, height } = source.getBoundingClientRect()
+    if (!width || !height || getComputedStyle(source).visibility === 'hidden') {
+      icon.remove()
+      return
+    }
+    for (const [dimension, value] of [['width', width], ['height', height]] as const) {
+      icon.setAttribute(dimension, String(value))
+      icon.style.setProperty(dimension, value + 'px', 'important')
+      icon.style.setProperty('max-' + dimension, value + 'px', 'important')
+    }
+    icon.style.overflow = 'hidden'
+  })
+  copy.querySelectorAll('.reflection, .specular-relief').forEach(layer => layer.remove())
   copy.ariaHidden = 'true'
   copy.removeAttribute('aria-labelledby')
   copy.style.cssText = `position:fixed;inset:auto;top:${box.top}px;left:${box.left}px;width:${box.width}px;height:${box.height}px;

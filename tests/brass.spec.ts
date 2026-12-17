@@ -185,6 +185,8 @@ test('loaded brass and enamel sprites use bounded crops in the menu, cast, edito
   await panel.locator('#done').click()
 
   await page.locator('#solo').click()
+  await page.locator('#mode').click()
+  await page.locator('#exhibition').click()
   const cast = page.locator('.casting')
   await expect(cast.locator('.animal')).toHaveCount(4)
   await verifyAtlases(cast, ['inlay', 'enamel'])

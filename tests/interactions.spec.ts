@@ -101,6 +101,8 @@ test('keyboard casting switches roles and allows an independent Exhibition mirro
   await expect(page.locator('#cast-title')).toBeFocused()
   await expect(panel(page)).toBeHidden()
 
+  await page.locator('#mode').press('Enter')
+  await page.locator('#exhibition').press('Enter')
   const duelist = cast.locator('#animal')
   const rival = cast.locator('#opponent')
   const cards = cast.locator('.animal')
@@ -130,6 +132,8 @@ test('keyboard casting switches roles and allows an independent Exhibition mirro
   await expect(page.locator('.cover')).toBeVisible()
   await page.reload()
   await page.locator('#solo').press('Enter')
+  await page.locator('#mode').press('Enter')
+  await page.locator('#exhibition').press('Enter')
   await expect(duelist).toContainText(playerName)
   await expect(rival).toContainText(playerName)
   await page.keyboard.press('Escape')
@@ -178,6 +182,8 @@ test('ambience can be switched independently of music and effects and survives r
 
 test('dice drafts can be canceled and reset, and deselecting an item frees a slot', async ({ page }) => {
   await page.locator('#solo').click()
+  await page.locator('#mode').click()
+  await page.locator('#exhibition').click()
   const dice = page.locator('#edit-dice')
   const slots = page.locator('.edit-grid button')
   await dice.click()

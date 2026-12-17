@@ -125,6 +125,12 @@ async function smoke(target) {
     await expect(page.locator('#begin')).toBeEnabled()
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
+    await expect(page.locator('#mode')).toHaveAccessibleName('Game mode · Campaign')
+    await page.locator('#edit-items').click()
+    await expect(page.locator('.stage-guide li')).toHaveCount(4)
+    await page.locator('#done').click()
+    await page.locator('#mode').click()
+    await page.locator('#exhibition').click()
     await expect(page.locator('#edit-items .kit-badge')).toHaveCount(2)
     await expect(page.locator('#edit-dice .tile')).toHaveCount(8)
     await page.locator('#begin').click()

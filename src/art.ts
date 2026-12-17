@@ -30,14 +30,13 @@ const shapes = {
   wager: 'M12 3c-6 0-9 5-6 8m0-3c0-6 12-6 12 0 0 5-6 4-6 8m0 4v1',
   shield: 'M12 2 3 5c0 9 2 13 9 17 7-4 9-8 9-17ZM12 5v13',
   trophy: 'M6 3h12q0 13-6 13T6 3Zm0 2H2q0 8 6 7m10-7h4q0 8-6 7m-4 4v5m-5 0h10',
-  check: 'M3 12l6 6L21 5',
   swap: 'M2 8h19l-5-5M22 16H3l5 5',
   edit: 'M3 21l1-5L18 2l4 4L8 20ZM15 5l4 4',
   exit: 'M11 3H4v18h7m5-4 5-5-5-5M9 12h12',
 }
 export type Icon = keyof typeof shapes
 export function icon(name: Icon) {
-  return `<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${shapes[name]}"/></svg>`
+  return `<svg aria-hidden="true" class="icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${shapes[name]}"/></svg>`
 }
 export const names = ['Renard', 'Corbeau', 'Lièvre', 'Blaireau']
 export const rewardName: Record<Reward, string> = {

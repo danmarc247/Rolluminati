@@ -84,9 +84,20 @@ async function finishAtNextGem(page: Page) {
   await expect(dialog(page).locator('.outcome')).toBeVisible()
 }
 
-test('Campaign menu exposes the stage kit and starts the first challenger with it', async ({ page }) => {
+test('Play vs CPU starts Campaign without opening the mode picker', async ({ page }) => {
   await setupPage(page)
   await press(page, '#solo')
+  await expect(page.locator('#mode')).toHaveAccessibleName('Game mode · Campaign')
+  await press(page, '#begin')
+  const game = await save(page)
+  expect(game.campaign?.stage).toBe(0)
+  expect(game.state.inventory).toEqual([['charm'], []])
+})
+
+test('Campaign menu explains the stage kit and starts the first challenger with it', async ({ page }) => {
+  await setupPage(page)
+  await press(page, '#solo')
+  await expect(page.locator('#mode')).toHaveAccessibleName('Game mode · Campaign')
   await press(page, '#mode')
   await expect(dialog(page)).toContainText('Defeat three challengers and your own reflection')
   await press(page, '#leaderboard')
@@ -96,6 +107,9 @@ test('Campaign menu exposes the stage kit and starts the first challenger with i
   await expect(page.locator('#opponent')).toHaveText('CPU Drawn')
   await press(page, '#edit-items')
   await expect(dialog(page)).toContainText('First a Lucky Charm')
+  await expect(dialog(page).locator('.stage-guide li strong')).toHaveText([
+    'Lucky Charm', 'Healing Potion', 'Revive Feather', 'Void Die',
+  ])
   await press(page, '#done')
   await press(page, '#begin')
   const game = await save(page)
@@ -113,6 +127,8 @@ for (const policy of ['personality', 'mirror', 'manual', 'random'] as const) {
   test(`Exhibition starts with the ${policy} CPU kit`, async ({ page }) => {
     await setupPage(page)
     await press(page, '#solo')
+    await press(page, '#mode')
+    await press(page, '#exhibition')
     await press(page, '#edit-items')
     await press(page, '#panel [data-item="potion"]')
     await press(page, '#panel #save')
@@ -149,6 +165,8 @@ for (const policy of ['personality', 'mirror', 'manual', 'random'] as const) {
 test('Exhibition lets all four duelists mirror and resumes the chosen pair after a save', async ({ page }) => {
   await setupPage(page)
   await press(page, '#solo')
+  await press(page, '#mode')
+  await press(page, '#exhibition')
   const cards = page.locator('.casting .animal')
   await expect(cards).toHaveCount(4)
   for (const card of await cards.all()) {

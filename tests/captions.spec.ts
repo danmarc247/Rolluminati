@@ -23,6 +23,9 @@ async function captions(page: Page, group: string, selectors: string, wrap = fal
         return [selector + ' is hidden']
       }
       const issues: string[] = []
+      if (element.matches('button') && getComputedStyle(element).textDecorationLine !== 'none') {
+        issues.push(selector + ' has a text decoration')
+      }
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
       const lines: DOMRect[] = []
       for (let text = walker.nextNode(); text; text = walker.nextNode()) {
@@ -179,6 +182,8 @@ for (const viewport of phones)
         await page.locator('.atelier-back').click()
 
         await page.locator('#solo').click()
+        await page.locator('#mode').click()
+        await page.locator('#exhibition').click()
         await expect(page.locator('#cast-title')).toHaveText('Choose your duelist')
         const castLabels = '#cast-title, .roles button, .cast strong, [data-level], #begin, ' + setupLabels
         await captions(page, 'cast and setup', castLabels)

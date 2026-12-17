@@ -46,16 +46,16 @@
 .day-print .players {
   --plate: url('/art/vitrail-mobile.webp');
 }
-:is(.corner-ornament, .flute-ornament) {
+:is(.corner-ornament, .flute-ornament, .bird-ornament) {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
-.still :is(.corner-ornament, .flute-ornament) {
+.still :is(.corner-ornament, .flute-ornament, .bird-ornament) {
   opacity: 0 !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.corner-ornament, .flute-ornament) {
+  :is(.corner-ornament, .flute-ornament, .bird-ornament) {
     opacity: 0 !important;
   }
 }

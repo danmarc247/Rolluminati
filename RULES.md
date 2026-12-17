@@ -12,6 +12,8 @@ The empty zone is grey and the clock keeps running. The first landed die takes c
 
 ## Start a duel
 
+**Play vs CPU** opens Campaign by default for a new game. Tap **Campaign** on the selection screen to open the game mode menu and choose **Exhibition** for a single custom duel. Resuming a save preserves its mode.
+
 | Mode | Duelist and dice | Starting items |
 | --- | --- | --- |
 | Exhibition | Select either side independently from the four duelists. Both sides can choose the same duelist. Each duelist has an editable eight-die preset. The CPU opens with its own preset. It draws eight dice from the six die types for subsequent rounds and rematches. | Choose up to two items. The CPU defaults to its duelist’s two items. Mirror player, Random and Manual override that default. |
@@ -134,7 +136,11 @@ In solo, the reference shows an HP recap. **Continue with Dice** keeps the saved
 | 3 | Third of those duelists | Revive Feather |
 | 4 | Mirror of the selected duelist | Void Die |
 
+**Campaign progression in Redux.** A round lasts six gems. A stage lasts until a knockout, even if it takes multiple rounds. Staying alive through the sixth gem adds no points on its own. Each win banks the HP you have left once. For example, 72 HP and 49 HP on successive wins produce 121 points. **Next challenger** keeps your chosen tray. **Select new dice** lets you revise it. **Restart campaign** after a loss starts over at stage 1 with zero points.
+
 The first setup applies the item for that stage before combat. In the reference, starting another round against the same challenger reissues the stage kit, replacing the player's current items, including any earned item still in hand. A new challenger clears both inventories, supplies the new stage item, restores both sides to 100 HP, and resets the round number to 1. The CPU can win items from wagers. Early campaign wins advance the challenger. A player knockout ends the attempted run. The original's **Retry Stage** action resets cast, loadout, and run and returns to setup.
+
+**Begin Endless** in Redux opens an empty item selection for the first Endless opponent. Pick up to two items. Future selections start with unused items from the previous Endless victory. The first Endless duel begins in round 1 with the score earned across all four Campaign wins. Each later opponent starts one round beyond the last victory, even though HP resets.
 
 The reference offers **Begin Endless Mode** after the mirror win. Endless pairs the player each match with a fresh random non-mirror opponent and restores both sides to 100 HP. The player starts Endless with an empty inventory, can configure a loadout before each opponent, and carries their unused items from prior Endless wins. Redux preserves a partially used Lucky Charm’s remaining charges in its selected carry slot. It starts the next match disarmed and must be armed again. The round count advances from the last round of the previous Endless win. Every new Endless match begins with two distinct CPU items drawn from the four-item catalog. In the original, the confirmation step overrides the temporary CPU loadout that can contain duplicates. An Endless win increments the streak. An Endless loss opens the score form, which rejects a blank or whitespace-only name and displays saved names as literal text.
 

@@ -36,9 +36,15 @@ async function preview(root: Locator, tray: readonly Element[], items: readonly 
   } else await expect(itemButton).toContainText('Select items')
 }
 
+async function openExhibition(page: Page) {
+  await press(page, '#solo')
+  await press(page, '#mode')
+  await press(page, '#exhibition')
+}
+
 test('each personality has its own tray and two items, including saved empty item choices', async ({ page }) => {
   await page.goto('/')
-  await press(page, '#solo')
+  await openExhibition(page)
   const cast = page.locator('.casting')
   for (const duelist of [renard, corbeau, lievre, blaireau]) {
     await pick(cast, duelist.name)
@@ -64,7 +70,7 @@ test('each personality has its own tray and two items, including saved empty ite
   await preview(cast, edited, [])
 
   await page.reload()
-  await press(page, '#solo')
+  await openExhibition(page)
   await expect(cast.locator('#animal')).toContainText(corbeau.name)
   await preview(cast, edited, [])
   await press(page, '#edit-dice')
@@ -92,7 +98,7 @@ for (const mode of ['personality', 'mirror', 'random', 'manual'] as const) {
         Math.random = () => 0.99
       })
     await page.goto('/')
-    await press(page, '#solo')
+    await openExhibition(page)
     const cast = page.locator('.casting')
     await pick(cast, lievre.name)
     await press(page, '#opponent')
@@ -138,3 +144,18 @@ for (const mode of ['personality', 'mirror', 'random', 'manual'] as const) {
       })
   })
 }
+
+test('item dismissal has only the enamel tick, including the outgoing sheet', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await openExhibition(page)
+  await press(page, '#edit-items')
+  const rows = page.locator('.item-list')
+  await expect(rows.locator('svg')).toHaveCount(0)
+  const checked = rows.locator('[aria-pressed=true]')
+  await expect(checked).toHaveCount(2)
+  expect(await checked.first().evaluate((b) => getComputedStyle(b, '::after').width)).toBe('28px')
+  await press(page, '#close')
+  await expect(rows).toBeHidden()
+  await expect(page.locator('[data-panel-curtain]')).toHaveCount(0)
+})

@@ -199,7 +199,7 @@ for (const size of sizes) {
       await separated(cast.locator('.roles'), cast.locator('.cast'))
       const panel = page.locator('#panel')
       const mode = cast.locator('#mode')
-      await expect(mode).toHaveAccessibleName('Game mode · Exhibition')
+      await expect(mode).toHaveAccessibleName('Game mode · Campaign')
       await mode.click()
       await fits(panel.locator('#heading, #close, #exhibition, #campaign'), true)
       await panel.locator('#campaign').click()
@@ -389,6 +389,8 @@ test('landscape role and score brass preserve the crop proportions', async ({ pa
   await page.goto('/')
   await page.locator('#solo').click()
   const cast = page.locator('.casting')
+  await cast.locator('#mode').click()
+  await page.locator('#exhibition').click()
   const roles = cast.locator('.roles button')
   const names = ['Renard', 'Corbeau', 'Lièvre', 'Blaireau']
   for (const viewport of viewports) {

@@ -142,6 +142,8 @@ for (const day of [false, true]) {
 
     await page.locator('#solo').click()
     await page.locator('#new').click()
+    await page.locator('#mode').click()
+    await page.locator('#exhibition').click()
     await page.locator('#edit-dice').click()
     await plaque(page.locator('#reset'), 'Reset tray')
     await plaque(page.locator('#shuffle'), 'Shuffle')
@@ -246,6 +248,8 @@ test('Blaireau fits both role plaques and every selected name stays on a single 
   )
   await page.goto('/')
   await page.locator('#solo').click()
+  await page.locator('#mode').click()
+  await page.locator('#exhibition').click()
   await expect(page.locator('#opponent')).toContainText('Blaireau')
   await expect(page.locator('#animal')).toContainText('Blaireau')
   await page.evaluate(() => document.fonts.ready)

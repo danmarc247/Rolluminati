@@ -667,9 +667,6 @@ dialog p b {
   margin: 18px auto;
   gap: 8px;
 }
-.item-list [aria-pressed='false'] svg {
-  visibility: hidden;
-}
 .edit-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

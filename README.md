@@ -1,6 +1,6 @@
 # Rolluminati
 
-Rolluminati is a real-time elemental dice duel set in a Parisian salon. Play an exhibition against the CPU, challenge the four duelists in Campaign, or share a room code with a friend. The rebuild is designed for portrait phones first, with Firefox as the primary browser target and landscape and desktop layouts also supported.
+Rolluminati is a real-time elemental dice duel set in a Parisian salon. Begin a four-duel Campaign, pick a rival for a single Exhibition, or share a room code with a friend. The rebuild is designed for portrait phones first, with Firefox as the primary browser target and landscape and desktop layouts also supported.
 
 [Play the solo edition](https://danmarc247.github.io/Rolluminati/) · [Rules for Dillon](RULES.md) · [Comparison with the published prototype](docs/PARITY.md) · [Sharing and metadata](docs/SHARING.md)
 
@@ -29,8 +29,8 @@ Set `HOST` or `PORT` to change the listening address. To host a room over the in
 ## Play a duel
 
 - **How to play** opens six interactive lessons. Choose **Read the rules** on the first or last lesson to browse the full rulebook without losing your practice turn.
-- **Play vs CPU** opens exhibition setup. Choose your duelist and rival, choose a difficulty, and edit your eight-die tray and up to two starting items. The **Exhibition** control opens CPU item settings, Campaign and the local leaderboard. You can queue three dice during the opening countdown.
-- **Campaign** draws three opponents and then your own mirror. Win all four to enter Endless. Your remaining HP from each victory adds to the run score.
+- **Play vs CPU** starts in Campaign. Choose a duelist, difficulty and eight dice. Open **Stage items** for your equipment. You can queue three dice during the opening countdown.
+- **Exhibition** is a single duel. Tap **Campaign** on the selection screen to open the mode menu, then choose **Exhibition** to pick your opponent and starting items. The same menu opens the local leaderboard.
 - **Private duel** lets one player create a room and the other join using its six-character code. Each player sets their own tray and items. A private match stays live while either player has **Menu** or **Settings** open.
 - **Resume duel** restores a solo match saved in the current browser. Open **Menu** and choose **Save & exit** to return to the menu. **Continue duel** restores the match. A new duel replaces the existing save when it starts.
 
@@ -41,9 +41,19 @@ Set `HOST` or `PORT` to change the listening address. To host a room over the in
 
 **Start at 100 HP.** Win by reducing your rival to zero. You have eight dice to contest six gems in a minute. A lead of one pip captures time just as fast as a lead of ten. Save dice for a moment when they can change who leads.
 
-In **Exhibition**, choose any duelist for either side, including a mirror match. Set the CPU difficulty and choose up to two items. Your rival opens with that animal’s own hand and pair of items. You can override CPU items with **Mirror player**, **Random** for two distinct items, or **Manual** for zero to two. The CPU draws a fresh random hand on later rounds and rematches.
+**Campaign is the default for a new solo game.** Pick your duelist and eight dice. The game draws the other three duelists in a random order. Your fourth opponent is your own reflection. Knock out all four to reach Endless.
 
-In **Campaign**, face the other three duelists in a shuffled order and then your own mirror. You get one item per stage, in this order. Lucky Charm comes first, then Healing Potion, Revive Feather and Void Die. Each CPU challenger starts without items. Win all four matches to unlock **Endless**.
+**Stage 1 · Lucky Charm.** Tap the Charm above your tray before a throw. Your next three ordinary rolls are worth at least 3. Even a 6 spends a charge.
+
+**Stage 2 · Healing Potion.** Tap it after taking damage. Wait until you have 80 HP or less to get the full 20 HP back, if you can afford to wait.
+
+**Stage 3 · Revive Feather.** Keep it in your inventory. It automatically returns you to 10 HP after a lethal hit.
+
+**Stage 4 · Void Die.** Face your mirror. Queue the Void Die to sweep away every live die on both sides when it lands. Check which dice will expire first before you spend it.
+
+Each Campaign rival starts without items but can win one in a wager. You start each round with the stage item and one free slot. Use any prize before the round ends or it will be replaced.
+
+**Prefer a single duel?** Tap **Campaign** on the selection screen and choose **Exhibition**. Pick either duelist independently, including a mirror match. Set the difficulty and choose up to two items. Your rival opens with that animal’s own hand and pair of items. Override CPU items with **Mirror player**, **Random** for two distinct items, or **Manual** for zero to two. The CPU draws a fresh random hand on later rounds and rematches.
 
 In a **Private duel** on a game server, share the six-character room code. Each player chooses their own duelist, eight dice and up to two items. The code ignores letter case. After a three-second countdown, the server runs the clock. It stays live while a player opens the menu. A disconnect ends the room for both players. Waiting rooms expire after 15 minutes, active ones after an hour and finished rooms after two minutes. Private matches have no solo saves or campaign progress.
 
@@ -137,9 +147,15 @@ Finish a sixth-gem wager before moving on. Solo pauses when you open the menu. U
 
 Each new round clears the board, queue, spent markers and granted dice, then replenishes the starting eight. Solo offers **Continue with Dice** or **Select New Dice** and gives the CPU a new random hand. Exhibition carries HP and unused items. Campaign refreshes the player’s stage kit for each round against that rival. Private play advances with both players’ current HP, carried items and configured hands.
 
-A new Campaign challenger restores both sides to 100 HP, resets the round number and supplies a fresh stage kit. A loss ends the run. Endless starts with an empty player inventory. Each subsequent opponent is drawn from the other duelists, both sides return to full HP, and the CPU draws two distinct items. Keep your carried items from each Endless win and configure your hand before the next fight. An Endless win advances the streak and the next opponent begins one round later.
+**After a Campaign victory**, choose **Next challenger** to keep your tray or **Select new dice** to revise it. Both duelists start the new fight at 100 HP in round 1. Defeat ends the run. **Restart campaign** begins again at stage 1 with zero points.
 
-Every Campaign or Endless victory adds your remaining HP to your run score. An Endless loss lets you save the score to the local leaderboard, which holds 100 scores with nonblank names up to 20 characters long. Losses add no points.
+**Scoring.** Each victory adds your remaining HP once. Win with 72 HP and then 49 HP and your score is 121. Surviving another round against the same rival adds nothing yet. Losing adds zero.
+
+**After the mirror**, choose **Begin Endless**. Your score carries over. Your first item selection starts empty. Pick up to two items. Later selections start with your unused items. Keep a partially used Charm and you keep its remaining charges. Tap it to arm it again.
+
+Each Endless opponent is drawn from the other three duelists and gets two distinct random items. Both sides return to 100 HP. Your first Endless duel starts in round 1. Win in round 3 and your next opponent starts in round 4. Each Endless win adds one to your streak.
+
+**Save your score** after an Endless defeat. Enter a name of up to 20 characters with at least one non-space character. The local leaderboard keeps the best 100 scores in this browser. Open it again from the game mode menu.
 <!-- /rulebook -->
 
 [Designer rules and payout tables](RULES.md) · [Original game comparison](docs/REFERENCE.md) · [Portrait film with sound](docs/preview/duel.mp4)

@@ -107,3 +107,33 @@
     bottom: 1px;
   }
 }
+
+/* Safari's expanded toolbar shortens the viewport but never the paper.
+   Keep the title, eyes and die projections in the same coordinate system. */
+@media (orientation: portrait) and (max-width: 500px) and (min-height: 546px) {
+  #stage .cover.paired { max-width: none }
+}
+@media (orientation: portrait) and (max-width: 500px) and (min-height: 546px) and (min-aspect-ratio: 1/2) {
+  .cover.paired .invitation {
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 5px;
+  }
+  .cover.paired .invitation .fleuron { display: none }
+  .cover.paired .menu-links { gap: 5px }
+  .cover.paired .invitation .action { height: clamp(44px, 6.7dvh, 58px) }
+}
+@media (orientation: portrait) and (max-width: 500px) and (min-height: 546px) and (min-aspect-ratio: 11/20) {
+  .cover.paired .invitation {
+    inset-inline: 5%;
+    flex-direction: row;
+    gap: 12px;
+  }
+  .cover.paired .tools {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 9px 5px;
+    width: auto;
+  }
+  .cover.paired .invitation .action { font-size: clamp(17px, 4.9vw, 22px) }
+}

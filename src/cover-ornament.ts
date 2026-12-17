@@ -35,9 +35,16 @@ const flute = {
   },
 } as const
 
+// The long ears follow the neck. The folded wing hinges at the shoulder,
+// clear of the poppy, feet and scrolling stem.
+const bird = {
+  864: { x: 742, y: 932, width: 106, height: 128, neck: [809,998], shoulder: [806,1006] },
+  1586: { x: 788, y: 802, width: 110, height: 116, neck: [858,866], shoulder: [854,874] },
+} as const
+type Bird = (typeof bird)[keyof typeof bird]
 type Winged = (typeof ornaments)[keyof typeof ornaments]
 type Flute = (typeof flute)[keyof typeof flute]
-type Plate = Winged | Flute
+type Plate = Winged | Flute | Bird
 type Fields = { x: Float32Array; y: Float32Array }
 
 function field(plate: Plate, offsets: (u: number, v: number) => [number, number]): Fields {
@@ -116,6 +123,25 @@ function raster(context: CanvasRenderingContext2D, image: HTMLImageElement, plat
 
 function painter(context: CanvasRenderingContext2D, image: HTMLImageElement, plate: Plate) {
   const paint = raster(context, image, plate)
+  if ('neck' in plate) {
+    const [x,y] = plate.neck
+    const [sx,sy] = plate.shoulder
+    const nod = field(plate, (u,v) => {
+      const weight = feather(u,x-53,x+38,10) * feather(v,y-65,y+6,10) *
+        ease((u-x+20+(y-v)*.68)/12)
+      return [(v-y)*.078*weight, -(u-x)*.093*weight]
+    })
+    const flick = field(plate, (u,v) => {
+      const weight = feather(u,sx-57,sx+8,10) * feather(v,sy-7,sy+43,9) *
+        feather(u-sx+(v-sy)*1.15,-29,14,9)
+      return [(v-sy)*.10*weight, -(u-sx)*.125*weight]
+    })
+    const pulse = (t:number) => Math.sin(Math.PI*clamp(t)) ** 2
+    return (head:number,wing:number) => paint([nod,flick],[
+      pulse(head/.63) - .38*pulse((head-.54)/.46),
+      pulse(wing/.58) + .52*pulse((wing-.52)/.48),
+    ])
+  }
   if ('wing' in plate) {
     const [left, right, top, bottom, hingeX, hingeY] = plate.wing
     const wing = field(plate, (u, v) => {
@@ -147,6 +173,13 @@ function painter(context: CanvasRenderingContext2D, image: HTMLImageElement, pla
 }
 
 const presets = {
+  bird: {
+    plates: bird, className: 'bird-ornament',
+    gestures: [
+      { name: 'head', duration: 1320, first: 1450, drift: 750, interval: 3200, jitter: 2600 },
+      { name: 'wing', duration: 1680, first: 6600, drift: 1900, interval: 12600, jitter: 6800 },
+    ],
+  },
   winged: {
     plates: ornaments, className: 'corner-ornament',
     gestures: [
@@ -189,7 +222,7 @@ function animateDetail(
   function awake() {
     return cover.isConnected && visible && !document.hidden &&
       !reduced.matches && !document.documentElement.classList.contains('still') &&
-      cover.dataset.restingPlate !== 'day'
+      !cover.classList.contains('custom-ready') && cover.dataset.restingPlate !== 'day'
   }
 
   function park() {

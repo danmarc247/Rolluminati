@@ -374,6 +374,9 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
         `<div class="stack outcome">${portrait(winner)}
         <p>${names[winner]} wins in round ${s.round}.</p>
         <strong>${s.hp[me]} HP &nbsp;·&nbsp; ${s.hp[1 - me]} HP</strong>
+        ${next && won ? `<p class="campaign-progress">+${s.hp[me]} points for your remaining HP. ${next.mode === 'campaign'
+          ? `Next up, ${next.stage === 3 ? 'your reflection' : names[next.opponent]}. Both duelists start at 100 HP.`
+          : 'Choose up to two items for the next duel. Your rival draws two at random.'}</p>` : ''}
         ${next ? `<p>Score · ${next.score}${next.mode === 'endless' ? ` &nbsp; Endless wins · ${next.endlessWins}` : ''}</p>` : ''}
         ${
           endlessLoss

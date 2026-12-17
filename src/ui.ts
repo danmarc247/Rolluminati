@@ -1,5 +1,4 @@
 import { motionReduced, prefs } from './preferences'
-import { icon } from './art'
 import { typeOn } from './type-on'
 import { relief } from './relief'
 import { sound } from './sound'
@@ -41,7 +40,7 @@ export function popup(
   panel.className = wide ? 'wide' : ''
   panel.innerHTML = `<article>
   <button id="panel-sky" aria-label="Switch to ${prefs.cover === 'vitrail' ? 'night' : 'day'}"></button>
-  ${exit ? `<button id="close" class="round" aria-label="Close">${icon('close')}</button>` : ''}
+  ${exit ? `<button id="close" class="round" aria-label="Close"></button>` : ''}
   ${label ? `<div class="eyebrow">${label}</div>` : ''}
   <h2 id="heading" tabindex="-1">${title}</h2>${html}</article>`
   on('#panel-sky', () => {
@@ -70,6 +69,7 @@ export function popup(
 
 export function closePanel() {
   if (!panel.open) return
+  extinguish()
   if (drawingScene || scenePending) finishPanelMotion()
   else retirePanel(panel, true)
   panel.close()

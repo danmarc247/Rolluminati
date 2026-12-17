@@ -307,9 +307,6 @@ body :is(.invitation, .company, dialog) .action.primary {
 #close::before {
   inset: 4px;
 }
-#close svg {
-  display: none;
-}
 /* A CSS clip on the entire engraving makes the stroke reversible mid-press.
    Place the brush glint just behind the advancing edge. */
 :is(#sound, #music) .stroke {
@@ -563,17 +560,40 @@ body :is(.invitation, .company, dialog) .action.primary {
 #panel .action:active::before { scale: .987 }
 
 
+/* The pearl crest extends above the painted well. Keep one baseline for
+   pointer, programmatic focus and keyboard navigation. */
+#panel button.action.primary {
+  padding-block: .23em 0;
+  text-align: center;
+}
+#panel button { text-decoration: none }
+
 /* Keyboard focus follows the engraved silhouette, including the tutorial
    action which receives focus after a practice throw. */
 :is(.invitation, .company, #panel) button.action:focus-visible {
   outline: none;
-  text-decoration: underline;
-  text-decoration-color: #ffde98;
-  text-underline-offset: .15em;
+  text-decoration: none;
 }
 :is(.invitation, .company, #panel) button.action:focus-visible::before {
-  filter: brightness(1.13) drop-shadow(0 0 3px #ffd58a91);
+  filter: brightness(1.13) drop-shadow(0 0 1px #fff1bd) drop-shadow(0 0 4px #ffd58ab0);
 }
 @media (forced-colors: active) {
   :is(.invitation, .company, #panel) button.action:focus-visible { outline: 2px solid Highlight }
 }
+
+#panel .stage-guide ol {
+  margin: 1em auto;
+  padding-inline: 1.65em .4em;
+  text-align: left;
+}
+#panel .stage-guide li {
+  padding: .5em .35em;
+  border-block-start: 1px solid #cfa6604a;
+}
+#panel .stage-guide li::marker { color: var(--brass) }
+#panel .stage-guide strong {
+  display: block;
+  color: var(--bone);
+  font: 400 1.2em/1.2 var(--display);
+}
+#panel :is(.stage-guide, .modes, .outcome) p { text-wrap: pretty }

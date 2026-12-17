@@ -4,6 +4,8 @@ test('both casting nameplates keep every name inside the engraving at 320px', as
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/')
   await page.locator('#solo').click()
+  await page.locator('#mode').click()
+  await page.locator('#exhibition').click()
   await page.evaluate(() => document.fonts.ready)
 
   const names = ['Renard', 'Corbeau', 'Lièvre', 'Blaireau']

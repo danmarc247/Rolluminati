@@ -181,6 +181,8 @@ for (const viewport of viewports)
       }
 
       await page.locator('#solo').click()
+      await page.locator('#mode').click()
+      await page.locator('#exhibition').click()
       await expect(page.locator('.casting')).toBeVisible()
       const roles = page.locator('.roles')
       const you = roles.locator('#animal')

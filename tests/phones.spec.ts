@@ -92,6 +92,8 @@ test('phone controls fit through home, casting, and a live duel in both themes',
   await onEachPhone(page, 'Day home', () => reachable(home.getByRole('button'), 7))
 
   await home.locator('#solo').click()
+  await page.locator('#mode').click()
+  await page.locator('#exhibition').click()
   const cast = page.locator('.casting')
   const animals = cast.locator('button.animal')
   const castSwitch = cast.locator('#cast-sky')

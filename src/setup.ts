@@ -287,7 +287,7 @@ export function itemSelection(
   popup(
     title,
     `<p>Tap a selected item to remove it. To collect a wager prize, leave a slot open or use an item first.</p><div class="stack item-list">
-  ${items.map((item) => `<button class="row" data-item="${item}"><i class="token" aria-hidden="true"></i><span><strong>${itemNames[item]}</strong><small>${itemsText[item]}</small></span>${icon('check')}</button>`).join('')}</div>
+  ${items.map((item) => `<button class="row" data-item="${item}"><i class="token" aria-hidden="true"></i><span><strong>${itemNames[item]}</strong><small>${itemsText[item]}</small></span></button>`).join('')}</div>
   <button class="action minor-enamel" id="random-items">Random items</button>
   <button class="action primary" id="save">Save items</button>`,
     back,
@@ -320,7 +320,7 @@ export function itemSelection(
   on('#save', () => apply(draft, slots))
 }
 
-export function setup(online: boolean, home: () => void, replacing = false, initialCampaign = false) {
+export function setup(online: boolean, home: () => void, replacing = false, initialCampaign = true) {
   const kit =
     () => `<button class="row" id="edit-dice" aria-label="Edit dice"><span>Dice</span><span class="mini-tray">${prefs.tray.map(tile).join('')}</span>${icon('edit')}</button>
     <button class="row" id="edit-items" aria-label="Edit items">${prefs.inventory.length ? 'Items' : 'Select items'} <span>${prefs.inventory.join(' · ')}</span>${icon('edit')}</button>`
@@ -394,7 +394,11 @@ export function setup(online: boolean, home: () => void, replacing = false, init
       if (!campaign) return itemSelection(refreshKit)
       popup(
         'Stage items',
-        '<p>First a Lucky Charm, then a Healing Potion, a Revive Feather and finally a Void Die. A new challenger brings a fresh item.</p><button class="action" id="done">Done</button>',
+        `<div class="stage-guide"><p>First a Lucky Charm, then a new gift for each challenger. Your stage item returns every round.</p>
+          <ol>${(['charm','potion','feather','void'] as const).map(item =>
+            `<li data-item="${item}"><strong>${itemNames[item]}</strong> ${itemsText[item]}</li>`).join('')}</ol>
+          <p>Tap an item above the dice tray to use it. The feather works on its own. Win a wager to fill your spare slot.</p>
+          <button class="action" id="done">Done</button></div>`,
         refreshKit,
       )
       on('#done', refreshKit)
@@ -406,6 +410,7 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     if (mode) side = 'animal'
     refreshKit()
     show()
+    get('#mode').focus({ preventScroll: true })
   }
   function cpuLoadout() {
     const current = cpuKit === 'personality'
@@ -446,11 +451,11 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     popup(
       'Game mode',
       `<div class="stack modes">
-      <button class="action primary" id="exhibition">Exhibition</button>
-      <p>Face a rival of your choice.</p>
+      <button class="action primary" id="campaign">Campaign</button>
+      <p>Defeat three challengers and your own reflection to reach Endless. Each win adds your remaining HP to your score. A loss ends the run.</p>
+      <button class="action" id="exhibition">Exhibition</button>
+      <p>Face a rival of your choice. Pick both starting kits for a single duel.</p>
       <button class="row" id="cpu-items">CPU items <span>${cpuKitName()} ${icon('next')}</span></button>
-      <button class="action" id="campaign">Campaign</button>
-      <p>Defeat three challengers and your own reflection to reach Endless.</p>
       <button class="action minor-enamel" id="leaderboard">Leaderboard</button></div>`,
       refreshKit,
     )

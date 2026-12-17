@@ -153,13 +153,6 @@ a {
 .paper {
   z-index: -3;
 }
-.paper picture + picture {
-  opacity: 0;
-  transition: opacity 3.6s var(--drift);
-}
-.day .paper picture + picture {
-  opacity: 1;
-}
 .invitation {
   position: absolute;
   inset: 60.5% 13% max(2%, env(safe-area-inset-bottom));
@@ -341,37 +334,15 @@ a {
   background: #ffffd4;
 }
 @keyframes watch {
-  0%,
-  100% {
-    transform: translate(29%, 5%);
-  }
-  12% {
-    transform: translate(39%, 0);
-  }
-  15%,
-  24% {
-    transform: translate(-60%, 28%);
-  }
-  29% {
-    transform: translate(-42%, 25%);
-  }
-  32%,
-  45% {
-    transform: translate(7%, 0) scale(1.28);
-  }
-  49% {
-    transform: translate(65%, -18%);
-  }
-  62% {
-    transform: translate(56%, 5%);
-  }
-  65%,
-  84% {
-    transform: translate(-4%, -6%);
-  }
-  90% {
-    transform: translate(13%, 14%);
-  }
+  0%, 100% { transform: translate(0, 0); }
+  12% { transform: translate(1.7%, -0.5%); }
+  15%, 24% { transform: translate(-4.2%, 2.1%); }
+  29% { transform: translate(-3.1%, 1.7%); }
+  32%, 45% { transform: translate(.3%, .2%); }
+  49% { transform: translate(3.2%, -1.3%); }
+  62% { transform: translate(2.4%, .3%); }
+  65%, 84% { transform: translate(-.5%, -.6%); }
+  90% { transform: translate(.6%, .9%); }
 }
 @keyframes flicker {
   0%,

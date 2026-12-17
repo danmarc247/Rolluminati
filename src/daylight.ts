@@ -51,36 +51,58 @@ export function lake(cover: HTMLElement) {
     '<div class="lake-paint"><i class="lily left"></i><i class="lily right"></i><i class="lily bud"></i></div>'
   print.append(water)
   const flowers = Array.from(water.querySelectorAll<HTMLElement>('.lily'))
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const bends = new WeakMap<HTMLElement, Animation>()
   let active: HTMLElement | undefined
+  let pending: PointerEvent | undefined
+  let frame = 0
+
   const respond = (e: PointerEvent) => {
     if (
       !cover.classList.contains('day') ||
       document.documentElement.classList.contains('still') ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      (e.target as Element).closest('button')
-    )
+      reduced.matches ||
+      (e.target instanceof Element && e.target.closest('button,a,input'))
+    ) {
+      active = undefined
       return
+    }
     const box = water.getBoundingClientRect()
-    if (!box.width || e.clientY < box.top) return
-    const x = (e.clientX - box.left) / box.width,
-      y = (e.clientY - box.top) / box.height
+    const x = (e.clientX - box.left) / box.width
+    const y = (e.clientY - box.top) / box.height
+    if (!box.width || !box.height || x < 0 || x > 1 || y < 0 || y > 1) {
+      active = undefined
+      return
+    }
     const hit = flowers.find((el) => {
       const b = el.getBoundingClientRect()
       return Math.hypot((e.clientX - b.left) / b.width - 0.5, (e.clientY - b.top) / b.height - 0.5) < 0.48
     })
-    if (hit && (e.type === 'pointerdown' || active !== hit)) {
+    const pressing = e.type === 'pointerdown'
+    const entering = hit !== active
+    active = hit
+    if (!pressing && (!hit || !entering)) return
+
+    if (hit) {
+      const previous = bends.get(hit)
+      const style = previous ? getComputedStyle(hit) : undefined
+      const rotate = style?.rotate ?? 'none'
+      const scale = style?.scale ?? 'none'
+      previous?.cancel()
       const petal = hit.animate(
         [
-          { rotate: '0deg', scale: 1 },
+          { rotate: rotate === 'none' ? '0deg' : rotate, scale: scale === 'none' ? 1 : scale },
           { rotate: x > 0.5 ? '3deg' : '-2.8deg', scale: 1.034, offset: 0.34 },
           { rotate: '0deg', scale: 1 },
         ],
         { duration: 1860, easing: 'ease-in-out' },
       )
       petal.id = 'lily-touch'
+      bends.set(hit, petal)
+      petal.onfinish = () => {
+        if (bends.get(hit) === petal) bends.delete(hit)
+      }
     }
-    active = hit
-    if (!hit && e.type === 'pointermove') return
     if (water.querySelectorAll('b').length >= 3) return
     const ring = document.createElement('b')
     ring.style.left = x * 100 + '%'
@@ -95,6 +117,35 @@ export function lake(cover: HTMLElement) {
       { duration: 1880, easing: 'ease-out' },
     ).onfinish = () => ring.remove()
   }
-  cover.addEventListener('pointerdown', respond, { passive: true })
-  cover.addEventListener('pointermove', respond, { passive: true })
+
+  const clearPointer = () => {
+    cancelAnimationFrame(frame)
+    frame = 0
+    pending = undefined
+    active = undefined
+  }
+  cover.addEventListener(
+    'pointerdown',
+    (event) => {
+      clearPointer()
+      respond(event)
+    },
+    { passive: true },
+  )
+  cover.addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.pointerType === 'touch') return
+      pending = event
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        const event = pending
+        pending = undefined
+        if (event && cover.isConnected) respond(event)
+      })
+    },
+    { passive: true },
+  )
+  cover.addEventListener('pointerleave', clearPointer)
 }

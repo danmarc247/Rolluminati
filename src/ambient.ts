@@ -348,9 +348,8 @@ export function atmosphere(cover: HTMLElement): void {
   let imageScaleX = 1
   let imageScaleY = 1
   let lastDay = Number(cover.classList.contains('day'))
-  let dayFrom = lastDay
   let dayOpacity = lastDay
-  let switched = -10
+  let sunrise: HTMLElement | null = null
   let disposed = false
 
   function resize() {
@@ -373,15 +372,14 @@ export function atmosphere(cover: HTMLElement): void {
       time += lastFrame ? Math.min(frameGap, 50) / 1000 : 0
       lastFrame = now
       const day = Number(cover.classList.contains('day'))
-      if (day !== lastDay) {
-        switched = time
-        dayFrom = dayOpacity
+      // Use the glass layer's real opacity during the dissolve. The delayed
+      // entrance, reverse easing and a suspended tab then agree with the
+      // print even when the smoke simulation has skipped an interval.
+      if (day !== lastDay || dayOpacity !== day) {
+        sunrise ??= cover.querySelector('.sunrise')
+        dayOpacity = sunrise ? Number(getComputedStyle(sunrise).opacity) : day
         lastDay = day
       }
-      const progress = Math.min(1, (time - switched) / 3.6)
-      const eased = progress * progress * (3 - 2 * progress)
-      const boundary = dayFrom + (day - dayFrom) * eased
-      dayOpacity = boundary
 
       ctx.setTransform(imageScaleX, 0, 0, imageScaleY, 0, 0)
       ctx.clearRect(0, 0, width, height)
@@ -465,6 +463,7 @@ export function atmosphere(cover: HTMLElement): void {
     cover.removeEventListener('pointerdown', ripple)
     document.removeEventListener('visibilitychange', sync)
     reduced.removeEventListener('change', sync)
+    canvas.width = canvas.height = 1
     canvas.remove()
   }
 

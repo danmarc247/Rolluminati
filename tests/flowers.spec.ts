@@ -105,6 +105,55 @@ async function leftLilyTouch(page: Page) {
 test.describe('flowers with motion', () => {
   test.use({ reducedMotion: 'no-preference', hasTouch: true })
 
+  test('a lily ripples once per entry and a second touch continues its bend', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await cover(page)
+    await page.locator('#eclipse').tap()
+    await daylight(page)
+    const result = await page.locator('.cover').evaluate(async (scene) => {
+      const water = scene.querySelector('.lake')!
+      const pad = water.querySelector('.lily.left')!
+      const box = pad.getBoundingClientRect()
+      const x = box.x + box.width * 0.25
+      const y = box.y + box.height * 0.5
+      const move = async (clientX: number, clientY: number) => {
+        scene.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX, clientY }))
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      }
+      const ripples = () => water.querySelectorAll('b').length
+      const bends = () => pad.getAnimations().filter((animation) => animation.id === 'lily-touch')
+
+      await move(x, y)
+      const afterEntry = ripples()
+      await move(x + 1, y)
+      await move(x + 2, y)
+      const whileInside = ripples()
+
+      await move(x, water.getBoundingClientRect().top - 2)
+      await move(x, y)
+      const afterReturn = ripples()
+      const previous = bends()[0]!
+      previous.pause()
+      previous.currentTime = 625
+      const rotateBeforeTouch = Number.parseFloat(getComputedStyle(pad).rotate)
+      scene.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', clientX: x, clientY: y }))
+      const [current, ...others] = bends()
+      const firstFrame = (current.effect as KeyframeEffect).getKeyframes()[0]
+      return {
+        counts: [afterEntry, whileInside, afterReturn, ripples()],
+        previousCancelled: previous.playState === 'idle',
+        overlap: others.length,
+        rotateBeforeTouch,
+        rotateAfterTouch: Number.parseFloat(String(firstFrame.rotate)),
+      }
+    })
+    expect(result.counts).toEqual([1, 1, 2, 3])
+    expect(result.previousCancelled).toBe(true)
+    expect(result.overlap).toBe(0)
+    expect(Math.abs(result.rotateBeforeTouch)).toBeGreaterThan(1)
+    expect(result.rotateAfterTouch).toBeCloseTo(result.rotateBeforeTouch, 4)
+  })
+
   for (const wide of [false, true]) {
     test(`poppies respond to touch under both themes on a ${wide ? 'wide' : 'portrait'} cover`, async ({
       page,

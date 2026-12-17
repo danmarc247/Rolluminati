@@ -58,6 +58,7 @@ export function gild(plate: HTMLImageElement, day: boolean) {
     }
     ctx.putImageData(alpha, 0, 0)
     stencil.toBlob((blob) => {
+      stencil.width = stencil.height = 1
       if (!blob || !box.isConnected || src !== source) return
       if (uri) URL.revokeObjectURL(uri)
       uri = URL.createObjectURL(blob)

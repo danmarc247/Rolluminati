@@ -127,7 +127,8 @@ function touchPoppies(
       hovered = undefined
       return
     }
-    const day = Number(getComputedStyle(sunrise).opacity) >= 0.5
+    const resting = cover.dataset.restingPlate
+    const day = resting ? resting === 'day' : Number(getComputedStyle(sunrise).opacity) >= 0.5
     const flowers = paints[Number(day)][wideLayout.matches ? 'wide' : 'portrait']
     let hit: HTMLElement | undefined
     let pressure = 0
@@ -180,10 +181,17 @@ function buildJoints(joints: Joint[], daylight: number, w: number, h: number) {
   return joints
     .map(([name, x, y, width, height, ox, oy, ex, ey], index) => {
       const pct = (n: number, d: number) => ((n / d) * 100).toFixed(4) + '%'
+      // A single painted eye moves inside an opaque socket. The overscan
+      // keeps the original print covered even at the limits of the gaze.
+      const lensW = name === 'muzzle' ? daylight ? 48 : 40 : 38
+      const lensH = name === 'muzzle' ? 32 : 30
+      const iris = ex && ey ? `<i class="living-eye" style="left:${pct(ex - x, width)};top:${pct(ey - y, height)};width:${pct(lensW, width)};height:${pct(lensH, height)}">
+        <b style="background-position:${pct(ex - lensW/2, w-lensW)} ${pct(ey - lensH/2, h-lensH)};background-size:${pct(w,lensW)} ${pct(h,lensH)}"></b>
+      </i>` : ''
       return `<span class="joint ${name}" style="left:${pct(x, w)};top:${pct(y, h)};width:${pct(width, w)};height:${pct(height, h)};
       background-position:${pct(x, w - width)} ${pct(y, h - height)};background-size:${pct(w, width)} ${pct(h, height)};
       transform-origin:${pct(ox - x, width)} ${pct(oy - y, height)};--phase:-${(index * 1.73 + daylight * 1.08).toFixed(2)}s">
-      ${ex && ey ? `<i class="living-eye" style="left:${pct(ex - x, width)};top:${pct(ey - y, height)}"><b></b></i>` : ['knuckle', 'talon', 'foot'].includes(name) ? '<i class="digit"></i>' : ''}</span>`
+      ${iris || (['knuckle', 'talon', 'foot'].includes(name) ? '<i class="digit"></i>' : '')}</span>`
     })
     .join('')
 }
@@ -227,10 +235,17 @@ export function animateCover(cover: HTMLElement) {
       delete cover.dataset.attend
     }, 2900)
   }
-  const pupils = [...paper.querySelectorAll<HTMLElement>('.living-eye b')]
+  const eyes = [...paper.querySelectorAll<HTMLElement>('.living-eye b')].map((pupil) => ({
+    pupil,
+    wide: !!pupil.closest('.wide-motion'),
+    day: !!pupil.closest('.day-print'),
+    x: '',
+    y: '',
+  }))
   function attend(event: PointerEvent) {
     if (!cover.isConnected || quietWide()) return
     const bounds = paper.getBoundingClientRect()
+    if (!bounds.width || !bounds.height) return
     const x = (event.clientX - bounds.left) / bounds.width
     const y = (event.clientY - bounds.top) / bounds.height
     const portrait = !wideLayout.matches
@@ -238,9 +253,11 @@ export function animateCover(cover: HTMLElement) {
     const ax = limit(x - (portrait ? 0.5 : 0.26)),
       ay = limit(y - 0.31)
     gesture(event)
-    for (const pupil of pupils) {
-      pupil.style.setProperty('--gx', ax)
-      pupil.style.setProperty('--gy', ay)
+    const resting = cover.dataset.restingPlate
+    for (const eye of eyes) {
+      if (eye.wide === portrait || (resting && eye.day !== (resting === 'day'))) continue
+      if (eye.x !== ax) eye.pupil.style.setProperty('--gx', (eye.x = ax))
+      if (eye.y !== ay) eye.pupil.style.setProperty('--gy', (eye.y = ay))
     }
     if ((portrait && y > 0.61) || (!portrait && (x > 0.48 || y > 0.72))) return
     acknowledge(x < (portrait ? 0.48 : 0.244), true)
@@ -250,6 +267,7 @@ export function animateCover(cover: HTMLElement) {
   cover.addEventListener(
     'pointermove',
     (event) => {
+      if (event.pointerType === 'touch' || quietWide()) return
       cursor = event
       if (!frame)
         frame = requestAnimationFrame(() => {
@@ -263,9 +281,10 @@ export function animateCover(cover: HTMLElement) {
   cover.addEventListener('pointerleave', () => {
     cancelAnimationFrame(frame)
     frame = 0
-    for (const pupil of pupils) {
-      pupil.style.removeProperty('--gx')
-      pupil.style.removeProperty('--gy')
+    for (const eye of eyes) {
+      if (eye.x) eye.pupil.style.removeProperty('--gx')
+      if (eye.y) eye.pupil.style.removeProperty('--gy')
+      eye.x = eye.y = ''
     }
   })
   cover.addEventListener('focusin', (event) => {
@@ -285,5 +304,28 @@ export function animateCover(cover: HTMLElement) {
   day.before(veil)
   veil.append(print)
   print.append(day, players)
+  for (const eye of eyes) eye.day = print.contains(eye.pupil)
   const gesture = touchPoppies(cover, veil, wideLayout, quiet)
+  const currentPlate = () => (cover.classList.contains('day') ? 'day' : 'night')
+  cover.dataset.restingPlate = currentPlate()
+  let destination = currentPlate()
+  const sky = new MutationObserver(() => {
+    if (!cover.isConnected) return sky.disconnect()
+    if (destination === currentPlate()) return
+    destination = currentPlate()
+    const next = destination
+    delete cover.dataset.restingPlate
+    // Both sets of figures continue moving while their prints are exposed.
+    // Read the transition once after the class change, not on steady-state frames.
+    void getComputedStyle(veil).opacity
+    const fade = veil.getAnimations().find((animation) => {
+      return 'transitionProperty' in animation && animation.transitionProperty === 'opacity'
+    })
+    const settle = () => {
+      if (cover.isConnected && destination === next) cover.dataset.restingPlate = next
+    }
+    if (fade) void fade.finished.then(settle, settle)
+    else settle()
+  })
+  sky.observe(cover, { attributes: true, attributeFilter: ['class'] })
 }

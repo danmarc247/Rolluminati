@@ -53,6 +53,20 @@
   visibility: hidden;
   transition: visibility 0s 3.6s;
 }
+/* Park the obscured print at its current phase until its next dissolve. */
+.cover[data-resting-plate='night'] .day-print :is(.joint, .digit, .poppy-head i, .living-eye, .living-eye b, .lily, .calligraphy i),
+.cover[data-resting-plate='night'] .day-print :is(.living-eye, .lake)::after,
+.cover[data-resting-plate='night'] .day-print .living-eye::before,
+.cover[data-resting-plate='day'] .paper > .players .living-eye::before,
+.cover[data-resting-plate='night'] .day-print .calligraphy::before,
+.cover[data-resting-plate='day'] .paper > .players :is(.joint, .digit, .poppy-head i, .living-eye, .living-eye b),
+.cover[data-resting-plate='day'] .paper > picture .calligraphy i,
+.cover[data-resting-plate='day'] .paper > picture .calligraphy::before,
+.cover[data-resting-plate='day'] .nightlight .flame,
+.cover[data-resting-plate='day'] .nightlight .flame::before,
+.cover[data-resting-plate='day'] .nightlight::after {
+  animation-play-state: paused;
+}
 .joint {
   position: absolute;
   display: block;
@@ -227,39 +241,45 @@
   position: absolute;
   display: block;
   translate: -50% -50%;
-  width: 4.7%;
-  aspect-ratio: 1.25;
-  border-radius: 49%;
   overflow: hidden;
-  box-shadow: 0 0 2px #4c2403;
-  background: radial-gradient(ellipse at 62% 51%, #eac571, #a75c1b 45%, #3f1e0a 85%);
-  animation: blink 11.83s ease-in-out infinite;
-  transform: rotate(21deg);
+  isolation: isolate;
+  /* The centre always occludes the fixed eye. Soften the join only in
+     the surrounding fur. Nothing scales the socket when a lid closes. */
+  background: #52220d;
+  mask-image: radial-gradient(ellipse 50% 50% at center, #000 65%, transparent 100%);
 }
 .living-eye b {
   position: absolute;
-  inset: 16% 26%;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 23%, #fffdbc 5%, #402508 14%, #100905 40%);
+  inset: 0;
+  background-image: var(--plate);
+  background-repeat: no-repeat;
   animation: watch 12.35s var(--drift) infinite;
-  translate: calc(var(--gx) * 32%) calc(var(--gy) * 18%);
-  transition: translate 0.82s var(--out);
+  translate: calc(var(--gx) * 2.5%) calc(var(--gy) * 1.4%);
+  transition: translate .82s var(--out);
 }
-.beak .living-eye {
-  transform: rotate(-28deg);
+.living-eye::before {
+  content: '';
+  position: absolute;
+  inset: -76% -21% 25%;
+  z-index: 1;
+  border-radius: 0 0 48% 51%;
+  rotate: 24deg;
+  background: linear-gradient(175deg, #481300, #963810 68%, #541905 88%, #210d07 94%, #120904);
+  animation: blink 11.83s ease-in-out infinite;
+}
+.day-print .muzzle .living-eye::before {
+  background: linear-gradient(175deg, #c55512 40%, #af440b 71%, #793407 87%, #280f03 94%, #120904);
+}
+.beak .living-eye { background: #1a100c; }
+.beak .living-eye::before {
+  rotate: -25deg;
+  background: linear-gradient(178deg, #19131a 30%, #30212a 70%, #1c1514 82%, #090708 94%);
   animation-delay: -5.72s;
   animation-duration: 9.6s;
 }
 .beak .living-eye b {
   animation-direction: reverse;
   animation-delay: -2.52s;
-}
-.day-print .living-eye {
-  width: 3.85%;
-  aspect-ratio: 1.5;
-}
-.day-print .beak .living-eye {
-  width: 4.65%;
 }
 .day-print .muzzle .living-eye b {
   animation-duration: 14.2s;
@@ -273,16 +293,16 @@
 .day-print .living-eye::after {
   content: '';
   position: absolute;
-  left: 36%;
-  top: 16%;
-  width: 20%;
+  left: 53%;
+  top: 42%;
+  width: 5%;
   aspect-ratio: 1;
   background: #fff3c1;
   border-radius: 50%;
   animation: window-light 6.26s -1s ease-in-out infinite;
 }
 .day-print .beak .living-eye::after {
-  left: 55%;
+  left: 48%;
   animation-duration: 7.85s;
   animation-delay: -3.12s;
 }
@@ -299,18 +319,8 @@
   }
 }
 @keyframes blink {
-  0%,
-  26%,
-  29%,
-  73%,
-  77%,
-  100% {
-    scale: 1;
-  }
-  27.35%,
-  74.6% {
-    scale: 1 0.1;
-  }
+  0%, 26%, 29%, 73%, 77%, 100% { translate: 0 -81%; }
+  27.3%, 74.6% { translate: 0 7%; }
 }
 @keyframes consider {
   0%,
@@ -528,15 +538,6 @@
   }
   .wide-motion .joint {
     mask-image: radial-gradient(ellipse 52% 52% at center, #000 50%, #000b 74%, transparent 99%);
-  }
-  .wide-motion .living-eye {
-    width: 3.3%;
-  }
-  .wide-motion .beak .living-eye {
-    width: 3.7%;
-  }
-  .day-print .wide-motion .living-eye {
-    width: 2.9%;
   }
   .cover[data-attend='fox'] .wide-motion .muzzle {
     rotate: -0.23deg;

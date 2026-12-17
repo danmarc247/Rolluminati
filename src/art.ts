@@ -62,5 +62,28 @@ export function cycle() {
 }
 export const fleuron = `<svg class="fleuron" viewBox="0 0 172 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 12c28 4 70-12 75 1 1 5-10 5-6-1m99 0c-28 4-70-12-75 1-1 5 10 5 6-1M86 1q8 8 0 17-8-9 0-17Z"/><path fill="currentColor" d="M80 10Q66 0 63 7q9-2 17 3Zm12 0q14-10 17-3-9-2-17 3Z"/></svg>`
 
-export const muteStroke =
-  '<svg class="stroke" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M22,23 Q49,48 77,77" /></svg>'
+// The root holds exactly one music control, on the cover or at the table.
+// An enamel inlay and its bevel emerge together beneath a single moving tip.
+export const muteStroke = `<svg class="stroke" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="lancet-edge" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#6e3722"/><stop offset=".14" stop-color="#e6c6a1"/>
+      <stop offset=".32" stop-color="#a26440"/><stop offset=".56" stop-color="#fff0cb"/>
+      <stop offset=".75" stop-color="#b57c50"/><stop offset=".92" stop-color="#e1b78a"/>
+      <stop offset="1" stop-color="#784021"/>
+    </linearGradient>
+    <linearGradient id="lancet-lacquer" x1=".8" y1="0" x2=".2" y2="1">
+      <stop stop-color="#441316"/><stop offset=".47" stop-color="#9f2d21"/>
+      <stop offset=".53" stop-color="#681416"/><stop offset="1" stop-color="#340d0c"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round">
+    <path fill="url(#lancet-edge)" stroke="#1b0c09" stroke-width="2.75"
+      d="M23 20Q30 21 34 27C43 38 55 48 73 66Q79 72 79 80Q71 79 65 73C48 54 35 44 26 34Q21 29 23 20Z"/>
+    <path fill="url(#lancet-lacquer)"
+      d="M25 24Q30 26 33 30C47 46 62 57 73 69Q76 72 77 77Q72 76 67 71C50 52 38 43 29 33Q26 29 25 24Z"/>
+    <path fill="none" stroke="#fff1d2" stroke-opacity=".86" stroke-width="1.25" d="M29 26C43 42 57 51 74 68"/>
+    <path fill="#f3c6a3" d="M25 24Q30 26 31 31Q26 30 25 24ZM76 76Q72 75 70 70Q75 71 76 76Z"/>
+  </g>
+  <g class="nib"><path fill="#ffefdc" d="M0 -7Q.9 -1 6 0Q1 1 0 7Q-1 1 -6 0Q-1 -1 0 -7"/></g>
+</svg>`

@@ -273,6 +273,17 @@ body :is(.invitation, .company, dialog) .action.primary {
   clip-path: circle(33.7% at 49.5% 52.3%);
   transform-origin: 49.5% 52.3%;
   animation: gear 82s linear infinite;
+  rotate: 0deg;
+  transition: rotate 1.5s cubic-bezier(0.26, 0, 0.21, 1);
+}
+#settings:is(:focus-visible, :active) .gear {
+  rotate: 14deg;
+}
+@media (hover: hover) {
+  #settings:hover .gear {
+    rotate: 14deg;
+    transition-duration: 0.95s;
+  }
 }
 @keyframes gear {
   to {
@@ -299,22 +310,36 @@ body :is(.invitation, .company, dialog) .action.primary {
 #close svg {
   display: none;
 }
+/* A CSS clip on the entire engraving makes the stroke reversible mid-press.
+   Place the brush glint just behind the advancing edge. */
 :is(#sound, #music) .stroke {
   position: absolute;
   inset: 0;
   pointer-events: none;
   width: 100%;
   height: 100%;
-  stroke: #f6ce86;
-  stroke-width: 6;
-  fill: none;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  filter: drop-shadow(0 1px 1px #080501);
-  transition: stroke-dashoffset 0.84s var(--drift);
+  z-index: 1;
+  clip-path: polygon(0 0, 29% 0, 0 29%);
+  transition: clip-path 650ms cubic-bezier(.44,.07,.29,1);
+}
+:is(#sound, #music) .nib {
+  transform: translate(11%, 11%);
+  opacity: 0;
+  transition: transform 650ms cubic-bezier(.44,.07,.29,1);
 }
 :is(#sound, #music)[aria-label='Play music'] .stroke {
-  stroke-dashoffset: 0;
+  clip-path: polygon(0 0, 179% 0, 0 179%);
+  transition-duration: 870ms;
+}
+:is(#sound, #music)[aria-label='Play music'] .nib {
+  transform: translate(86%, 86%);
+  transition-duration: 870ms;
+  animation: nib-light 870ms ease-in-out;
+}
+@keyframes nib-light {
+  0%, 15%, 88%, 100% { opacity: 0; }
+  40% { opacity: .8; }
+  65% { opacity: .38; }
 }
 .sun-sparks {
   position: absolute;

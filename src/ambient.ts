@@ -18,6 +18,19 @@ const stars: Point[] = [
   [162, 256],
   [151, 298],
 ]
+const wideStars: Point[] = [
+  [64.3, 62],
+  [83.7, 57],
+  [96.4, 33],
+  [116.2, 39],
+  [131.1, 76],
+  [146.6, 34],
+  [147.3, 54],
+  [122.6, 105],
+  [67, 173],
+  [99.2, 251],
+  [85.6, 283],
+]
 const glass: Point[] = [
   [18, 98],
   [91, 149],
@@ -139,25 +152,83 @@ function vessel(ctx: Ink, x: number, y: number, t: number, fade: number, wide: b
   ctx.restore()
 }
 
-function corona(ctx: Ink, x: number, y: number, t: number, fade: number, wide: boolean) {
-  const radius = wide ? 18 : 23
-  for (let i = 0; i < 9; i++) {
-    const angle = (i * tau) / 9 + Math.sin(t * 0.12 + i * 4) * 0.15
-    const sx = Math.cos(angle)
-    const sy = Math.sin(angle)
-    const reach = radius + 7 + Math.sin(t * 0.71 + i * 2.3) * 3
-    ctx.strokeStyle = `rgba(248, 172, 82, ${(0.035 + 0.075 * (1 + Math.sin(i + 0.31 * t))) * fade})`
-    ctx.lineWidth = i % 3 ? 0.55 : 1
+/** The two illustrations have different eclipse shapes in screen space.
+ * Work on a unit disc so the entire corona follows the printed limb. */
+function eclipse(ctx: Ink, t: number, fade: number, phone: boolean) {
+  const [x, y, rx, ry] = phone ? [192, 218.5, 21, 20.25] : [104.55, 169.5, 12.9, 44]
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(rx, ry)
+  ctx.globalCompositeOperation = 'screen'
+
+  const halo = ctx.createRadialGradient(0, 0, 1, 0, 0, 1.85)
+  const breathe = 0.47 + 0.14 * Math.sin(t * 0.58)
+  halo.addColorStop(0, 'transparent')
+  halo.addColorStop(0.055, `rgba(239, 159, 76, ${fade * breathe * 0.38})`)
+  halo.addColorStop(0.24, `rgba(195, 91, 33, ${fade * breathe * 0.15})`)
+  halo.addColorStop(1, 'transparent')
+  ctx.fillStyle = halo
+  ctx.beginPath()
+  ctx.arc(0, 0, 1.85, 0, tau)
+  ctx.arc(0, 0, 1, 0, tau, true)
+  ctx.fill()
+
+  // Long filament tips drift out of phase. The roots stay fixed along the
+  // rim, and hot inner knots brighten slowly as each streamer curls.
+  for (let i = 0; i < 24; i++) {
+    const root = (i * tau) / 24 + Math.sin(i * 3.13) * 0.046
+    const twist = Math.sin(t * 0.4 + i * 1.71) * 0.09
+    const stream = Math.max(0, Math.cos(root * 2 - 0.64))
+    const reach = 1.22 + stream * 0.28 + Math.sin(t * 0.48 + i * 3.1) * 0.054
+    const c = Math.cos(root)
+    const s = Math.sin(root)
+    const ex = Math.cos(root + twist) * reach
+    const ey = Math.sin(root + twist) * reach
+    const strength = (0.07 + stream * 0.09 + Math.sin(t * 0.61 + i * 1.23) * 0.042) * fade
+    const plume = ctx.createLinearGradient(c, s, ex, ey)
+    plume.addColorStop(0, 'transparent')
+    plume.addColorStop(0.17, `rgba(255, 197, 128, ${strength * 1.5})`)
+    plume.addColorStop(0.52, `rgba(238, 134, 54, ${strength})`)
+    plume.addColorStop(1, 'transparent')
+    ctx.strokeStyle = plume
+    ctx.lineWidth = i % 4 === 0 ? 0.032 : 0.018
     ctx.beginPath()
-    ctx.moveTo(x + sx * radius, y + sy * (radius + 1))
-    ctx.quadraticCurveTo(
-      x + sx * (radius + 4) + sy * 1.9,
-      y + sy * (radius + 5),
-      x + sx * reach,
-      y + sy * (reach + 2),
-    )
+    ctx.moveTo(c * 1.015, s * 1.015)
+    ctx.bezierCurveTo(c * 1.08 - s * twist, s * 1.08 + c * twist, ex * 0.92, ey * 0.92, ex, ey)
     ctx.stroke()
   }
+
+  for (let i = 0; i < 4; i++) {
+    const phase = i * 1.58 + 0.2
+    const pulse = 0.55 + Math.sin(t * 0.7 + phase * 1.7) * 0.2
+    ctx.strokeStyle = `rgba(255, 207, 137, ${fade * pulse * 0.54})`
+    ctx.lineWidth = 0.034
+    ctx.beginPath()
+    ctx.arc(0, 0, 1.014 + i * 0.005, phase, phase + 0.11 + pulse * 0.13)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+function sky(ctx: Ink, t: number, fade: number, phone: boolean) {
+  const points = phone ? stars : wideStars
+  twinkles(ctx, points, t, fade * 0.56, '255, 218, 164')
+  // A nearly transparent veil wanders in the small patch of open sky
+  // over the corona. It stays behind the bright fixed stars.
+  const [x, y, rx, ry] = phone ? [188, 174, 54, 18] : [104, 89, 39, 38]
+  ctx.save()
+  ctx.translate(x + Math.sin(t * 0.109) * rx * 0.19, y + Math.sin(t * 0.18) * ry * 0.24)
+  ctx.rotate(phone ? -0.13 : 0.09)
+  ctx.scale(rx, ry)
+  const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+  haze.addColorStop(0, '#9e8058')
+  haze.addColorStop(0.43, '#513646')
+  haze.addColorStop(1, 'transparent')
+  ctx.globalCompositeOperation = 'screen'
+  ctx.globalAlpha = fade * (0.093 + Math.sin(t * 0.25) * 0.027)
+  ctx.fillStyle = haze
+  ctx.fillRect(-1, -1, 2, 2)
+  ctx.restore()
 }
 
 function fireflies(ctx: Ink, t: number, fade: number) {
@@ -278,7 +349,7 @@ export function atmosphere(cover: HTMLElement): void {
   let disposed = false
 
   function resize() {
-    const { width: cssWidth, height: cssHeight } = cover.getBoundingClientRect()
+    const { width: cssWidth, height: cssHeight } = canvas.getBoundingClientRect()
     const dpr = Math.min(devicePixelRatio || 1, 1.32, 1100 / Math.max(1, cssWidth))
     canvas.width = Math.max(1, Math.round(cssWidth * dpr))
     canvas.height = Math.max(1, Math.round(cssHeight * dpr))
@@ -309,17 +380,16 @@ export function atmosphere(cover: HTMLElement): void {
       const night = 1 - dayOpacity
       const phone = portrait.matches
       if (night > 0.008) {
+        sky(ctx, time, night, phone)
+        eclipse(ctx, time, night, phone)
         if (phone) {
           smoke(ctx, 311, 385, time, night, false)
           vessel(ctx, 90, 430, time, night, false)
-          corona(ctx, 191, 218, time, night, false)
-          twinkles(ctx, stars, time, night * 0.59, '255, 217, 153')
           twinkles(ctx, nightDice, time + 2.2, night * 0.39, '255, 236, 186', true)
           fireflies(ctx, time, night)
         } else {
           smoke(ctx, 176, 566, time, night * 0.68, true)
           vessel(ctx, 51, 692, time, night * 0.67, true)
-          corona(ctx, 104, 169, time, night * 0.55, true)
           twinkles(ctx, wideDice, time + 2.2, night * 0.33, '255, 236, 186', true)
         }
       }
@@ -337,7 +407,7 @@ export function atmosphere(cover: HTMLElement): void {
 
   function ripple(event: PointerEvent) {
     if (!raf || (event.target instanceof Element && event.target.closest('button'))) return
-    const rect = cover.getBoundingClientRect()
+    const rect = canvas.getBoundingClientRect()
     const x = ((event.clientX - rect.left) / rect.width) * width
     const y = ((event.clientY - rect.top) / rect.height) * height
     if (portrait.matches ? y > 510 : x > 208) return
@@ -380,7 +450,7 @@ export function atmosphere(cover: HTMLElement): void {
 
   cover.append(canvas)
   resize()
-  size.observe(cover)
+  size.observe(canvas)
   state.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   state.observe(cover, { attributes: true, attributeFilter: ['class'] })
   if (cover.parentElement) state.observe(cover.parentElement, { childList: true })

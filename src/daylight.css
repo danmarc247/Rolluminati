@@ -1,0 +1,147 @@
+/* Lower pane shares the travelling edge of the upper glass. */
+.lake {
+  position: absolute;
+  inset: 63.04% 0 0;
+  pointer-events: none;
+  background: url('/art/lilies.webp') center / 100% 100% no-repeat;
+  overflow: hidden;
+  z-index: 1;
+}
+.lake::after {
+  content: '';
+  position: absolute;
+  inset: 2% 2%;
+  background:
+    radial-gradient(ellipse at 34% 72%, #ffeda073, transparent 33%),
+    radial-gradient(ellipse at 68% 32%, #ffead495, transparent 37%);
+  mix-blend-mode: soft-light;
+  animation: waterline 12.6s ease-in-out infinite alternate;
+}
+@keyframes waterline {
+  from {
+    opacity: 0.26;
+    translate: -8% -4%;
+  }
+  to {
+    opacity: 0.94;
+    translate: 13% 6%;
+  }
+}
+.lake b {
+  position: absolute;
+  width: 29%;
+  height: 14%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 1px solid #fffbd9;
+  box-shadow:
+    inset 0 1px 5px #47fff4,
+    0 1px 4px #076c91;
+}
+.lily {
+  position: absolute;
+  background-image: url('/art/lilies.webp');
+  mask-image: radial-gradient(ellipse, black 44%, transparent 72%);
+  transform-origin: 50% 85%;
+  animation: float-lily 8s ease-in-out alternate infinite;
+}
+.lily.left {
+  left: 0;
+  top: 45%;
+  width: 25%;
+  height: 20%;
+  background-size: 400% 500%;
+  background-position: 0 56.25%;
+}
+.lily.right {
+  left: 81%;
+  top: 40%;
+  width: 19%;
+  height: 16%;
+  background-size: 526.3158% 625%;
+  background-position: 100% 47.619%;
+  animation-delay: -3.7s;
+}
+.lily.bud {
+  left: 0;
+  top: 24%;
+  width: 17%;
+  height: 16%;
+  background-size: 588.2353% 625%;
+  background-position: 0 28.5714%;
+  animation-delay: -6.35s;
+}
+@keyframes float-lily {
+  from {
+    transform: translateY(-0.8%) rotate(-0.72deg);
+  }
+  to {
+    transform: translateY(1.3%) rotate(1.3deg);
+  }
+}
+@media (aspect-ratio > 1/1) {
+  .lake {
+    inset: 30% 0.4% 0.6% 52%;
+    mask-image: radial-gradient(ellipse at 63% 62%, black 8%, #0007 48%, transparent 69%);
+  }
+}
+.invitation .day-face {
+  position: absolute;
+  pointer-events: none;
+  inset: -4% -3%;
+  width: 106%;
+  height: 108%;
+  z-index: -1;
+  opacity: 0;
+  transition:
+    opacity 1.65s 0.22s var(--drift),
+    filter 0.58s,
+    scale 0.6s var(--out);
+}
+.invitation .primary .day-face {
+  top: -9%;
+  height: 113%;
+}
+.day .invitation .day-face {
+  opacity: 0.91;
+  transition-delay: 1.55s, 0s, 0s;
+}
+.day #duel .day-face {
+  transition-delay: 1.7s, 0s, 0s;
+}
+.day #learn .day-face {
+  opacity: 1;
+  transition-delay: 1.86s, 0s, 0s;
+}
+body .cover .invitation #learn {
+  transition:
+    color 0.65s 1.03s,
+    text-shadow 0.65s 1.03s,
+    transform 0.52s var(--out);
+}
+body .cover.day .invitation #learn {
+  color: #152e43;
+  text-shadow: 0 1px 2px #fff3bb;
+  transition-delay: 2.33s, 2.33s, 0s;
+}
+body .cover.day .invitation :is(#solo, #duel) {
+  color: #fff9dd;
+  text-shadow:
+    0 1px 2px #3a0c00,
+    0 1px 6px #0008;
+}
+.day .invitation .action:is(:hover, :focus-visible) .day-face {
+  filter: brightness(1.12);
+  scale: 1.012;
+}
+.day .invitation .action:active .day-face {
+  scale: 0.98;
+}
+.day .invitation .tools button::before,
+.day .invitation .tools button::after,
+.day .invitation .pin {
+  filter: drop-shadow(0 2px 2px #2b1d0f66) brightness(1.16) saturate(1.22);
+}
+.day .invitation .gear {
+  filter: brightness(1.16) saturate(1.22);
+}

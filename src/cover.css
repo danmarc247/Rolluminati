@@ -389,6 +389,9 @@
   display: none;
 }
 @media (aspect-ratio > 1/1) {
+  .cover.paired {
+    overflow: clip;
+  }
   .portrait-motion {
     display: none;
   }

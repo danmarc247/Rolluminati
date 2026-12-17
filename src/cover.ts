@@ -62,8 +62,6 @@ const portraitPoppies: Poppy[][] = [
     ['arch', 0, 365, 136, 121, 31, 475],
     ['left', 0, 894, 242, 207, 53, 1090],
     ['right', 568, 948, 267, 202, 715, 1137],
-    ['footnote', 26, 1671, 120, 110, 54, 1771],
-    ['tail', 728, 1680, 102, 94, 818, 1678],
   ],
 ]
 const widePoppies: Poppy[][] = [
@@ -84,23 +82,32 @@ const widePoppies: Poppy[][] = [
 ]
 
 function buildPoppies(poppies: Poppy[], plateWidth: number, plateHeight: number) {
-  const percent = (part: number, whole: number) => `${part / whole * 100}%`
-  return poppies.map(([name, x, y, w, h, stemX, stemY], index) => {
-    const style = [
-      `left:${percent(x, plateWidth)}`, `top:${percent(y, plateHeight)}`,
-      `width:${percent(w, plateWidth)}`, `height:${percent(h, plateHeight)}`,
-      `--crop-at:${percent(x, plateWidth - w)} ${percent(y, plateHeight - h)}`,
-      `--crop-size:${percent(plateWidth, w)} ${percent(plateHeight, h)}`,
-      `--stem:${percent(stemX - x, w)} ${percent(stemY - y, h)}`,
-      `--flower-phase:${-2.37 * index}s`,
-    ].join(';')
-    return `<span class="poppy-head" data-poppy="${name}" style="${style}"><i></i></span>`
-  }).join('')
+  const percent = (part: number, whole: number) => `${(part / whole) * 100}%`
+  return poppies
+    .map(([name, x, y, w, h, stemX, stemY], index) => {
+      const style = [
+        `left:${percent(x, plateWidth)}`,
+        `top:${percent(y, plateHeight)}`,
+        `width:${percent(w, plateWidth)}`,
+        `height:${percent(h, plateHeight)}`,
+        `--crop-at:${percent(x, plateWidth - w)} ${percent(y, plateHeight - h)}`,
+        `--crop-size:${percent(plateWidth, w)} ${percent(plateHeight, h)}`,
+        `--stem:${percent(stemX - x, w)} ${percent(stemY - y, h)}`,
+        `--flower-phase:${-2.37 * index}s`,
+      ].join(';')
+      return `<span class="poppy-head" data-poppy="${name}" style="${style}"><i></i></span>`
+    })
+    .join('')
 }
 
-function touchPoppies(cover: HTMLElement, wideLayout: MediaQueryList, reduced: MediaQueryList) {
+function touchPoppies(
+  cover: HTMLElement,
+  sunrise: HTMLElement,
+  wideLayout: MediaQueryList,
+  reduced: MediaQueryList,
+) {
   let hovered: HTMLElement | undefined
-  const paints = Array.from(cover.querySelectorAll<HTMLElement>('.players'), layer => ({
+  const paints = Array.from(cover.querySelectorAll<HTMLElement>('.players'), (layer) => ({
     portrait: [...layer.querySelectorAll<HTMLElement>('.portrait-motion .poppy-head')],
     wide: [...layer.querySelectorAll<HTMLElement>('.wide-motion .poppy-head')],
   }))
@@ -114,17 +121,20 @@ function touchPoppies(cover: HTMLElement, wideLayout: MediaQueryList, reduced: M
       hovered = undefined
       return
     }
-    const flowers = paints[Number(cover.classList.contains('day'))][wideLayout.matches ? 'wide' : 'portrait']
+    const veil = sunrise.getBoundingClientRect()
+    // Match the visible print while sunrise moves through the artwork.
+    const day = event.clientY >= veil.top && event.clientY <= veil.top + veil.height * 0.845
+    const flowers = paints[Number(day)][wideLayout.matches ? 'wide' : 'portrait']
     let hit: HTMLElement | undefined
     let pressure = 0
     for (const flower of flowers) {
       const bounds = flower.getBoundingClientRect()
       if (!bounds.width || !bounds.height) continue
-      const x = (event.clientX - bounds.left) / bounds.width - .5
-      const y = (event.clientY - bounds.top) / bounds.height - .5
-      if ((x / .47) ** 2 + (y / .44) ** 2 > 1) continue
+      const x = (event.clientX - bounds.left) / bounds.width - 0.5
+      const y = (event.clientY - bounds.top) / bounds.height - 0.5
+      if ((x / 0.47) ** 2 + (y / 0.44) ** 2 > 1) continue
       hit = flower
-      pressure = (x > 0 ? -1 : 1) * (pressing ? 1 : .53) * (.8 + Math.abs(x) * .55)
+      pressure = (x > 0 ? -1 : 1) * (pressing ? 1 : 0.53) * (0.8 + Math.abs(x) * 0.55)
       break
     }
     if (hit && (pressing || hit !== hovered)) bend(hit, pressure)
@@ -137,12 +147,20 @@ function touchPoppies(cover: HTMLElement, wideLayout: MediaQueryList, reduced: M
     const current = previous ? getComputedStyle(petal).rotate : '0deg'
     previous?.cancel()
     const amplitude = pressure * (wideLayout.matches ? 2.8 : 3.6)
-    const animation = petal.animate([
-      { rotate: current, easing: 'cubic-bezier(.19,.62,.34,1)' },
-      { rotate: `${amplitude}deg`, filter: 'brightness(1.055) saturate(1.035)', offset: .24, easing: 'ease-in-out' },
-      { rotate: `${amplitude * -.31}deg`, filter: 'brightness(1.014)', offset: .63, easing: 'ease-out' },
-      { rotate: '0deg', filter: 'none' },
-    ], { duration: 1540 })
+    const animation = petal.animate(
+      [
+        { rotate: current, easing: 'cubic-bezier(.19,.62,.34,1)' },
+        {
+          rotate: `${amplitude}deg`,
+          filter: 'brightness(1.055) saturate(1.035)',
+          offset: 0.24,
+          easing: 'ease-in-out',
+        },
+        { rotate: `${amplitude * -0.31}deg`, filter: 'brightness(1.014)', offset: 0.63, easing: 'ease-out' },
+        { rotate: '0deg', filter: 'none' },
+      ],
+      { duration: 1540 },
+    )
     animation.id = 'flower-touch'
     responding.set(petal, animation)
     animation.onfinish = () => responding.delete(petal)
@@ -150,7 +168,9 @@ function touchPoppies(cover: HTMLElement, wideLayout: MediaQueryList, reduced: M
 
   cover.addEventListener('pointermove', gesture, { passive: true })
   cover.addEventListener('pointerdown', gesture, { passive: true })
-  cover.addEventListener('pointerleave', () => { hovered = undefined })
+  cover.addEventListener('pointerleave', () => {
+    hovered = undefined
+  })
 }
 
 function buildJoints(joints: Joint[], daylight: number, w: number, h: number) {
@@ -174,8 +194,10 @@ export function animateCover(cover: HTMLElement) {
     layer.className = 'players'
     const w = index ? 863 : 864
     const h = index ? 1823 : 1821
-    const portrait = buildJoints(portraitPlates[index], index, w, h) + buildPoppies(portraitPoppies[index], w, h)
-    const wide = buildJoints(widePlates[index], index, 1586, 992) + buildPoppies(widePoppies[index], 1586, 992)
+    const portrait =
+      buildJoints(portraitPlates[index], index, w, h) + buildPoppies(portraitPoppies[index], w, h)
+    const wide =
+      buildJoints(widePlates[index], index, 1586, 992) + buildPoppies(widePoppies[index], 1586, 992)
     layer.innerHTML =
       '<div class="plate-motion portrait-motion">' +
       portrait +
@@ -189,7 +211,6 @@ export function animateCover(cover: HTMLElement) {
   // return. Gaze travels faster than the chin, then the wrist follows.
   const wideLayout = matchMedia('(aspect-ratio > 1/1)')
   const quiet = matchMedia('(prefers-reduced-motion: reduce)')
-  touchPoppies(cover, wideLayout, quiet)
   const quietWide = () => quiet.matches || document.documentElement.classList.contains('still')
   let timer = 0
   function acknowledge(fox: boolean, voice: boolean) {
@@ -232,4 +253,5 @@ export function animateCover(cover: HTMLElement) {
   day.before(veil)
   veil.append(print)
   print.append(day, players)
+  touchPoppies(cover, veil, wideLayout, quiet)
 }

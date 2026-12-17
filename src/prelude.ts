@@ -34,6 +34,7 @@ export function prelude(start: () => void): void {
     decode('opening' + suffix, 'high'),
     decode('vitrail' + suffix),
     decode('enamel'),
+    decode('lilies'),
     ...fonts.map((font) => document.fonts.load(font)),
   ]
   let settled = 0

@@ -7,6 +7,7 @@ import '@fontsource/almendra/latin-400.css'
 import '@fontsource/grenze-gotisch/latin-500.css'
 import './style.css'
 import './enamel.css'
+import { daylightFace, lake } from './daylight'
 import { animateCover } from './cover'
 import { atmosphere } from './ambient'
 import { fleuron, muteStroke } from './art'
@@ -46,9 +47,9 @@ export function home() {
     <div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, i) => `<i style="left:${((i * 37) % 95) + 2}%;top:${((i * 61) % 95) + 3}%;animation-delay:-${i * 0.77}s;animation-duration:${7 + (i % 9)}s"></i>`).join('')}</div>
     <nav class="invitation" aria-label="Main menu">
       <div class="menu-links">
-        <button class="action primary" id="solo"><i class="pin poppy"></i>${spark}${resume ? 'Resume duel' : 'Play vs CPU'}</button>
-        <button class="action" id="duel"><i class="pin wing"></i>${spark}Private duel</button>
-        <button class="action" id="learn"><i class="pin plume"></i>${spark}How to play</button>
+        <button class="action primary" id="solo">${daylightFace('solo')}<i class="pin poppy"></i>${spark}${resume ? 'Resume duel' : 'Play vs CPU'}</button>
+        <button class="action" id="duel">${daylightFace('duel')}<i class="pin wing"></i>${spark}Private duel</button>
+        <button class="action" id="learn">${daylightFace('learn')}<i class="pin plume"></i>${spark}How to play</button>
       </div>
       ${fleuron}
       <div class="tools">
@@ -116,6 +117,7 @@ export function home() {
         scene('vitrail') +
         '<i class="glint"></i><div class="nightlight"><i class="flame"></i><i class="halo"></i></div>'
       animateCover(cover)
+      lake(cover)
       previous.style.zIndex = '2'
       paper.append(previous)
       paired = true
@@ -147,7 +149,10 @@ export function home() {
   }
   const cover = get('.cover')
   atmosphere(cover)
-  if (paired) animateCover(cover)
+  if (paired) {
+    animateCover(cover)
+    lake(cover)
+  }
   const track = (e: PointerEvent) => {
     if (prefs.reduce) return
     const box = cover.getBoundingClientRect()

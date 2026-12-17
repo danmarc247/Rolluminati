@@ -83,7 +83,7 @@ for (const draft of [true, false]) {
       expect((await snapshot(page)).trays[0][0]).toBe(draft ? 'generic' : 'water')
       await expect(page.locator('.fighter.mine > b')).toHaveText('52 HP')
       await expect(page.locator('.carry.theirs [data-item=feather]')).toHaveCount(1)
-      await expect(page.locator('.carry.mine [data-item=potion]')).toHaveCount(1)
+      await expect(page.locator('#items [data-item=potion]')).toHaveCount(1)
     },
   )
 }

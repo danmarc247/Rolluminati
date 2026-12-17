@@ -63,9 +63,9 @@ export class TableGuide {
       : undefined
     if (this.recipient !== recipient) {
       this.recipient?.classList.remove('counter-recipient')
-      this.recipient?.removeAttribute('aria-describedby')
+      this.recipient?.removeAttribute('aria-details')
       recipient?.classList.add('counter-recipient')
-      recipient?.setAttribute('aria-describedby', this.note.id)
+      recipient?.setAttribute('aria-details', this.note.id)
       this.recipient = recipient
     }
     const face = flight?.roll.element ?? (index === undefined ? '' : s.trays[side][index])

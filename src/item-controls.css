@@ -1,4 +1,4 @@
-/* Keep the action on the tray. Inventory beside the gems remains read-only. */
+/* Keep the action on the tray. Only the opponent’s inventory is read-only. */
 .board #items:empty {
   display: none;
 }

@@ -42,6 +42,10 @@ Selections can repeat an element. The original editor begins with zero counted d
 
 ## Combat clock and dice
 
+**Read the table.** Your items sit above your dice at the bottom left. On a portrait phone, swipe across the tray to see more dice. **Sort dice** groups matching elements. **Original** restores your chosen order. In solo play the upper right shows the CPU’s remaining dice, followed by its items. A die leaves that row as soon as the CPU commits it. Private hands stay hidden.
+
+Each settled gem shows **You**, **CPU** (or **Rival**), **Tie**, or **–** for no control. The percentage under a won gem shows how long its winner led. A stolen wager changes who gets the item. The gem still records who controlled the segment.
+
 - The combat clock runs for 60 seconds per round. Each of six gems occupies ten seconds of that clock. Countdown, solo pause, solo intermission, and a wager suspend combat time.
 - Throwing spends a tray slot immediately. That slot stays spent for the rest of the round, even if the die expires, is knocked down to zero, is cleared by Void, or cannot land because the board is full. Grant gems create extra slots. No player can have more than eleven slots in a single round.
 - Both players feed one shared FIFO and one resolution lane. The preparing entry counts toward the three-place queue. Once it reveals its face and begins the animation, it leaves the waiting queue and one more entry can join. During animation, up to three dice can wait behind the active roll. A standard entry prepares for 500 ms, then animates for 800 ms. The opening empty-board roll uses 150 ms and 500 ms within the first combat second. The face is drawn uniformly from 1–6 at reveal. The die enters the board in landing order after its animation, and only then do contact and pips apply.

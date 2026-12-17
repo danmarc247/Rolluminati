@@ -1,0 +1,149 @@
+/* Each wax bead starts at the lip and comes to rest in an existing fold.
+   Masking the tail keeps the painted shadow visible beneath the warm edge. */
+.wax-run {
+  pointer-events: none;
+  position: absolute;
+  width: .68%;
+  height: 2.08%;
+  left: 80.47%;
+  top: 48.71%;
+  transform: rotate(-6deg);
+  transform-origin: top;
+  opacity: .8;
+}
+.wide-motion .wax-run {
+  left: 45.46%;
+  top: 73.99%;
+  width: .39%;
+  height: 5.34%;
+  transform: rotate(-4deg);
+}
+.wax-run::before, .wax-run::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  animation: wick-run 24s -3s cubic-bezier(.39,.03,.35,1) infinite;
+}
+.wax-run::before {
+  left: 23%;
+  width: 52%;
+  background: linear-gradient(90deg, #ffdb8d, #f8b451 54%, #8c43144f);
+  mask-image: linear-gradient(transparent, black 62%);
+  transform-origin: 50% 0;
+  animation-name: wax-trail;
+}
+.wax-run::after {
+  height: 100%;
+  background: radial-gradient(ellipse 52% 12% at 38% 89%, #fff6cf 5%, #ffd077 39%, #cd792e 77%, transparent);
+}
+@keyframes wick-run {
+  0%, 15% { opacity: 0; transform: translate(-2%, -88%) }
+  21% { opacity: .69; transform: translate(3%, -83%) }
+  35% { opacity: .96; transform: translate(12%, -54%) }
+  42% { transform: translate(-1%, -48%) }
+  56% { opacity: .92; transform: translate(2%, -8%) }
+  66% { opacity: .67; transform: translate(1%, 6%) }
+  74%, 100% { opacity: 0; transform: translate(1%, 7%) }
+}
+@keyframes wax-trail {
+  0%, 15% { opacity: 0; transform: scaleY(.01) }
+  21% { opacity: .3; transform: scaleY(.06) }
+  35% { opacity: .6; transform: scaleY(.35) }
+  42% { transform: scaleY(.41) }
+  56% { opacity: .51; transform: scaleY(.81) }
+  66% { opacity: .32; transform: scaleY(.95) }
+  80%, 100% { opacity: 0; transform: scaleY(.96) }
+}
+.cover[data-resting-plate='day'] .wax-run,
+.cover.custom-ready .wax-run { visibility: hidden }
+.cover:is([data-motion-asleep], [data-resting-plate='day'], .custom-ready) .wax-run::before,
+.cover:is([data-motion-asleep], [data-resting-plate='day'], .custom-ready) .wax-run::after,
+body:has(#panel[open]) .cover .wax-run::before,
+body:has(#panel[open]) .cover .wax-run::after {
+  animation-play-state: paused;
+}
+
+.lake-visitors {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+.lake-visitors[data-visitor] { opacity: 1 }
+.still .lake-visitors { display: none }
+@media (prefers-reduced-motion: reduce) {
+  .lake-visitors { display: none }
+}
+
+/* Reflect the sun in the channel between the fox's nose and the lace. */
+.wide-motion .lake-reflection {
+  left: 28.1%;
+  top: 34.6%;
+  width: 4.3%;
+  height: 9.4%;
+}
+.lake-reflection::before, .lake-reflection::after {
+  content: '';
+  position: absolute;
+  inset: 3% 15% 2%;
+  background: repeating-linear-gradient(175deg, transparent 0 11%, #ffe9aa 12%, #ffffe3 13%, transparent 16%);
+  mask-image: radial-gradient(ellipse at center, black 8%, transparent 70%);
+  animation: water-lustre 2.85s ease-in-out alternate infinite;
+}
+.lake-reflection::after {
+  inset: 1% 4% 12%;
+  animation-duration: 4.37s;
+  animation-delay: -1.67s;
+  animation-direction: alternate-reverse;
+}
+@keyframes water-lustre {
+  from { transform: translate(-6%, -2%) scaleX(.8); opacity: .21 }
+  36% { transform: translate(3%, 2%) scaleX(1.09); opacity: .55 }
+  58% { transform: translate(1%, 4%) scaleX(.79); opacity: .32 }
+  to { transform: translate(5%, 6%) scaleX(1.14); opacity: .65 }
+}
+.cover:is([data-resting-plate='night'], [data-motion-asleep]) .lake-reflection::before,
+.cover:is([data-resting-plate='night'], [data-motion-asleep]) .lake-reflection::after,
+body:has(#panel[open]) .cover .lake-reflection::before,
+body:has(#panel[open]) .cover .lake-reflection::after {
+  animation-play-state: paused;
+}
+
+/* The shoulder rises first. The lower feathers ease down after it. */
+.day-print .joint.mantle {
+  mask-image: radial-gradient(ellipse 42% 48% at 51% 47%, #000 45%, transparent 100%);
+  animation: fold-wing 23.7s -4.1s ease-in-out infinite;
+}
+.day-print .mantle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  transform-origin: 32% 21%;
+  mask-image: radial-gradient(ellipse 38% 30% at 59% 68%, #000 30%, transparent);
+  animation: fold-wing 23.7s -3.76s ease-in-out infinite;
+}
+@keyframes fold-wing {
+  0%, 22%, 41%, 78%, 96%, 100% { transform: none }
+  28% { transform: rotate(-.54deg) translate(.23%, -.56%) }
+  32% { transform: rotate(-.37deg) translate(.13%, -.32%) }
+  35% { transform: rotate(-.42deg) translate(.16%, -.37%) }
+  84% { transform: rotate(-.36deg) translate(.25%, -.26%) }
+}
+.cover:is([data-resting-plate='night'], [data-motion-asleep]) .mantle::after,
+body:has(#panel[open]) .cover .mantle::after { animation-play-state: paused }
+
+/* Close the two supporting fingers in sequence, then let the grip relax. */
+.day-print .joint.knuckle .digit {
+  animation: gather-fingers 17.6s -1.2s ease-in-out infinite;
+}
+.day-print .joint.knuckle .digit.follow {
+  animation-delay: -.89s;
+  transform-origin: 45% 45%;
+}
+@keyframes gather-fingers {
+  0%, 16%, 44%, 70%, 86%, 100% { transform: none }
+  24% { transform: translate(.47%, .58%) rotate(-2.2deg) }
+  31% { transform: translate(.37%, .34%) rotate(-1.5deg) }
+  38% { transform: translate(-.11%, -.13%) rotate(.3deg) }
+  76% { transform: translate(.31%, .25%) rotate(-.83deg) }
+}

@@ -35,9 +35,9 @@ async function clearOfCombat(page: Page) {
   await page.evaluate(async () => { await document.fonts.ready })
   const layout = await supply(page).evaluate((row) => {
     const rect = row.getBoundingClientRect()
-    const zone = row.parentElement!.getBoundingClientRect()
+    const zone = row.closest('.zone')!.getBoundingClientRect()
     const tiles = [...row.querySelectorAll('.tile')].map((tile) => tile.getBoundingClientRect())
-    const combatants = [...row.parentElement!.querySelectorAll('.spot, .round-dial')]
+    const combatants = [...row.closest('.zone')!.querySelectorAll('.spot, .round-dial')]
     return {
       inside: rect.left >= zone.left && rect.right <= zone.right && rect.top >= zone.top,
       minimumSize: Math.min(...tiles.map((tile) => tile.width)),
@@ -158,4 +158,38 @@ test('private rooms omit the CPU reserve for both seats', async ({ page, context
   } finally {
     await guest.close()
   }
+})
+
+test('settled gems identify both sides, a tie and neutral while the tray sorts independently', async ({page})=>{
+  const state = createGame([defaultTray,defaultTray],six,[['potion','charm'],['void','feather']])
+  for(const control of [[6,3],[2,5],[4,4],[0,0]] as const) {
+    state.gems[state.segment].control=[...control]
+    advance(state,10000,six)
+  }
+  await openSaved(page,state)
+  await expect(page.locator('.jewel .claim')).toHaveText(['You','CPU','Tie','–'])
+  const sort=page.locator('#sort-hand')
+  const order=()=>page.locator('.tray .slot').evaluateAll(nodes=>nodes.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(n=>n.getAttribute('data-slot')))
+  const original=await order()
+  for (const [width,height] of [[320,568],[390,844],[430,932]]) {
+    await page.setViewportSize({width,height})
+    await page.clock.runFor(250)
+    if(process.env.HAND_SHOTS) await page.screenshot({path:'.cache/hand'+width+'.png'})
+    const tray = page.locator('.tray')
+    await expect(tray).toBeVisible()
+    if (width === 320) {
+      await expect(page.locator('.tray-track')).toBeVisible()
+      await tray.evaluate(node => { node.scrollLeft = node.scrollWidth })
+      await expect(tray.locator('[data-slot="7"]')).toBeInViewport({ ratio: .95 })
+      await expect(tray.locator('.away')).toHaveCount(0)
+    }
+    await sort.press('Enter')
+    expect(await order()).toEqual(['0','6','1','5','2','7','3','4'])
+    await sort.press('Enter')
+    expect(await order()).toEqual(original)
+  }
+  await sort.press('Enter')
+  await page.getByRole('button', {name:'Throw water die 2'}).press('Enter')
+  await expect(page.locator('.tray [data-slot="6"]')).toBeDisabled()
+  await expect(page.locator('.tray [data-slot="1"]')).toBeEnabled()
 })

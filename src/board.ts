@@ -1,6 +1,6 @@
 import { TableGuide } from './guide'
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
-import { flightDuration } from './types'
+import { elements, flightDuration } from './types'
 import { castMotion, deliveries, dissolveDuration, type Flight } from './flight'
 import { queueFull, scores } from './engine'
 import { icon, names, muteStroke, portrait, rewardName, tile } from './art'
@@ -16,6 +16,7 @@ import { WagerPanelMotion } from './combat-panels'
 import './dice-motion.css'
 import './lifetimes.css'
 import './item-controls.css'
+import './hands.css'
 
 const seconds = (ms: number) => (ms / 1000).toFixed(1)
 const team = (mine: boolean) => (mine ? 'mine' : 'theirs')
@@ -40,6 +41,7 @@ export class Board {
   private root: HTMLElement
   private glowStrength = -1
   private surface: HTMLElement
+  private trayResize: ResizeObserver
   private tray: HTMLElement
   private clock: HTMLElement
   private round: HTMLElement
@@ -118,19 +120,18 @@ export class Board {
         <div class="rivals">
           ${player(cast[me], true)}
           <div class="jewels">
-            <div class="gem-heading"><div class="carry mine"></div><div class="eyebrow" id="gem-label"></div><div class="carry theirs"></div></div>
+            <div class="gem-heading"><div class="eyebrow" id="gem-label"></div><div id="lineup" aria-live="polite"></div></div>
             <div id="timeline" role="list" aria-label="Round gems"></div>
             <div class="reward-place"><strong id="reward"></strong></div>
           </div>
           ${player(cast[this.enemy], false)}
         </div>
         <div class="zone" data-control="neutral">
-          ${
-            online
-              ? ''
-              : `<div class="cpu-supply" role="img" hidden></div>
-            <div class="reserve-empty" role="img" aria-label="CPU reserve, 0 dice"><span aria-hidden="true">CPU <b>0</b></span></div>`
-          }
+          <div class="opponent-kit">
+            ${online ? '' : `<div class="cpu-supply" role="img" hidden></div>
+            <div class="reserve-empty" role="img" aria-label="CPU reserve, 0 dice"><span aria-hidden="true">CPU <b>0</b></span></div>`}
+            <div class="carry theirs"></div>
+          </div>
           <div class="lane theirs" role="group" aria-label="Opponent dice" data-owner="${online ? 'Rival' : 'CPU'}"></div>
           <div class="round-dial">
             <div class="total mine"><small>You</small><b>0</b><span>0.0 s</span></div>
@@ -144,8 +145,8 @@ export class Board {
           <div class="lane mine" role="group" aria-label="Your dice" data-owner="You"></div>
         </div>
         <div class="hand">
-          <div class="item-band"><div class="eyebrow" id="lineup" aria-live="polite">Dice tray</div><div id="items" role="group" aria-label="Use items"></div></div>
-          <div class="tray"></div>
+          <div class="item-band"><div id="items" role="group" aria-label="Use items"></div><button id="sort-hand" aria-pressed="false" aria-label="Sort dice by element">Sort dice</button></div>
+          <div class="tray" role="group" aria-label="Your dice"></div><div class="tray-track" hidden aria-hidden="true"><i></i></div>
         </div>
       </div>
       <div id="curtain"><div id="count" role="status" aria-atomic="true">
@@ -164,8 +165,28 @@ export class Board {
     this.root = get('.board', stage)
     this.surface = get('.zone', this.root)
     this.guide = new TableGuide(this.surface)
+    const sort = get('#sort-hand', this.root)
+    sort.onclick = () => {
+      this.sorted = !this.sorted
+      sort.setAttribute('aria-pressed', String(this.sorted))
+      sort.textContent = this.sorted ? 'Original' : 'Sort dice'
+      this.orderHand()
+      this.tray.scrollLeft = 0
+    }
     this.cpuSupply = this.surface.querySelector('.cpu-supply')
     this.tray = get('.tray', this.root)
+    const track = get('.tray-track', this.root)
+    const thumb = get('i', track)
+    const trace = () => {
+      const { scrollLeft, scrollWidth, clientWidth } = this.tray
+      track.hidden = scrollWidth <= clientWidth
+      if (track.hidden) return
+      thumb.style.width = 100 * clientWidth / scrollWidth + '%'
+      thumb.style.transform = 'translateX(' + 100 * Math.max(0, Math.min(scrollWidth - clientWidth, scrollLeft)) / clientWidth + '%)'
+    }
+    this.trayResize = new ResizeObserver(trace)
+    this.trayResize.observe(this.tray)
+    this.tray.addEventListener('scroll', trace, { passive: true })
     this.lanes = [get('.lane.mine', this.root), get('.lane.theirs', this.root)]
     this.portraitNodes = many('.fighter', this.root)
     this.health = this.portraitNodes.map((node) => ({ label: get('b', node), bar: get('.hp i', node) }))
@@ -286,6 +307,7 @@ export class Board {
     )
   }
   destroy() {
+    this.trayResize.disconnect()
     this.wagerMotion.stop()
     this.renderer?.destroy()
     this.flashAnimation?.cancel()
@@ -521,7 +543,7 @@ export class Board {
         )
     }
     write(this.round, 'Round ' + s.round)
-    const gems = s.gems.map((g) => g.reward + g.winner).join('.') + s.segment
+    const gems = s.gems.map((g) => g.reward + g.winner + g.grade + g.tied).join('.') + s.segment
     if (gems !== this.gemKey) {
       this.gemKey = gems
       this.root.dataset.reward = gem.reward
@@ -529,19 +551,18 @@ export class Board {
       write(get('#gem-label'), `Gem ${s.segment + 1} of 6`)
       this.timeline.innerHTML = s.gems
         .map((g, i) => {
-          const status =
-            i === s.segment
-              ? 'current'
-              : i < s.segment
-                ? g.winner === null
-                  ? 'draw'
-                  : team(g.winner === mine)
-                : 'pending'
+          const settled = g.grade !== 'unrevealed'
+          const status = settled
+            ? g.winner === null ? 'draw' : team(g.winner === mine)
+            : i === s.segment ? 'current' : 'pending'
+          const owner = status === 'mine' ? 'You' : status === 'theirs' ? (this.online ? 'Rival' : 'CPU')
+            : g.tied ? 'Tie' : '–'
+          const stamp = settled ? `<strong class="claim" aria-hidden="true">${owner}</strong>` : ''
           const purity = g.winner === null ? '' : Math.round(g.purity * 100) + '%'
           const outcome =
-            status === 'mine' ? 'you claimed' : status === 'theirs' ? `${this.remoteName} claimed` : status
+            status === 'mine' ? 'you claimed' : status === 'theirs' ? `${this.remoteName} claimed` : settled ? (g.tied ? 'tied' : 'unclaimed') : status
           const label = `${i + 1} · ${rewardName[g.reward]} · ${outcome} ${purity}${purity ? ' · ' + g.grade : ''}`
-          return `<div class="jewel ${status} ${g.reward}" role="listitem" aria-label="${label}" title="${label}">${icon(g.reward)}${status === 'current' ? '<i class="refraction" aria-hidden="true"></i>' : ''}<small>${purity}</small></div>`
+          return `<div class="jewel ${status} ${g.reward}" role="listitem" aria-label="${label}" title="${label}">${icon(g.reward)}${status === 'current' ? '<i class="refraction" aria-hidden="true"></i>' : ''}${stamp}<small>${purity}</small></div>`
         })
         .join('')
     }
@@ -616,7 +637,7 @@ export class Board {
           pending.map((d) => (d.side === mine ? 'You' : this.remoteName) + ' ' + d.element).join(', ')
         : 'Dice tray'
       this.queueStrip.innerHTML = !queueKey
-        ? 'Dice tray'
+        ? ''
         : pending
             .map(
               (d, i) =>
@@ -669,28 +690,30 @@ export class Board {
         return b
       })
       for (const old of this.slots.slice(buttons.length)) old.remove()
+      this.trayResize.disconnect()
+      this.trayResize.observe(this.tray)
       this.slots = buttons
+      this.orderHand()
       this.cooldowns = this.slots.map((slot) => get('b', slot))
     }
     const reserve = !live && !this.online && s.phase === 'play' && s.elapsed === 0 && s.spent[mine].length < 3
     const kitKey =
-      s.inventory[0].join() + ':' + s.inventory[1].join() + ':' + s.charm.join() + ':' + s.charmSlot.join()
+      s.inventory[enemy].join() + ':' + s.charm[enemy] + ':' + s.charmSlot[enemy]
     if (this.kitKey !== kitKey) {
       this.kitKey = kitKey
-      for (const side of [mine, enemy] as const) {
-        const bag = get('.carry.' + team(side === mine), this.root)
-        bag.ariaLabel = side === mine ? 'Your items' : this.remoteName + '’s items'
-        bag.innerHTML = [0, 1]
-          .map((i) => {
-            const item = s.inventory[side][i]
-            const count = i === s.charmSlot[side] ? s.charm[side] : 0
-            const title =
-              (item || 'Empty slot') +
-              (count ? ' · ' + count + ' charges' : item === 'feather' ? ' · automatic' : '')
-            return `<span role="img" title="${title}" aria-label="${title}" data-item="${item || ''}">${item ? '<i class="token"></i>' : ''}${count ? '<sup>' + count + '</sup>' : ''}</span>`
-          })
-          .join('')
-      }
+      const side = enemy
+      const bag = get('.carry.theirs', this.root)
+      bag.ariaLabel = this.remoteName + '’s items'
+      bag.innerHTML = [0, 1]
+        .map((i) => {
+          const item = s.inventory[side][i]
+          const count = i === s.charmSlot[side] ? s.charm[side] : 0
+          const title =
+            (item || 'Empty slot') +
+            (count ? ' · ' + count + ' charges' : item === 'feather' ? ' · automatic' : '')
+          return `<span role="img" title="${title}" aria-label="${title}" data-item="${item || ''}">${item ? '<i class="token"></i>' : ''}${count ? '<sup>' + count + '</sup>' : ''}</span>`
+        })
+        .join('')
     }
     const playing = live && s.phase === 'play'
     this.holdFlight(!playing)
@@ -821,7 +844,20 @@ export class Board {
       target.prepend(result)
     }
   }
+  private sorted = false
+  private orderHand() {
+    const order = [...this.slots]
+    if (this.sorted) {
+      const rank = (button: HTMLElement) => elements.findIndex(e => button.classList.contains(e))
+      order.sort((a, b) => rank(a) - rank(b))
+    }
+    order.forEach((button, index) => {
+      button.style.order = String(index)
+      button.ariaLabel = button.ariaLabel!.replace(/\d+$/, String(index + 1))
+    })
+  }
   throwAt(i: number) {
+    if (this.sorted) i = this.slots.findIndex(button => button.style.order === String(i))
     const button = this.slots[i]
     if (button && !button.disabled) this.act({ type: 'throw', slot: this.traySlots[i] })
   }

@@ -1,6 +1,8 @@
 import { sound } from './sound'
 import { coverOrnament } from './cover-ornament'
+import { lakeVisitors } from './shore'
 import './cover.css'
+import './shore.css'
 import './cover-details.css'
 import './fit.css'
 
@@ -24,6 +26,7 @@ const portraitPlates: Joint[][] = [
     ['knuckle', 253, 620, 207, 168, 403, 741],
     ['foot', 537, 718, 224, 158, 687, 768],
     ['ear', 72, 383, 147, 168, 155, 495],
+    ['mantle', 628, 585, 218, 307, 682, 626],
     ['ruff', 508, 464, 285, 226, 708, 539],
     ['cravat', 102, 662, 210, 223, 177, 742],
     ['leaf', 657, 26, 105, 117, 738, 30],
@@ -48,6 +51,7 @@ const widePlates: Joint[][] = [
     ['knuckle', 284, 454, 208, 166, 439, 592],
     ['ear', 83, 205, 164, 169, 186, 340],
     ['foot', 563, 548, 213, 146, 704, 595],
+    ['mantle', 586, 288, 228, 316, 649, 339],
     ['ruff', 500, 273, 268, 201, 686, 336],
     ['cravat', 86, 513, 219, 217, 173, 591],
   ],
@@ -212,11 +216,13 @@ export function animateCover(cover: HTMLElement) {
     layer.className = 'players'
     const w = index ? 863 : 864
     const h = index ? 1823 : 1821
+    const wax = '<i class="wax-run"></i>'
+    const water = '<div class="lake-reflection"><i></i><i></i><i></i><i></i></div>'
     const portrait =
-      (index ? '<div class="lake-reflection"><i></i><i></i><i></i><i></i></div>'
-        : '<div class="flask-wine"><i></i><i></i><i></i></div>') +
+      (index ? water
+        : wax + '<div class="flask-wine"><i></i><i></i><i></i></div>') +
       buildJoints(portraitPlates[index], index, w, h) + buildPoppies(portraitPoppies[index], w, h, index)
-    const wide =
+    const wide = (index ? water : wax) +
       buildJoints(widePlates[index], index, 1586, 992) + buildPoppies(widePoppies[index], 1586, 992, index)
     layer.innerHTML =
       '<div class="plate-motion portrait-motion">' +
@@ -317,6 +323,7 @@ export function animateCover(cover: HTMLElement) {
   const gesture = touchPoppies(cover, veil, wideLayout, quiet)
   const currentPlate = () => (cover.classList.contains('day') ? 'day' : 'night')
   cover.dataset.restingPlate = currentPlate()
+  const stopVisitors = lakeVisitors(cover, print, wideLayout, quietWide)
   const night = pictures[0]
   const ornament = coverOrnament(cover, night.nextElementSibling as HTMLElement, night.querySelector('img')!, wideLayout, quiet)
   // Occasional silent exchanges use the same head and hand joints as touch.
@@ -355,6 +362,7 @@ export function animateCover(cover: HTMLElement) {
       clearTimeout(exchange)
       document.removeEventListener('visibilitychange', syncAwake)
       ornament.stop()
+      stopVisitors()
       clearTimeout(timer)
       cancelAnimationFrame(frame)
       return

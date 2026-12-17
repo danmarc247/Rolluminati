@@ -1,0 +1,116 @@
+.board .jewels .gem-heading {
+  display:flex;
+  justify-content:center;
+  gap:5px;
+}
+.board #lineup:empty {display:none}
+.board .gem-heading #lineup.occupied {display:flex;gap:2px;align-items:center}
+.board .gem-heading #lineup .queued {width:clamp(12px,8cqi,20px)}
+.board .gem-heading #lineup .queued .tile {width:100%}
+.board .jewel:has(.claim) {opacity:1}
+.board .jewel.draw:before {filter:grayscale(1) brightness(.6)}
+.board .jewel .claim {
+  position:absolute;
+  z-index:2;
+  color:#fff1cf;
+  background:linear-gradient(#413833,#171411);
+  font:700 clamp(10px,2.95vw,14px)/1.4 var(--body);
+  padding:0 2px;
+  min-width:90%;
+  text-align:center;
+  border-radius:50% / 23%;
+  box-shadow:0 1px 0 #d9b477,0 -1px 0 #d9b477,0 2px 3px #100905;
+}
+.board .jewel.mine .claim {background:linear-gradient(#196667,#093236);color:#cafff1}
+.board .jewel.theirs .claim {background:linear-gradient(#923f28,#4b1512);color:#ffe1c1}
+.board .zone .opponent-kit {
+  position:absolute;
+  inset:3px 4% auto auto;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  max-width:92%;
+  color:#ffd4ab;
+}
+.board .zone .opponent-kit :is(.cpu-supply:not([hidden]),.reserve-empty) {
+  position:static;
+  padding:0;
+  border:0;
+  gap:2px;
+  letter-spacing:0;
+}
+.board .zone .opponent-kit .tile,.board .opponent-kit .carry span[data-item] {
+  width:clamp(13px,min(6.6cqw,3.3dvh),26px);
+}
+.board .opponent-kit .carry {padding-left:6px;border-left:1px solid #bb9459}
+.board .opponent-kit .carry:not(:has(.token)),.board .opponent-kit span[data-item=''] {display:none}
+
+.board .item-band {justify-content:space-between;gap:3px}
+#sort-hand {
+  margin-left:auto;
+  min-height:44px;
+  white-space:nowrap;
+  font-weight:600;
+  width:clamp(86px,26vw,115px);
+  font-family:var(--serif);
+  font-size:clamp(15px,4vw,18px);
+  color:#fff1d2;
+  padding:2px 0 0;
+  background:url('/art/gauge.webp') 98.11% 56.03% / 207.29% 764.18% no-repeat;
+  transition:filter .25s,transform .25s;
+}
+#sort-hand:hover {filter:brightness(1.15)}
+#sort-hand:active {transform:scale(.97)}
+#sort-hand:focus-visible {outline:1px solid #ffdc94;outline-offset:1px;border-radius:22px}
+#sort-hand[aria-pressed=true] {color:#b1eee2}
+@media (orientation:portrait) {
+  .board .zone {padding-top:clamp(20px,4dvh,34px)}
+  .board .hand {position:relative;min-width:0;grid-template-columns:minmax(0,1fr);row-gap:0}
+  .board .hand .tray {
+    display:flex;
+    width:100%;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scroll-snap-type:x proximity;
+    scrollbar-width:none;
+    padding:6px 0;
+  }
+  .board .hand .tray .slot {
+    --slot:clamp(35px,10vw,52px);
+    flex:1 0 max(44px,12.5%);
+    scroll-snap-align:start;
+    gap:4px;
+    touch-action:pan-x;
+  }
+  .board .hand .tray .slot small {font-size:clamp(11px,2.9vw,14px)}
+}
+
+.board #timeline .jewel.draw {opacity:1}
+
+.board .opponent-kit .reserve-label {width:48px;letter-spacing:0}
+
+
+@media (orientation:landscape) and (max-height:530px) {
+  .board .hand .item-band {flex-direction:column;justify-content:center;gap:0}
+  #sort-hand {margin:0}
+}
+.board .zone .opponent-kit:has(.tile:nth-child(10)) .tile {width:min(4.65cqw,22px)}
+
+.tray-track {display:none}
+@media (orientation:portrait) {
+  .board .hand .tray::-webkit-scrollbar {display:none}
+  .tray-track:not([hidden]) {
+    display:block;
+    position:absolute;
+    inset:auto 0 0;
+    height:3px;
+    background:#bc955036;
+    border-radius:50%;
+  }
+  .tray-track i {
+    display:block;
+    height:100%;
+    border-radius:50%;
+    background:linear-gradient(90deg,#956435,#f4d395,#956435);
+  }
+}

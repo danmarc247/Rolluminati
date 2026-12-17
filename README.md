@@ -123,6 +123,10 @@ Every accepted throw spends its slot for the round, even if the die is removed o
 
 ### Roll and Counter
 
+**Read the table.** Your items sit above your dice at the bottom left. On a portrait phone, swipe across the tray to see more dice. **Sort dice** groups matching elements. **Original** restores your chosen order. In solo play the upper right shows the CPU’s remaining dice, followed by its items. A die leaves that row as soon as the CPU commits it. Private hands stay hidden.
+
+Each settled gem shows **You**, **CPU** (or **Rival**), **Tie**, or **–** for no control. The percentage under a won gem shows how long its winner led. A stolen wager changes who gets the item. The gem still records who controlled the segment.
+
 Tap a ready die to join the shared queue. Throws resolve in the order they enter. You can reserve up to three in the solo countdown. A die preparing to roll counts among the three waiting places. Once its face appears and it starts tumbling, three dice can wait behind it. Private rooms accept throws when combat starts.
 
 Every throw rolls a fresh face from 1 to 6. The first throw on an empty board within the opening second takes 0.15 seconds to reveal and 0.5 to land. Other throws take 0.5 seconds to reveal and 0.8 to land. Pips count from landing. The board holds ten dice in total. An ordinary die arriving on a full board is discarded and its slot stays spent.
@@ -181,7 +185,7 @@ For a target of 9, a bank of 6 can be stolen with 7, 8 or 9. After a claimant bu
 
 ### Use Your Items
 
-You can carry two items. Tap one just above your dice tray during combat. The icons by the gems show what each player has. Items cannot be used during countdowns or wagers. Optional hints in Settings highlight useful moves.
+You can carry two items. Tap one just above your dice tray during combat. The small items at the upper right belong to your rival. Items cannot be used during countdowns or wagers. Optional hints in Settings highlight useful moves.
 
 **Healing Potion** restores up to 20 HP and is available below full health. **Revive Feather** is automatic and restores 10 HP at zero, consuming one Feather.
 

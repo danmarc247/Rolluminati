@@ -296,7 +296,7 @@ export function tutorial(back: () => void, play: () => void): void {
 
   function gemLesson() {
     placeFirstGem('grant-generic')
-    render(`<p>Each second goes to the higher total. Ties earn nothing. Win more seconds to claim the gem when its 10 seconds end.</p>
+    render(`<p>Each second goes to the higher total. Ties earn nothing. After ten seconds the gem shows who won. A dash means nobody led.</p>
       <div class="tutorial-gem">
         <span class="tutorial-sigil">${icon('grant-generic')}</span>
         <span>Generic die</span>
@@ -455,7 +455,7 @@ export function tutorial(back: () => void, play: () => void): void {
   function itemLesson() {
     game = createGame([defaultTray, defaultTray], low, [['potion'], []])
     game.hp[0] = 70
-    render(`<p>Tap an item by your dice tray to use it. You can carry two items. Win or steal a wager to earn one if you have space.</p>
+    render(`<p>Tap your items at the bottom left. The ones at the top right belong to your rival. You can carry two items. Win or steal a wager to earn one if you have space.</p>
       <dl class="tutorial-items">
         <div><dt>Potion</dt><dd>Restore up to 20 HP.</dd></div>
       <div><dt>Void</dt><dd>Queue a die that clears both sides of the board.</dd></div>

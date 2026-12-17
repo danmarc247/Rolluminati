@@ -43,6 +43,7 @@ async function startHud(page: Page, slotCount: 9 | 10 | 11) {
   const resume = page.locator('#continue')
   await expect(resume).toBeVisible()
   const epoch = new Date('2026-01-01T00:00:00Z')
+  const paint = await page.evaluateHandle(() => window.requestAnimationFrame.bind(window))
   await page.clock.install({ time: epoch })
   await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
   await resume.press('Enter')
@@ -55,6 +56,8 @@ async function startHud(page: Page, slotCount: 9 | 10 | 11) {
       await page.clock.fastForward(25)
       return page.locator('.chronometer > b').textContent()
     }).toBe('3')
+    // Give mobile WebKit a paint after the scene swap, before sampling ink.
+    await paint.evaluate(raf => new Promise<void>(resolve => raf(() => raf(() => resolve()))))
     for (const digit of [3, 2, 1]) {
       await expectCountdownInk(page, digit)
       if (digit > 1) {
@@ -102,6 +105,8 @@ async function inside(nodes: Locator, boundary: string) {
             const range = document.createRange()
             while (walker.nextNode()) {
               if (!walker.currentNode.textContent?.trim()) continue
+              // Clipped tray labels are measured within their own swipeable buttons.
+              if (element.matches('.hand') && walker.currentNode.parentElement?.closest('.tray')) continue
               range.selectNodeContents(walker.currentNode)
               if (
                 [...range.getClientRects()].some(
@@ -323,8 +328,8 @@ for (const [width, height, slotCount] of [
       const menu = rail.getByRole('button', { name: 'Menu' })
       await expect(slots).toHaveCount(slotCount)
       await expect(lineup.locator('.queued')).toHaveCount(4)
-      await expect(header.getByRole('img')).toHaveCount(4)
-      await expect(header.getByRole('img', { name: /charm · 3 charges/i })).toBeVisible()
+      await expect(board.locator('.opponent-kit .carry .token')).toHaveCount(2)
+      await expect(items.locator('[data-item=charm] small')).toHaveText('3 left')
       await expect(items.getByRole('button')).toHaveCount(2)
       await expect(items.getByRole('button', { name: 'Charm' })).toBeDisabled()
       await expect(items.getByRole('button', { name: 'Potion' })).toBeEnabled()
@@ -353,22 +358,20 @@ for (const [width, height, slotCount] of [
           table.locator('.fighter .caption, .fighter > b, .hp, .total small, .total span, .total b'),
           '.table',
         )
-        await inside(header.locator('.carry span, #gem-label'), '.jewels')
-        await separated(header.locator('.carry.mine, #gem-label, .carry.theirs'), 'x')
+        await inside(header.locator('#gem-label'), '.jewels')
+        await separated(header.locator('#gem-label, #lineup'), 'x')
         await separated(board.locator('.gem-heading, #timeline, .reward-place'), 'y')
-        await inside(slots, '.hand')
-        await expect
-          .poll(() =>
-            slots.evaluateAll((nodes) =>
-              nodes.every((node) => {
-                const rect = node.getBoundingClientRect()
-                return node.contains(
-                  document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
-                )
-              }),
-            ),
-          )
-          .toBe(true)
+        if (width > height) await inside(slots, '.hand')
+        await inside(slots.locator('small'), '.slot')
+        await inside(board.locator('#sort-hand'), '.hand')
+        for (const index of [slotCount - 1, 0]) {
+          const slot = slots.nth(index)
+          await slot.scrollIntoViewIfNeeded()
+          await expect.poll(() => slot.evaluate(node => {
+            const rect = node.getBoundingClientRect()
+            return node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
+          })).toBe(true)
+        }
         await inside(lineup.locator('.queued'), '#lineup')
         await inside(items.locator('button, small, strong'), '.hand')
         if (process.env.HUD_ITEMS && width === 390) await page.screenshot({path:`.cache/items-${palette}.png`})

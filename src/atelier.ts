@@ -42,7 +42,7 @@ export function atelier(
     0,
     covers.findIndex((cover) => cover.id === prefs.cover),
   )
-  let table = fields.find((field) => field.id === prefs.field) ?? fields[0]
+  let tableRequest = 0
   let renderer: { update: (dice: Die[], local: Side) => void; destroy: () => void } | undefined
   let closed = false
   let id = 0
@@ -168,10 +168,49 @@ export function atelier(
     void showCover((requestedIndex + by + covers.length) % covers.length)
   }
 
-  function showTable() {
-    tableNode.style.backgroundImage = `url("${publicAsset(`art/${table.id}.webp`)}")`
+  // Keep the last painted cloth under the dice until the next is decoded.
+  // An interrupted blend can reverse without remounting the dice or canvas.
+  const cloths = new Map<string, HTMLImageElement>()
+  async function showTable(id: string, duration = 550) {
+    const request = ++tableRequest
+    let cloth = cloths.get(id)
+    if (!cloth) {
+      cloth = new Image()
+      cloth.alt = ''
+      cloth.className = 'atelier-cloth'
+      cloth.dataset.finish = id
+      cloth.src = publicAsset(`art/${id}.webp`)
+      try {
+        await cloth.decode()
+      } catch {
+        if (!closed && request === tableRequest && root.isConnected) notify('This table could not be loaded.')
+        return
+      }
+      if (closed || request !== tableRequest || !root.isConnected) return
+      cloth.style.opacity = cloths.size ? '0' : '1'
+      tableNode.insertBefore(cloth, diceNode)
+      cloths.set(id, cloth)
+    }
+    if (prefs.field !== id) {
+      prefs.field = id
+      save()
+    }
     for (const button of many('[data-field]', root)) {
-      button.setAttribute('aria-pressed', String(table.id === button.dataset.field))
+      button.setAttribute('aria-pressed', String(id === button.dataset.field))
+    }
+    // Preserve the opaque base. Only layers above the choice need to recede.
+    let above = false
+    for (const layer of cloths.values()) {
+      if (!above && layer !== cloth) continue
+      const opacity = above ? '0' : '1'
+      if (layer === cloth) above = true
+      if (layer.style.opacity === opacity) continue
+      const from = getComputedStyle(layer).opacity
+      layer.getAnimations().forEach(animation => animation.cancel())
+      layer.style.opacity = opacity
+      if (duration && !motionReduced()) {
+        layer.animate([{opacity: from}, {opacity}], {duration, easing: 'ease-in-out', id: 'cloth-blend'})
+      }
     }
   }
 
@@ -273,12 +312,10 @@ export function atelier(
     index = target
     if (changeLight !== undefined) {
       prefs.cover = cover.id
-      prefs.field = changeLight ? 'glass' : 'eclipse'
-      table = fields.find((field) => field.id === prefs.field)!
+      void showTable(changeLight ? 'glass' : 'eclipse', 3200)
       sound.cue(changeLight ? 'daybreak' : 'eclipse')
       light.ariaLabel = changeLight ? 'Switch to night' : 'Switch to day'
       save()
-      showTable()
     }
     showCaption()
     if (motionReduced() || !previousImage.naturalWidth) return
@@ -336,10 +373,7 @@ export function atelier(
     button.onclick = () => {
       const field = fields.find((finish) => finish.id === button.dataset.field)
       if (!field) return
-      table = field
-      prefs.field = field.id
-      save()
-      showTable()
+      void showTable(field.id)
     }
   }
 
@@ -358,7 +392,7 @@ export function atelier(
 
   showCaption()
   void showCover(index)
-  showTable()
+  void showTable(prefs.field, 0)
   sampleDice()
   get('#atelier-heading', root).focus({ preventScroll: true })
   import('./dice')

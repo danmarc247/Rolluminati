@@ -75,3 +75,60 @@ test('switching sky restores the chosen night cover in the Atelier and at home',
   await page.locator('.atelier-back').press('Enter')
   await expect(page.locator('.cover.custom-ready img[src$="/midnight.webp"]')).toBeVisible()
 })
+
+test('a missing cloth keeps the current finish and the sample dice', async ({page}) => {
+  await page.route('**/art/herbal.webp', route => route.abort())
+  await page.goto('/#atelier', {waitUntil:'domcontentloaded'})
+  const selected = page.locator('.atelier-finishes [aria-pressed=true]')
+  await expect(selected).toHaveText('Eclipse')
+  const die = page.locator('.atelier-die').first()
+  const id = await die.getAttribute('data-id')
+  await page.locator('[data-field=herbal]').press('Enter')
+  await expect(page.locator('#notice')).toHaveText('This table could not be loaded.')
+  await expect(selected).toHaveText('Eclipse')
+  await expect(page.locator('.atelier-cloth')).toHaveAttribute('data-finish','eclipse')
+  await expect(die).toHaveAttribute('data-id', id!)
+})
+
+test('rapid changes reverse the cloth blend without moving the dice', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/#atelier', {waitUntil:'domcontentloaded'})
+  const selected = page.locator('.atelier-finishes [aria-pressed=true]')
+  await expect(selected).toHaveText('Eclipse')
+  const dice = page.locator('.atelier-dice')
+  const initial = await dice.boundingBox()
+  await page.locator('[data-field=glass]').press('Enter')
+  await expect(selected).toHaveText('Vitrail')
+  const glass = page.locator('.atelier-cloth[data-finish=glass]')
+  await expect.poll(() => glass.evaluate(el => el.getAnimations().some(a => a.id === 'cloth-blend'))).toBe(true)
+  await page.locator('[data-field=eclipse]').press('Enter')
+  await expect(selected).toHaveText('Eclipse')
+  await expect(glass).toHaveCSS('opacity','0')
+  await expect(page.locator('[data-finish=eclipse]')).toHaveCSS('opacity','1')
+  await expect(page.locator('.atelier-cloth')).toHaveCount(2)
+  expect((await dice.boundingBox())?.height).toBe(initial?.height)
+})
+
+test('a late Herbal finish cannot overwrite a newer Vitrail choice', async ({page}) => {
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/art/herbal.webp', async route => {
+    await held
+    await route.continue().catch(() => {})
+  })
+  await page.goto('/#atelier', {waitUntil:'domcontentloaded'})
+  const selected = page.locator('.atelier-finishes [aria-pressed=true]')
+  try {
+    await expect(selected).toHaveText('Eclipse')
+    await page.locator('[data-field=herbal]').press('Enter')
+    await page.locator('[data-field=glass]').press('Enter')
+    await expect(selected).toHaveText('Vitrail')
+  } finally {
+    release()
+  }
+  await page.locator('[data-field=herbal] img').evaluate((img: HTMLImageElement) => img.decode())
+  await expect(page.locator('[data-finish=herbal]')).toHaveCount(0)
+  await expect(selected).toHaveText('Vitrail')
+  await expect(page.locator('[data-finish=glass]')).toHaveCSS('opacity','1')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rolluminati.1')!).field)).toBe('glass')
+})

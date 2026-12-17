@@ -868,17 +868,17 @@ dialog .palette .tile {
 @keyframes roll-face {
   from {
     opacity: 0;
-    transform: translate(calc(var(--flight-spin) * var(--flight-arc) * 55%), calc(var(--flight-direction) * 138%))
+    transform: translate(var(--release-x), calc(var(--flight-direction) * var(--release-y)))
       rotate(calc(var(--flight-spin) * var(--flight-turns) * 258deg)) scale(.85);
   }
   13% { opacity: 1; }
   28.75% {
-    transform: translate(calc(var(--flight-spin) * var(--flight-arc) * 38%), calc(var(--flight-direction) * 69% - var(--flight-lift) * 58%))
+    transform: translate(calc(var(--release-x) * .55 + var(--flight-spin) * var(--flight-arc) * 44%), calc(var(--flight-direction) * var(--release-y) * .54 - var(--flight-lift) * 58%))
       rotate(calc(var(--flight-spin) * var(--flight-turns) * 154deg)) scale(1.15);
     animation-timing-function: cubic-bezier(.39, .03, .76, .46);
   }
   57.5% {
-    transform: translate(calc(var(--flight-spin) * var(--flight-arc) * 17%), calc(var(--flight-direction) * 16%))
+    transform: translate(calc(var(--release-x) * .16 + var(--flight-spin) * var(--flight-arc) * 19%), calc(var(--flight-direction) * var(--release-y) * .16))
       rotate(calc(var(--flight-spin) * var(--flight-turns) * 49deg));
     animation-timing-function: cubic-bezier(.18, .64, .48, 1);
   }
@@ -894,9 +894,9 @@ dialog .palette .tile {
   to { transform: translate(0, 0) rotate(0deg); }
 }
 @keyframes contact {
-  from { opacity: 0; transform: translate(0, calc(var(--flight-direction) * 112%)); }
-  29% { opacity: .43; transform: translate(12%, calc(var(--flight-direction) * 53%)) scale(1.19); }
-  57.5% { opacity: .96; transform: translate(3%, 2%); }
+  from { opacity: 0; transform: translate(var(--release-x), calc(var(--flight-direction) * var(--release-y))); }
+  29% { opacity: .43; transform: translate(calc(var(--release-x) * .55 + var(--flight-spin) * var(--flight-arc) * 44%), calc(var(--flight-direction) * var(--release-y) * .54)) scale(1.19); }
+  57.5% { opacity: .96; transform: translate(calc(var(--release-x) * .16 + var(--flight-spin) * var(--flight-arc) * 19%), calc(var(--flight-direction) * var(--release-y) * .16)); }
   72% { opacity: .71; transform: scale(1.09); }
   to { opacity: .95; transform: scale(1); }
 }

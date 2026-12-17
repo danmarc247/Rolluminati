@@ -19,7 +19,15 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { Die, Element, Side } from './types'
 import { elements, flightDuration, boardLimit } from './types'
 import { motionReduced } from './preferences'
-import { castMotion, dissolveDuration, dissolvePose, flightPose, FlightClock } from './flight'
+import {
+  castMotion,
+  dissolveDuration,
+  dissolvePose,
+  flightPose,
+  FlightClock,
+  deliveries,
+  type Flight,
+} from './flight'
 
 // Reference combat face pigments, before table lighting and the brass ridge.
 const enamel: Record<Element, string> = {
@@ -334,18 +342,14 @@ export function mountDice(host: HTMLElement) {
   stage ??= createStage()
   if (!stage)
     return {
-      update(
-        _dice: Die[],
-        _side: Side,
-        _flight?: { duration: number; remain: number; round?: number },
-        _dissolve?: boolean,
-      ) {},
+      update(_dice: Die[], _side: Side, _flight?: Flight, _dissolve?: boolean) {},
       holdFlight(_held: boolean) {},
       destroy() {},
     }
   const { canvas, renderer, scene, camera, sun, shadows, shape, layouts, material, fading, release, prime } =
     stage
   const clock = new FlightClock()
+  const sampler = deliveries()
   const rotation = new Quaternion()
   const axis = new Vector3()
   host.append(canvas)
@@ -456,14 +460,14 @@ export function mountDice(host: HTMLElement) {
           ? 0.5 - 0.5 * Math.cos((Math.PI * recoil) / 0.3)
           : 0.5 + 0.5 * Math.cos((Math.PI * (recoil - 0.3)) / 0.7)
       const h = size * (motion.lift * path.height + 0.16 * kick)
-      const {spin} = motion
+      const { spin } = motion
       const sense = local ? -1 : 1
       const arc = spin * size * path.across * motion.arc
       const origin = width * motion.origin
       const centreX = x + path.along * (origin - x) + arc
       // A newly restored die is already at rest. Only the Atelier throws
       // a group at once, from staggered origins near their own places.
-      const distance = airborne ? height * 0.32 : size * 0.5
+      const distance = airborne ? height * motion.travel : size * motion.travel * 2
       const centreY = height - y + sense * path.along * distance
       const driftX = airborne ? centreX : x + arc * 0.35
       shadows.add(driftX, centreY, size, h)
@@ -583,7 +587,7 @@ export function mountDice(host: HTMLElement) {
       clock.hold(held, performance.now())
       if (pieces.size) draw()
     },
-    update(dice: Die[], local: Side, flight?: { duration: number; remain: number; round?: number }, dissolve = false) {
+    update(dice: Die[], local: Side, flight?: Flight, dissolve = false) {
       const now = performance.now()
       const ids = new Set(dice.map((die) => die.id))
       let layoutChanged = false
@@ -643,7 +647,14 @@ export function mountDice(host: HTMLElement) {
         pieces.set(die.id, {
           mesh,
           die: { ...die },
-          motion: castMotion(die.slot, die.rolled, die.side, flight?.round),
+          motion: castMotion(
+            die.slot,
+            die.rolled,
+            die.side,
+            flight?.round,
+            (die.id < 0 ? flight?.delivery : undefined) ??
+              (host.classList.contains('zone') ? 'tumble' : sampler()),
+          ),
           local: die.side === local,
           born: start,
           duration,

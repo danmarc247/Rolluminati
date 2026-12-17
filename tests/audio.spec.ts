@@ -152,6 +152,10 @@ async function warmSettings(page: Page, theme: Theme) {
 test('a late Settings sprite uses recorded log drum contacts and never duplicates the opening', async ({
   page,
 }) => {
+  // The trusted cover gesture can also play harp progress notes from this bank.
+  const logDrumOffsets = async () => (await fallbackSignals(page))
+    .map(({ offset }) => offset)
+    .filter((offset) => offset === 0 || offset === slot)
   let release!: () => void
   const delayed = new Promise<void>((resolve) => { release = resolve })
   await page.route(/\/audio\/latch-night\.(?:ogg|mp3)$/, async (route) => {
@@ -160,14 +164,22 @@ test('a late Settings sprite uses recorded log drum contacts and never duplicate
   })
   try {
     await probeControls(page)
+    // Warm the inlined bank on a trusted gesture without requesting Settings.
+    await page.mouse.click(30, 24)
+    await expect.poll(() =>
+      page.evaluate((bank) => window.audioProbe.decoded.includes(bank), fallbackBank),
+    ).toBe(true)
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
     await page.locator('#settings').press('Enter')
-    await expect.poll(async () => (await fallbackSignals(page)).map((play) => play.offset)).toEqual([0.64, 0])
+    // One large clock step models a timer handler delayed by main-thread work.
+    await page.clock.fastForward(320)
+    await expect.poll(logDrumOffsets).toEqual([slot, 0])
     expect(await latches(page)).toEqual([])
     expect(await controls(page)).toEqual([])
     release()
     await ready(page, 'night', 'latch')
     expect(await latches(page)).toEqual([])
-    expect(await fallbackSignals(page)).toHaveLength(2)
+    expect(await logDrumOffsets()).toEqual([slot, 0])
     expect([2, 3]).toContain(await onlyLatch(page, 'night', () => page.locator('#done').press('Enter')))
   } finally {
     release()

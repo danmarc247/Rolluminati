@@ -1,0 +1,52 @@
+.board .life-seconds {
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: -4px;
+  inset-block-end: -3px;
+  padding: 1px 3px;
+  border: 1px solid #bc925a;
+  border-radius: 6px;
+  background: #21160f;
+  color: #fff3d3;
+  font: 700 clamp(9px, 2.8cqw, 12px)/1 var(--body);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-shadow: none;
+  pointer-events: none;
+}
+
+.board .in-air .life-seconds,
+.board .life-seconds:empty {
+  display: none;
+}
+
+.board .life-seconds.ending {
+  border-color: #ffce90;
+  background: #562719;
+  color: #fff1d2;
+}
+
+.board .zone .cpu-supply .reserve-label,
+.board .reserve-empty {
+  font: 700 clamp(10px, 3cqw, 13px)/1 var(--body);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+
+.board :is(.reserve-label, .reserve-empty) b {
+  margin-inline-start: 1px;
+  color: #fff5dc;
+}
+
+.board .reserve-empty {
+  display: none;
+}
+
+.board .cpu-supply[hidden] + .reserve-empty {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: clamp(10px, 4cqw, 26px);
+  display: block;
+  padding: 2px 3px 4px;
+  border-bottom: 1px solid #b98f5447;
+  color: #dec395;
+}

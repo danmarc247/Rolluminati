@@ -1,0 +1,33 @@
+#stage > .board > #wager:not([hidden]) {
+  animation: none;
+}
+
+body:has(#stage > .board) #panel[open]::backdrop {
+  animation-duration: 140ms;
+}
+
+.board > [data-wager-departure] {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.still .board > [data-wager-departure] {
+  display: none;
+}
+
+.still .board > #wager {
+  opacity: 1 !important;
+  translate: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board > [data-wager-departure] {
+    display: none;
+  }
+  .board > #wager {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+}

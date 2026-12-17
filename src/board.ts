@@ -1,15 +1,20 @@
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
 import { flightDuration } from './types'
-import { castMotion, dissolveDuration } from './flight'
+import { castMotion, deliveries, dissolveDuration, type Flight } from './flight'
 import { counterTarget, queueFull, scores } from './engine'
 import { icon, names, muteStroke, portrait, rewardName, tile } from './art'
 import { get, many, on, stage, write } from './ui'
 import { inscribe, scatter } from './lettering'
+import { typeOn } from './type-on'
 import { expression, react, veil } from './expression'
+import { portraitImpact } from './impact'
 import { sound } from './sound'
 import { motionReduced, prefs, save } from './preferences'
 import type { mountDice } from './dice'
+import { WagerPanelMotion } from './combat-panels'
 import './dice-motion.css'
+import './lifetimes.css'
+import './item-controls.css'
 
 const seconds = (ms: number) => (ms / 1000).toFixed(1)
 const team = (mine: boolean) => (mine ? 'mine' : 'theirs')
@@ -24,6 +29,8 @@ type Spot = {
   pips: HTMLElement
   tag: HTMLElement
   life: HTMLElement
+  lifetime: HTMLElement | null
+  remainingSeconds: number
   value: number
 }
 type Total = { node: HTMLElement; pips: HTMLElement; control: HTMLElement }
@@ -46,6 +53,7 @@ export class Board {
   private kitKey = ''
   private hand: HTMLElement
   private wagerBox: HTMLElement
+  private wagerMotion: WagerPanelMotion
   private queueStrip: HTMLElement
   private queueKey = ''
   private cpuSupply: HTMLElement | null
@@ -59,7 +67,8 @@ export class Board {
   private held = false
   private flashAnimation?: Animation
   private renderer?: ReturnType<typeof mountDice>
-  private diceView?: { dice: Die[]; flight?: { duration: number; remain: number; round: number } }
+  private readonly delivery = deliveries()
+  private diceView?: { dice: Die[]; flight?: Flight }
   private slots: HTMLButtonElement[] = []
   private cooldowns: HTMLElement[] = []
   private spots = new Map<number, Spot>()
@@ -114,7 +123,12 @@ export class Board {
           ${player(cast[this.enemy], false)}
         </div>
         <div class="zone" data-control="neutral">
-          ${online ? '' : '<div class="cpu-supply" role="img" hidden></div>'}
+          ${
+            online
+              ? ''
+              : `<div class="cpu-supply" role="img" hidden></div>
+            <div class="reserve-empty" role="img" aria-label="CPU reserve, 0 dice"><span aria-hidden="true">CPU <b>0</b></span></div>`
+          }
           <div class="lane theirs"></div>
           <div class="round-dial">
             <div class="total mine"><small>You</small><b>0</b><span>0.0 s</span></div>
@@ -128,7 +142,7 @@ export class Board {
           <div class="lane mine"></div>
         </div>
         <div class="hand">
-          <div class="item-band"><div class="eyebrow" id="lineup" aria-live="polite">Dice tray</div><div id="items"></div></div>
+          <div class="item-band"><div class="eyebrow" id="lineup" aria-live="polite">Dice tray</div><div id="items" role="group" aria-label="Use items"></div></div>
           <div class="tray"></div>
         </div>
       </div>
@@ -165,6 +179,7 @@ export class Board {
     this.items = get('#items', this.root)
     this.hand = get('.hand', this.root)
     this.wagerBox = get('#wager', this.root)
+    this.wagerMotion = new WagerPanelMotion(this.wagerBox)
     this.queueStrip = get('#lineup', this.root)
     this.control = many('.total', this.root).map((node) => ({
       node,
@@ -250,6 +265,7 @@ export class Board {
       return
     }
     write(this.countdownDigit, n)
+    this.countdownDigit.dataset.digit = String(n)
     if (motionReduced()) return
     // Keep the metal case fixed. The hand completes one circuit per note.
     get('.escapement', this.curtain).animate([{ strokeDashoffset: '0' }, { strokeDashoffset: '1' }], {
@@ -267,6 +283,7 @@ export class Board {
     )
   }
   destroy() {
+    this.wagerMotion.stop()
     this.renderer?.destroy()
     this.flashAnimation?.cancel()
     clearTimeout(this.flashTimer)
@@ -388,6 +405,7 @@ export class Board {
         const index = local ? 1 : 0
         this.reaction[index] = performance.now() + 820
         const hurt = this.portraitNodes[index]
+        portraitImpact(get('.faces', hurt), amount)
         const loss = get('em', hurt)
         write(loss, '−' + e.amount)
         if (!motionReduced()) {
@@ -433,13 +451,21 @@ export class Board {
   // rebuilding the queue and evaluating counters stays on the HUD cadence.
   progress(s: State) {
     for (const die of s.dice) {
-      const life = this.spots.get(die.id)?.life
-      if (life) {
-        // Keep the fill smooth between V1 clock ticks. A legacy save can
-        // still contain a fractional expiry from a previous build.
+      const spot = this.spots.get(die.id)
+      if (spot) {
         const remaining = die.expires - s.elapsed
         const ratio = Math.min(1, Math.max(0, remaining / 10000))
-        life.style.transform = 'scaleX(' + ratio.toFixed(4) + ')'
+        spot.life.style.transform = 'scaleX(' + ratio.toFixed(4) + ')'
+        const wholeSeconds = Math.ceil(remaining / 1000)
+        if (spot.lifetime && wholeSeconds !== spot.remainingSeconds) {
+          spot.remainingSeconds = wholeSeconds
+          write(spot.lifetime, wholeSeconds + 's')
+          spot.lifetime.classList.toggle('ending', wholeSeconds <= 2)
+          spot.die.setAttribute(
+            'aria-description',
+            `${wholeSeconds} ${wholeSeconds === 1 ? 'second' : 'seconds'} remaining`,
+          )
+        }
       }
     }
     const position = Math.min(100, Math.max(0, (s.elapsed - s.segment * 10000) / 100))
@@ -594,7 +620,7 @@ export class Board {
         this.cpuSupply.ariaLabel = ready.length ? label : null
         this.cpuSupply.title = ready.length ? label : ''
         this.cpuSupply.innerHTML = ready.length
-          ? `<span class="reserve-label" aria-hidden="true">CPU</span>${ready.map(tile).join('')}`
+          ? `<span class="reserve-label" aria-hidden="true">CPU <b>${ready.length}</b></span>${ready.map(tile).join('')}`
           : ''
       }
     }
@@ -674,7 +700,14 @@ export class Board {
           sound.cue('throw')
           this.silentRoll = true
         }
-        this.syncDice([...s.dice, flying], { duration: roll.duration, remain: roll.remain, round: s.round })
+        // A contact or expiry may reflow the table mid-throw. Keep its original path.
+        const delivery = (this.spots.has(flightId) && this.diceView?.flight?.delivery) || this.delivery()
+        this.syncDice([...s.dice, flying], {
+          duration: roll.duration,
+          remain: roll.remain,
+          round: s.round,
+          delivery,
+        })
       } else this.syncDice(s.dice)
       this.slots.forEach((b, i) =>
         b.classList.toggle('counter', !!counterTarget(s, mine, s.trays[mine][this.traySlots[i]])),
@@ -692,19 +725,17 @@ export class Board {
       write(this.cooldowns[i], waiting ? '…' : '')
     })
     const inventory = s.inventory[mine]
-    const itemKey = inventory.join() + s.charm[mine] + playing + (s.hp[mine] === 100) + full
+    const itemKey =
+      inventory.join() + s.charm[mine] + ':' + s.charmSlot[mine] + playing + (s.hp[mine] === 100) + full
     if (this.itemKey !== itemKey) {
       this.itemKey = itemKey
-      const label = s.charm[mine] ? `Charm · ${s.charm[mine]}` : ''
-      if (!this.items.firstElementChild) this.items.append(document.createElement('small'))
-      write(this.items.firstElementChild as HTMLElement, label)
       inventory.forEach((item, slot) => {
-        let button = this.items.children[slot + 1] as HTMLButtonElement | undefined
+        let button = this.items.children[slot] as HTMLButtonElement | undefined
         if (button?.dataset.item !== item) {
           const next = document.createElement('button')
           next.dataset.use = String(slot)
           next.dataset.item = item
-          next.innerHTML = `<i class="token" aria-hidden="true"></i>${item}`
+          next.innerHTML = `<i class="token" aria-hidden="true"></i><span><strong>${item}</strong><small aria-hidden="true"></small></span>`
           next.onclick = () => this.act({ type: 'use', slot })
           if (button) button.replaceWith(next)
           else this.items.append(next)
@@ -716,9 +747,35 @@ export class Board {
           (item === 'potion' && s.hp[mine] === 100) ||
           (item === 'charm' && !!s.charm[mine]) ||
           (item === 'void' && full)
+        const charges = s.charm[mine]
+        const hint =
+          item === 'feather'
+            ? 'Automatic'
+            : item === 'potion' && s.hp[mine] === 100
+              ? 'Full HP'
+              : item === 'charm' && charges
+                ? s.charmSlot[mine] === slot
+                  ? `${charges} left`
+                  : 'In reserve'
+                : item === 'void' && full
+                  ? 'Queue full'
+                  : !playing
+                    ? 'On hold'
+                    : item === 'charm'
+                      ? 'Tap to arm'
+                      : 'Tap to use'
+        const effect = {
+          potion: 'Restore up to 20 HP',
+          void: 'Clear all dice when it lands',
+          charm: 'Raise rolls below 3 to 3',
+          feather: 'Revive with 10 HP',
+        }[item]
+        write(button.querySelector('small')!, hint)
+        button.title = `${hint} · ${effect}`
+        button.setAttribute('aria-description', button.title)
         if (button.disabled !== locked) button.disabled = locked
       })
-      while (this.items.childElementCount > inventory.length + 1) this.items.lastElementChild!.remove()
+      while (this.items.childElementCount > inventory.length) this.items.lastElementChild!.remove()
     }
     this.wager(s, live)
     // The resolving roll may empty the wager in this very update. Keep
@@ -737,7 +794,7 @@ export class Board {
     const button = this.slots[i]
     if (button && !button.disabled) this.act({ type: 'throw', slot: this.traySlots[i] })
   }
-  private syncDice(dice: Die[], flight?: { duration: number; remain: number; round: number }) {
+  private syncDice(dice: Die[], flight?: Flight) {
     const ids = new Set(dice.map((die) => die.id))
     const animateExit = !motionReduced()
     // Sample all outgoing positions before removing anything from the flex lanes.
@@ -810,20 +867,26 @@ export class Board {
             const duration = flightDuration(flight.duration)
             node.style.setProperty('--flight-duration', duration + 'ms')
             node.style.setProperty('--flight-delay', flight.remain - duration + 'ms')
-            const motion = castMotion(die.slot, die.rolled, die.side, flight.round)
+            const motion = castMotion(die.slot, die.rolled, die.side, flight.round, flight.delivery)
+            node.dataset.delivery = flight.delivery
+            node.style.setProperty('--release-x', (motion.origin - 0.5) * 390 + '%')
+            node.style.setProperty('--release-y', motion.travel * 456 + '%')
             node.style.setProperty('--flight-spin', String(motion.spin))
             node.style.setProperty('--flight-lift', String(motion.lift))
             node.style.setProperty('--flight-turns', String(motion.turns))
             node.style.setProperty('--flight-arc', String(motion.arc))
           }
           node.innerHTML = `<div class="landing" data-id="${die.id}" role="img"><span></span></div>
-            <div class="life" aria-hidden="true"><i></i></div><i class="element-tag">${icon(die.element)}</i>`
+            <div class="life" aria-hidden="true"><i></i></div><i class="element-tag">${icon(die.element)}</i>
+            ${side !== this.me ? '<span class="life-seconds" aria-hidden="true"></span>' : ''}`
           spot = {
             node,
             die: get('.landing', node),
             pips: get('.landing span', node),
             tag: get('.element-tag', node),
             life: get('.life i', node),
+            lifetime: node.querySelector('.life-seconds'),
+            remainingSeconds: -1,
             value: -1,
           }
           lane.append(node)
@@ -859,6 +922,7 @@ export class Board {
     const box = this.wagerBox
     if (!w || !live) {
       if (!box.hidden) {
+        this.wagerMotion.exit()
         this.hand.inert = false
         box.hidden = true
       }
@@ -867,6 +931,7 @@ export class Board {
     }
     const key = w.phase + '-' + w.turn + '-' + w.rolls.join()
     if (this.wagerKey === key) return
+    const entering = box.hidden || !this.wagerKey.startsWith(w.phase + '-' + w.turn + '-')
     if (w.phase === 'steal-turn' && !this.wagerKey.startsWith('steal-turn')) sound.accent('steal', 0.72)
     const mine = w.turn === this.me
     const owner = w.owner === this.me
@@ -919,6 +984,8 @@ export class Board {
           : '<p>Waiting for your rival…</p>'
       }
     </article>`
+    if (entering) this.wagerMotion.enter()
+    if (offer && mine) typeOn(get('.stake h2', box))
     if (!mine) return
     if (offer) {
       on('#accept', () => this.act({ type: 'wager' }))

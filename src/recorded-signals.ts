@@ -19,6 +19,7 @@ export function playSignal(
   level: number,
   rate = 1,
   onended?: () => void,
+  room?: AudioNode,
 ) {
   const offset = slots[instrument] * slotSeconds
   // Rate changes must never allow the next instrument to leak across a slot.
@@ -33,6 +34,7 @@ export function playSignal(
   envelope.gain.setValueAtTime(level, time + span * 0.62)
   envelope.gain.linearRampToValueAtTime(0, time + span)
   source.connect(envelope).connect(output)
+  if (room) envelope.connect(room)
   source.onended = () => {
     source.disconnect()
     envelope.disconnect()

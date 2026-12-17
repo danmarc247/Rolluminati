@@ -17,6 +17,10 @@ Read [README.md](README.md) for run commands and [docs/ARCHITECTURE.md](docs/ARC
 - Preserve bundled audio fallbacks in both Opus and MP3. Verify contributor attribution and derivative license before adding or re-rendering material. Update the relevant credits and reproduction instructions in [AUDIO.md](docs/AUDIO.md), [DAYTIME.md](docs/DAYTIME.md), or [ENCORES.md](docs/ENCORES.md).
 - Keep previews in portrait orientation for both lighting modes. Keep temporary MIDI inputs, sample libraries, browser reports, and rebuild intermediates outside the committed assets. The game ships the ready-to-play output from the authoring pipeline.
 
+## Preview builds
+
+- Advance `buildNumber` in `src/build.ts` once for each significant new preview. Keep the saved-game format independent of this number. Verify the number in Settings on both the cover and the table before sharing the build.
+
 ## Check the changed behavior
 
 - Run `npm run build` for TypeScript and production asset integration. Use `npm test` for engine and multiplayer contract changes.

@@ -24,7 +24,7 @@ const heading = panel + ' #heading'
 const actions = panel + ' .action, ' + panel + ' .text-btn'
 const modalCopy = [heading, panel + ' .eyebrow', panel + ' p', actions].join(', ')
 const liveCopy =
-  '#round, #clock, #gem-label, #reward, .fighter .caption, .fighter > b, .total small, .total span, .total b, .dial b, #lead, #items button, #items small, .tray .slot small, .carry sup'
+  '#round, #clock, #gem-label, #reward, .fighter .caption, .fighter > b, .total small, .total span, .total b, .dial b, #lead, #items strong, #items small, .tray .slot small, .carry sup'
 const wagerCopy =
   '.stake h2, .stake .eyebrow, .stake .vitals span, .bet-total, .bet-rolls span, .stake p, .stake small, .stake .choices button'
 

@@ -1,3 +1,4 @@
+import { buildNumber } from '../src/build'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { act, advance, createGame } from '../src/engine'
@@ -88,7 +89,7 @@ test('the six tutorial lessons can be completed using their practice controls', 
 
 test('settings persist and the Atelier applies cover and table choices', async ({ page }) => {
   await page.locator('#settings').click()
-  await expect(page.getByText('Build 101', {exact:true})).toBeVisible()
+  await expect(page.getByText(`Build ${buildNumber}`, { exact: true })).toBeVisible()
   const audio = page.getByRole('switch', { name: 'Sound effects' })
   await expect(audio).toHaveAttribute('aria-checked', 'true')
   await audio.click()
@@ -222,7 +223,9 @@ for (const stake of [false, true]) {
     }
     await expect(wager).toBeHidden()
     await expect(page.locator('#heading')).toHaveText(stake ? 'Wager won' : 'Safe Strike')
-    await expect(page.locator('#panel')).toContainText(stake ? 'Healing Potion' : `You dealt ${damage} HP damage. No prize.`)
+    await expect(page.locator('#panel')).toContainText(
+      stake ? 'Healing Potion' : `You dealt ${damage} HP damage. No prize.`,
+    )
     await page.locator('#wager-continue').click()
 
     await page.locator('#table-menu').click()
@@ -267,7 +270,7 @@ test('private duel connects two players and synchronizes throws and leaving', as
   await expect(guest.locator('#pause')).toHaveCount(0)
   await guest.locator('#table-menu').click()
   await guest.locator('#options').click()
-  await expect(guest.getByText('Build 101', {exact:true})).toBeVisible()
+  await expect(guest.getByText(`Build ${buildNumber}`, { exact: true })).toBeVisible()
   await expect(guest.locator('#cpu-difficulty')).toBeHidden()
   await guest.locator('#done').click()
   await guest.locator('#leave').click()

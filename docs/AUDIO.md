@@ -216,3 +216,12 @@ least 100 seconds. Both phrases reach silence at the handover so that unrelated
 chords stay clear. The title, casting, and result scenes have softer levels.
 During a quiet duel stretch, the piano eases down over several beats and rises
 gently with play. The piano recordings retain their original phrasing.
+
+### Live reflections for sampled motifs
+
+The sampled animal motifs and the harp progress notes share a quiet, wet-only
+stereo reflection. Day uses a short 210 ms room and night uses a 330 ms hall,
+with 23 ms and 34 ms of pre-delay respectively. The sampled attacks stay on
+their existing direct path. The current reflection fades away on a theme change,
+mute, pause or backgrounding. Chamber strikes, dice, control sprites and the
+piano bridges keep their recorded or offline-mixed ambience.

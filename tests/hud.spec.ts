@@ -328,7 +328,7 @@ for (const [width, height, slotCount] of [
       await expect(items.getByRole('button')).toHaveCount(2)
       await expect(items.getByRole('button', { name: 'Charm' })).toBeDisabled()
       await expect(items.getByRole('button', { name: 'Potion' })).toBeEnabled()
-      await expect(items.locator('small')).toHaveText('Charm · 3')
+      await expect(items.locator('small')).toHaveText(['3 left','Tap to use'])
 
       for (const palette of ['night', 'day']) {
         await expect(board).toHaveAttribute('data-light', palette)
@@ -370,7 +370,8 @@ for (const [width, height, slotCount] of [
           )
           .toBe(true)
         await inside(lineup.locator('.queued'), '#lineup')
-        await inside(items.locator('button, small'), '.hand')
+        await inside(items.locator('button, small, strong'), '.hand')
+        if (process.env.HUD_ITEMS && width === 390) await page.screenshot({path:`.cache/items-${palette}.png`})
         await inside(board.locator('.hand'), '.table')
         await separated(board.locator('.zone, .hand'), 'y')
         if (palette === 'night') await board.locator('#light').press('Enter')

@@ -1,5 +1,6 @@
 import { motionReduced, prefs } from './preferences'
 import { icon } from './art'
+import { typeOn } from './type-on'
 import { relief } from './relief'
 import { sound } from './sound'
 import { bringInPanel, finishPanelMotion, retirePanel } from './panel-motion'
@@ -61,7 +62,9 @@ export function popup(
   }
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
-  get('#heading').focus({ preventScroll: true })
+  const heading = get('#heading')
+  heading.focus({ preventScroll: true })
+  if (label === 'Wager result' || title === 'Victory' || title === 'Defeat') typeOn(heading)
   if (!drawingScene && !scenePending) bringInPanel(panel, replacing)
 }
 

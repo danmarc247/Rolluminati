@@ -1,0 +1,33 @@
+/* The ruby enamel follows the brass outer rim and never covers the portrait. */
+.board .portrait-impact {
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 50%;
+  border: 1px solid #ef9c65;
+  box-shadow:
+    inset 0 0 0 1px #8e221f,
+    inset 0 0 2px 2px #f3543e,
+    0 0 3px 1px #e24537b3,
+    0 0 11px #c9343796;
+}
+
+.board[data-light='day'] .portrait-impact {
+  border-color: #bc422c;
+  box-shadow:
+    inset 0 0 0 1px #f4a16d,
+    inset 0 0 2px 2px #ac222a,
+    0 0 3px 1px #a326367a,
+    0 0 10px #d44d4b80;
+}
+
+.still .board .portrait-impact {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board .portrait-impact {
+    display: none;
+  }
+}

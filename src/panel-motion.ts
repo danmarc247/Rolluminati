@@ -1,6 +1,8 @@
 import { motionReduced } from './preferences'
 
 const easing = 'cubic-bezier(.22,.62,.34,1)'
+export const combatPanelIn = 140
+export const combatPanelOut = 120
 let sheet: CSSStyleSheet | undefined
 let sheetText: string | undefined
 let curtain: HTMLElement | undefined
@@ -17,12 +19,12 @@ function clearMotion() {
   clearCurtain()
 }
 
-function allowed() {
+export function panelMotionAllowed() {
   return !document.hidden && !motionReduced()
 }
 
 function reconcileMotion() {
-  if (!allowed()) clearMotion()
+  if (!panelMotionAllowed()) clearMotion()
 }
 
 document.addEventListener('visibilitychange', reconcileMotion)
@@ -31,12 +33,7 @@ new MutationObserver(reconcileMotion).observe(document.documentElement, {
   attributeFilter: ['class'],
 })
 
-// A closed shadow tree keeps the outgoing sheet visual. The active dialog
-// is the only one in document selectors, focus order and the accessibility tree.
-function snapshot(panel: HTMLDialogElement, closing: boolean) {
-  const box = panel.getBoundingClientRect()
-  if (!box.width || !box.height) return
-  const opacity = getComputedStyle(panel).opacity
+export function copyPanelStyles(shadow: ShadowRoot) {
   if (sheetText === undefined) {
     sheetText = Array.from(document.styleSheets, (source) => {
       try {
@@ -53,6 +50,24 @@ function snapshot(panel: HTMLDialogElement, closing: boolean) {
     }
   }
 
+  if (sheet) shadow.adoptedStyleSheets = [sheet]
+  else {
+    const style = document.createElement('style')
+    style.textContent = sheetText
+    shadow.append(style)
+  }
+}
+
+function inCombat() {
+  return document.querySelector('#stage > .board') !== null
+}
+
+// A closed shadow tree keeps the outgoing sheet visual. The active dialog
+// is the only one in document selectors, focus order and the accessibility tree.
+function snapshot(panel: HTMLDialogElement, closing: boolean) {
+  const box = panel.getBoundingClientRect()
+  if (!box.width || !box.height) return
+  const computed = getComputedStyle(panel)
   const ghost = document.createElement('div')
   ghost.dataset.panelCurtain = ''
   ghost.ariaHidden = 'true'
@@ -61,12 +76,7 @@ function snapshot(panel: HTMLDialogElement, closing: boolean) {
   ghost.style.cssText =
     'position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;pointer-events:none;overflow:clip;z-index:2147483647'
   const shadow = ghost.attachShadow({ mode: 'closed' })
-  if (sheet) shadow.adoptedStyleSheets = [sheet]
-  else {
-    const style = document.createElement('style')
-    style.textContent = sheetText
-    shadow.append(style)
-  }
+  copyPanelStyles(shadow)
   const frame = document.createElement('div')
   frame.className = document.documentElement.className
   const copy = panel.cloneNode(true) as HTMLDialogElement
@@ -74,7 +84,7 @@ function snapshot(panel: HTMLDialogElement, closing: boolean) {
   copy.removeAttribute('aria-labelledby')
   copy.style.cssText = `position:fixed;inset:auto;top:${box.top}px;left:${box.left}px;width:${box.width}px;height:${box.height}px;
     margin:0;min-width:0;max-width:none;min-height:0;max-height:none;box-sizing:border-box;display:block;
-    pointer-events:none;animation:none;transition:none;opacity:${opacity};scale:none`
+    pointer-events:none;animation:none;transition:none;opacity:${computed.opacity};scale:none;translate:none`
   const still = document.createElement('style')
   still.textContent =
     '*, *::before, *::after { animation: none !important; transition: none !important; pointer-events: none !important; }'
@@ -82,6 +92,7 @@ function snapshot(panel: HTMLDialogElement, closing: boolean) {
   if (closing) {
     const backdrop = document.createElement('div')
     backdrop.style.cssText = 'position:fixed;inset:0;background:#090806c9;backdrop-filter:blur(4px)'
+    if (inCombat()) backdrop.style.opacity = getComputedStyle(panel, '::backdrop').opacity
     frame.append(backdrop)
   }
   frame.append(copy)
@@ -98,7 +109,7 @@ function snapshot(panel: HTMLDialogElement, closing: boolean) {
 
 export function retirePanel(panel: HTMLDialogElement, closing = false) {
   clearCurtain()
-  if (!panel.open || !allowed()) return
+  if (!panel.open || !panelMotionAllowed()) return
   let ghost: HTMLElement | undefined
   try {
     ghost = snapshot(panel, closing)
@@ -109,7 +120,7 @@ export function retirePanel(panel: HTMLDialogElement, closing = false) {
   if (!ghost) return
   curtain = ghost
   const fade = ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: closing ? 230 : 290,
+    duration: inCombat() ? combatPanelOut : closing ? 230 : 290,
     easing,
     fill: 'forwards',
   })
@@ -121,13 +132,14 @@ export function retirePanel(panel: HTMLDialogElement, closing = false) {
 
 export function bringInPanel(panel: HTMLDialogElement, replacing: boolean) {
   entrance?.cancel()
-  if (!allowed()) return
+  if (!panelMotionAllowed()) return
+  const combat = inCombat()
   entrance = panel.animate(
     [
-      { opacity: replacing ? 0.48 : 0.2, translate: '0 4px' },
+      { opacity: combat ? 0.84 : replacing ? 0.48 : 0.2, translate: combat ? '0 2px' : '0 4px' },
       { opacity: 1, translate: '0 0' },
     ],
-    { duration: replacing ? 290 : 250, easing },
+    { duration: combat ? combatPanelIn : replacing ? 290 : 250, easing },
   )
 }
 

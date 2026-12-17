@@ -1,3 +1,4 @@
+import { effectRoomResponse } from './effect-room'
 import { Chamber, slotSeconds, type Call } from './chimes'
 import { takesFor, takeShape, wildlifeLevel, type GestureCue } from './wildlife'
 import { playSignal, signalRate, type PitchedInstrument, type SignalInstrument } from './recorded-signals'
@@ -310,6 +311,8 @@ class Sound {
   private effectsBus?: GainNode
   private sceneMusic?: GainNode
   private sceneRoom?: GainNode
+  private effectRoom?: { convolver: ConvolverNode; wet: GainNode }
+  private effectRoomBuffers = new Map<Theme, AudioBuffer>()
   private sceneUi?: GainNode
   private uiBus?: GainNode
   private latchRequest = 0
@@ -448,6 +451,7 @@ class Sound {
     if (this.day === day && this.coldTheme === undefined) return
     this.coldTheme = undefined
     this.day = day
+    this.closeEffectRoom()
     this.generation++
     if (this.currentScene === 'table') this.prepareChamber()
     this.cueTimes.clear()
@@ -614,7 +618,7 @@ class Sound {
   }
 
   animal(id: number, strength = 1): void {
-    const { context, effectsBus } = this
+    const { context, effectsBus, generation } = this
     const theme = this.day ? 'day' : 'night'
     const motif = animalMotifs[theme][id]
     if (!motif || !Number.isInteger(id) || !context || !effectsBus || !this.effectsEnabled || !this.audible())
@@ -626,27 +630,13 @@ class Sound {
     this.lastAnimal = request
     this.makeForegroundSpace()
     const play = (sample?: AudioBuffer) => {
-      if (!sample || this.lastAnimal !== request || request.day !== this.day ||
+      if (!sample || this.lastAnimal !== request || this.generation !== generation ||
           !this.effectsEnabled || !this.audible() || performance.now() - now > 280) return
-      const bus = context.createGain()
-      bus.connect(effectsBus)
-      const reflection = context.createDelay()
-      reflection.delayTime.value = request.day ? 0.054 : 0.086
-      const reflectionLevel = context.createGain()
-      reflectionLevel.gain.value = request.day ? 0.12 : 0.18
-      bus.connect(reflection).connect(reflectionLevel).connect(effectsBus)
       const instrument: PitchedInstrument = id === 3 ? 'cello' : request.day ? 'harp' : 'violin'
-      let playing = motif.length
+      const room = this.effectRoomSend(context, effectsBus)
       for (const [note, onset, length, level] of motif) {
-        playSignal(context, sample, bus, instrument, context.currentTime + onset, length,
-          level * strength, signalRate(instrument, note), () => {
-            if (--playing) return
-            setTimeout(() => {
-              bus.disconnect()
-              reflection.disconnect()
-              reflectionLevel.disconnect()
-            }, 120)
-          })
+        playSignal(context, sample, effectsBus, instrument, context.currentTime + onset, length,
+          level * strength, signalRate(instrument, note), undefined, room)
       }
     }
     if (this.signals) play(this.signals)
@@ -834,7 +824,7 @@ class Sound {
   }
 
   latch(open: boolean): void {
-    const { context, sceneUi } = this
+    const { context, sceneUi, generation } = this
     if (!context || !sceneUi || !this.uiEnabled()) return
     const theme = this.day ? 'day' : 'night'
     const key = theme + (open ? ':pull' : ':seat')
@@ -848,7 +838,7 @@ class Sound {
     // Warm subsequent switches without layering a second tap on the latch.
     void this.buffer(`controls-${theme}`, context)
     const play = (sample: AudioBuffer, fallback = false) => {
-      if (request !== this.latchRequest || !this.uiEnabled() || performance.now() - requested > 240) return
+      if (request !== this.latchRequest || generation !== this.generation || !this.uiEnabled()) return
       this.latchRequest++
       const when = context.currentTime
       if (fallback) {
@@ -880,9 +870,25 @@ class Sound {
     const deadline = window.setTimeout(fallback, 115)
     void this.buffer(file, context).then((sample) => {
       window.clearTimeout(deadline)
-      if (sample) play(sample)
+      // A delayed callback can run before the timeout after the same main
+      // thread stall. Still take the quiet fallback once the deadline passed.
+      if (sample && performance.now() - requested <= 115) play(sample)
       else fallback()
     })
+  }
+
+  letter(): void {
+    const { context, sceneUi, signals } = this
+    const time = performance.now()
+    if (!context || !sceneUi || !signals || !this.uiEnabled() ||
+        this.controlVoice || time - this.lastControlAt < 160 || time < this.foregroundBusyUntil)
+      return
+    const instrument = this.day ? 'highWood' : 'lowWood'
+    const voice = playSignal(context, signals, sceneUi, instrument, context.currentTime, 0.067,
+      0.036, this.day ? 1.26 : 1.08, () => {
+        if (this.controlVoice === voice) this.controlVoice = undefined
+      })
+    this.controlVoice = voice
   }
 
   control(kind: ControlKind): void {
@@ -973,7 +979,8 @@ class Sound {
       const when = Math.max(this.progressAt, context.currentTime)
       const note = [55, 62, 67, 70, 74][Math.max(0, Math.min(4, Math.round(fraction * 4)))]
       this.progressAt = when + 0.115
-      playSignal(context, sample, effectsBus, 'harp', when, 0.35, 0.075, signalRate('harp', note))
+      playSignal(context, sample, effectsBus, 'harp', when, 0.35, 0.075,
+        signalRate('harp', note), undefined, this.effectRoomSend(context, effectsBus))
     }
     if (this.signals) play(this.signals)
     else void this.warmSignals(context).then(play)
@@ -1391,8 +1398,51 @@ class Sound {
     )
   }
 
+  // Share one wet-only room for the direct sampled motifs. Baked rooms on the
+  // cue sprites and the piano bridges already have their own reflections.
+  private effectRoomSend(context: AudioContext, output: GainNode): ConvolverNode | undefined {
+    if (this.effectRoom) return this.effectRoom.convolver
+    try {
+      const theme = this.theme()
+      const day = theme === 'day'
+      let impulse = this.effectRoomBuffers.get(theme)
+      if (!impulse) {
+        const left = effectRoomResponse(context.sampleRate, day, 0)
+        impulse = context.createBuffer(2, left.length, context.sampleRate)
+        impulse.copyToChannel(left, 0)
+        impulse.copyToChannel(effectRoomResponse(context.sampleRate, day, 1), 1)
+        this.effectRoomBuffers.set(theme, impulse)
+      }
+      const convolver = context.createConvolver()
+      convolver.normalize = false
+      convolver.buffer = impulse
+      const wet = context.createGain()
+      wet.gain.value = day ? 0.09 : 0.14
+      convolver.connect(wet).connect(output)
+      this.effectRoom = { convolver, wet }
+      return convolver
+    } catch {
+      return undefined
+    }
+  }
+
+  private closeEffectRoom(): void {
+    const room = this.effectRoom
+    if (!room || !this.context) return
+    this.effectRoom = undefined
+    const now = this.context.currentTime
+    room.wet.gain.setValueAtTime(room.wet.gain.value, now)
+    room.wet.gain.linearRampToValueAtTime(0, now + 0.018)
+    setTimeout(() => {
+      room.convolver.disconnect()
+      room.wet.disconnect()
+      room.convolver.buffer = null
+    }, 40)
+  }
+
   private syncEffects(): void {
     this.generation++
+    if (!this.effectsEnabled || !this.audible()) this.closeEffectRoom()
     if (this.uiBus && this.context) {
       this.uiBus.gain.setTargetAtTime(this.uiEnabled() ? 0.45 : 0, this.context.currentTime, 0.018)
       if (!this.uiEnabled()) this.latchRequest++

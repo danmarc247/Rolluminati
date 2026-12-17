@@ -22,8 +22,9 @@ async function openSaved(page: Page, state: State) {
   await page.goto('/')
   await page.locator('#solo').press('Enter')
   await expect(page.locator('#continue')).toBeVisible()
-  await page.clock.install()
-  await page.clock.pauseAt(new Date(Date.now() + 1000))
+  const epoch = new Date('2026-01-03T00:00:00Z')
+  await page.clock.install({ time: epoch })
+  await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
   await page.locator('#continue').press('Enter')
   await expect(page.locator('.board')).toBeVisible()
   await page.clock.fastForward(3100)
@@ -31,6 +32,7 @@ async function openSaved(page: Page, state: State) {
 }
 
 async function clearOfCombat(page: Page) {
+  await page.evaluate(async () => { await document.fonts.ready })
   const layout = await supply(page).evaluate((row) => {
     const rect = row.getBoundingClientRect()
     const zone = row.parentElement!.getBoundingClientRect()
@@ -96,14 +98,15 @@ test('CPU reserve fits eleven enamel faces on compact phones in both lighting mo
 
 test('the known element leaves the miniatures as soon as the CPU spends it', async ({ page }) => {
   const state = createGame([defaultTray, defaultTray], six)
+  // The final die is held in reserve until a high-value opportunity.
+  advance(state, 50_000, six)
+  await page.addInitScript(() => { Math.random = () => .99 })
   state.spent[1] = [0, 1, 2, 3, 4, 5, 6]
   await openSaved(page, state)
   await expect(supply(page)).toHaveAccessibleName('CPU reserve, 1 die: grass')
   await expect(supply(page).locator('.tile.grass')).toHaveCount(1)
-  await expect.poll(async () => {
-    await page.clock.fastForward(350)
-    return supply(page).isHidden()
-  }).toBe(true)
+  await page.clock.fastForward(1050)
+  await expect(supply(page)).toBeHidden()
   await expect(supply(page).locator('.tile')).toHaveCount(0)
   await expect(page.locator('.queued.theirs .tile.grass')).toBeVisible()
 })

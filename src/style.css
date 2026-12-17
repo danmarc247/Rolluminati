@@ -468,15 +468,14 @@ dialog {
   max-width: 96vw;
   max-height: calc(100dvh - 26px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
   border: 1px solid var(--brass);
-  border-radius: 5px 25px;
+  border-radius: 18px;
   padding: 0;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #826545 #211b14;
   box-shadow:
     0 12px 64px #000b,
-    inset 0 0 0 4px #151310,
-    inset 0 0 0 5px var(--hair);
+    inset 0 1px 9px #ddb77b16;
 }
 dialog.wide {
   width: min(94vw, 540px);

@@ -706,13 +706,12 @@
   border: 1px solid var(--brass);
   box-shadow:
     0 12px 40px #0007,
-    inset 0 0 0 4px #100c06,
-    inset 0 0 0 5px var(--hair);
+    inset 0 1px 9px #ddb77b16;
   padding: clamp(20px, 5vw, 32px);
   width: min(86vw, 410px);
   text-align: center;
   pointer-events: auto;
-  border-radius: 24px 4px;
+  border-radius: 18px;
 }
 .stake h2 {
   font: 400 32px var(--display);

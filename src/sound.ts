@@ -694,7 +694,7 @@ class Sound {
           const offset = (take % 10) * 2
           const { balance } = takeShape(sample.getChannelData(0), sample.sampleRate, offset)
           this.whisperTake.set(id, take)
-          this.playWildlife(sample, offset, context.currentTime, wildlifeLevel(0.46, balance), context, effectsBus, request)
+          this.playWildlife(sample, offset, context.currentTime, wildlifeLevel(0.46, balance, id, take), context, effectsBus, request)
       })
       .catch(() => {})
   }
@@ -751,7 +751,7 @@ class Sound {
         this.whisperTake.set(id, take)
         const time = context.currentTime + Math.max(0, remaining / 1000)
         const alongsideMotif = this.lastAnimal && now - this.lastAnimal.at < 650
-        const level = wildlifeLevel(gesture ? 0.115 : alongsideMotif ? 0.14 : 0.20, balance)
+        const level = wildlifeLevel(gesture ? 0.115 : alongsideMotif ? 0.14 : 0.20, balance, id, take)
         this.playWildlife(sample, offset, time, level, context, effectsBus)
       })
       .catch(() => {})

@@ -3,8 +3,11 @@
 export type Accent = 'quiet' | 'marked'
 export type GestureCue = { accent: Accent; peakMs: number; active: () => boolean }
 
-export function wildlifeLevel(level: number, balance: number): number {
-  return level * balance * 10 ** (1.5 / 20)
+export function wildlifeLevel(level: number, balance: number, animal?: number, take?: number): number {
+  // Collar microphones make chewing unusually close. Soften sustained bites
+  // and body knocks separately, after measuring the individual recording.
+  const trim = animal !== 2 ? 0 : take === 8 || take === 10 || take === 13 ? -6 : -3
+  return level * balance * 10 ** ((1.5 + trim) / 20)
 }
 
 // Decode each Ogg sprite to mono float PCM at 48 kHz. Within each 2 s
@@ -18,11 +21,17 @@ const shortCalls = [
 
 export function takesFor(animal: number, total: number, last?: number, accent?: Accent) {
   const available = Array.from({ length: total }, (_, i) => i).filter((i) => i !== last)
+  // Retire the sharp impact (A9) and piercing rustle (B7) from all contexts.
+  if (animal === 2) {
+    const soft = available.filter(take => take !== 9 && take !== 17)
+    if (!accent) return soft
+    const gesture = soft.filter(take => (take % 2 === 0) === (accent === 'quiet'))
+    return gesture.length ? gesture : soft
+  }
   if (!accent) return available
   const isQuiet = (take: number) => {
     // Badger feeding occupies bank B; hare feeding takes are even-numbered.
     if (animal === 3) return take >= 10
-    if (animal === 2) return take % 2 === 0
     return shortCalls[animal].includes(take)
   }
   const matching = available.filter((take) => isQuiet(take) === (accent === 'quiet'))

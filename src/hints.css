@@ -157,14 +157,44 @@
   content: none;
 }
 
-.board .landing.counter-recipient::after {
+/* A fixed light falloff around the die leaves the face and its pips clear.
+   Only opacity moves, so WebKit can reuse the small painted glow. */
+.board {
+  --halo-core: #fff1bbde;
+  --halo-warm: #ffba52a8;
+  --halo-haze: #ef842e70;
+}
+.board[data-light='day'] {
+  --halo-core: #e4fff5ed;
+  --halo-warm: #75eed9a3;
+  --halo-haze: #39c7c97a;
+}
+.board .landing.counter-recipient::after,
+.board .landing:has(.contact-loss)::after,
+.board .contact-origin {
   content: '';
   position: absolute;
-  inset: -3px;
   pointer-events: none;
-  border: 1px solid #ffe6ac;
-  border-radius: 24%;
-  box-shadow: 0 0 5px #fabe69aa, inset 0 0 5px #ffcd7b66;
+  inset: 1px;
+  border-radius: 27%;
+  box-shadow:
+    0 0 4px 1px var(--halo-core),
+    0 0 10px 3px var(--halo-warm),
+    0 0 19px 6px var(--halo-haze),
+    inset 0 0 6px var(--halo-warm);
+  transition: box-shadow 2.4s var(--drift);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .board .landing.counter-recipient::after {
+    animation: counter-breathe 2.9s ease-in-out infinite;
+  }
+  html:not(.still) .board .landing:has(.contact-loss):not(.counter-recipient)::after {
+    animation: contact-glint 1.4s ease-in-out both;
+  }
+}
+@keyframes counter-breathe {
+  0%, 100% { opacity: .68 }
+  46% { opacity: 1 }
 }
 
 .board #flash.exchange {
@@ -177,15 +207,12 @@
   position: absolute;
   pointer-events: none;
   z-index: 4;
-  inset: -3px;
-  border-radius: 24%;
-  border: 1px solid #fff0ab;
-  box-shadow: 0 0 6px #ffc565, inset 0 0 5px #ffe2958c;
 }
 .contact-loss {
   inset: auto auto -2px -5px;
   padding: 1px 3px;
   border-radius: 6px;
+  border: 1px solid #fff0ab;
   background: #79281a;
   color: #fff3d4;
   font: 700 clamp(11px,3.8cqw,16px)/1 var(--body);
@@ -221,9 +248,4 @@
   background: #103c40ed;
   border-color: #83c1b68c;
   color: #f7e9c8;
-}
-.board[data-light='day'] .landing.counter-recipient::after,
-.board[data-light='day'] .contact-origin {
-  border-color: #e1fff5;
-  box-shadow: 0 0 0 1px #103c40, 0 0 5px #68d2c2aa, inset 0 0 5px #a0f4e580;
 }

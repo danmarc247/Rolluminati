@@ -9,9 +9,9 @@ const quiet = [
   [10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
 ]
 
-test('all 80 wildlife takes are partitioned by gesture and avoid immediate repeats', () => {
+test('all eligible wildlife takes are partitioned by gesture and avoid immediate repeats', () => {
   for (const [animal, quietTakes] of quiet.entries()) {
-    const all = Array.from({ length: 20 }, (_, take) => take)
+    const all = Array.from({ length: 20 }, (_, take) => take).filter(take => animal !== 2 || ![9,17].includes(take))
     const marked = all.filter((take) => !quietTakes.includes(take))
     assert.deepEqual(takesFor(animal, 20), all)
     assert.deepEqual(takesFor(animal, 20, undefined, 'quiet'), quietTakes)
@@ -75,5 +75,16 @@ test('the wildlife lift adds 1.5 dB without changing relative take levels', () =
     const decibels = 20 * Math.log10(wildlifeLevel(level, balance) / (level * balance))
     assert.ok(Math.abs(decibels - 1.5) < 1e-10)
     assert.ok(wildlifeLevel(level, balance) < 1)
+  }
+})
+
+test('hare trims apply to preview, gestures and whispers without changing other animals', () => {
+  for (const level of [.46, .115, .14, .20]) {
+    const base = wildlifeLevel(level, .91)
+    for (const animal of [0,1,3]) assert.equal(wildlifeLevel(level, .91, animal, 8), base)
+    for (const take of takesFor(2, 20)) {
+      const db = 20 * Math.log10(wildlifeLevel(level, .91, 2, take) / base)
+      assert.ok(Math.abs(db + ([8,10,13].includes(take) ? 6 : 3)) < .001)
+    }
   }
 })

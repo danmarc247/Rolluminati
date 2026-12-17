@@ -1,5 +1,3 @@
-import { writeFileSync } from 'node:fs'
-import { guideStamp } from '../scripts/guide-stamp'
 import { buildNumber } from '../src/build'
 import { test, expect } from '@playwright/test'
 
@@ -82,8 +80,5 @@ for (const [width, height] of [[320,568],[390,844],[430,932]]) {
     await click('table-menu')
     await click('options')
     await check('settings-rules','paused')
-    if (process.env.DOC_SHOTS && browserName === 'firefox' && width === 390) {
-      writeFileSync('docs/screens/guide.sha256', guideStamp())
-    }
   })
 }

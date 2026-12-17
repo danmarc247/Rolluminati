@@ -1,6 +1,7 @@
 import { cycle, fleuron, icon, portrait, tile } from './art'
 import { act, advance, createGame, scores } from './engine'
 import { rulebook } from './rulebook'
+import { motionReduced } from './preferences'
 import { sound } from './sound'
 import { defaultTray, segmentDuration, standardRollDuration } from './types'
 import type { Element, Item, Reward, Side, State } from './types'
@@ -104,7 +105,11 @@ export function tutorial(back: () => void, play: () => void): void {
   function result(message: string, controls: string, focus: string) {
     const note = get('.tutorial-result', panel)
     write(note, message)
-    note.classList.add('settled')
+    if (!motionReduced()) {
+      for (const effect of note.getAnimations()) if (effect.id === 'lesson-ink') effect.cancel()
+      note.animate([{ opacity: .48, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }],
+        { id: 'lesson-ink', duration: 410, easing: 'ease-out' })
+    }
     const actions = get('.tutorial-actions', panel)
     actions.innerHTML = controls
     get(`#tutorial-${focus}`, actions).focus()
@@ -178,7 +183,29 @@ export function tutorial(back: () => void, play: () => void): void {
       if (!throwPractice(0, slot, low)) return
       sound.cue('throw')
       sound.cue('counter')
-      get('.tutorial-duel', panel).outerHTML = duel(active(0), active(1))
+      // Keep the portraits and unaffected dice in place across both taps.
+      const [mine, theirs] = panel.querySelectorAll<HTMLElement>('.tutorial-line')
+      const grass = get('.grass', theirs)
+      if (slot === 1) mine.replaceChildren()
+      mine.insertAdjacentHTML('beforeend', die('fire', game.dice.at(-1)!.value))
+      const remaining = game.dice.find(piece => piece.element === 'grass')
+      if (remaining) grass.outerHTML = die('grass', remaining.value)
+      else if (motionReduced()) grass.remove()
+      else {
+        grass.removeAttribute('role')
+        grass.removeAttribute('aria-label')
+        grass.setAttribute('aria-hidden', 'true')
+        const fade = grass.animate([
+          { opacity: 1, transform: 'scale(1)' },
+          { opacity: 0, transform: 'scale(.72) translateY(-4px)' },
+        ], { delay: 120, duration: 310, easing: 'ease-in-out', fill: 'forwards' })
+        // Recenter the survivor as its neighbour fades, without a layout jump.
+        const survivor = get('.generic', theirs)
+        const shift = (grass.offsetLeft - survivor.offsetLeft) / 2
+        survivor.animate([{ transform: 'none' }, { transform: 'translateX('+shift+'px)' }],
+          { delay: 120, duration: 310, easing: 'ease-in-out' })
+        fade.finished.then(() => grass.remove(), () => grass.remove())
+      }
       if (slot === 1) {
         result(
           'Fire rolled 1. Grass fell from 2 to 1. Matching Fire dice can reach through the chain.',
@@ -433,7 +460,7 @@ export function tutorial(back: () => void, play: () => void): void {
         <div><dt>Potion</dt><dd>Restore up to 20 HP.</dd></div>
       <div><dt>Void</dt><dd>Queue a die that clears both sides of the board.</dd></div>
         <div><dt>Charm</dt><dd>Your next three throws roll at least 3.</dd></div>
-        <div><dt>Feather</dt><dd>Revive automatically with 10 HP.</dd></div>
+        <div><dt>Feather</dt><dd>Revive automatically with 10 HP.</dd></div>
       </dl>
       <p class="tutorial-result" role="status">You have 70 HP. Try a Potion.</p>
       <div class="tutorial-actions">${button('potion', `${icon('heal')} Use Potion`)}</div>`)
@@ -443,7 +470,7 @@ export function tutorial(back: () => void, play: () => void): void {
         act(game, 0, { type: 'use', slot: 0 }, low)
         sound.cue('heal')
         result(
-          `You restored 20 HP. You now have ${game.hp[0]} HP.`,
+          `You restored 20 HP. You now have ${game.hp[0]} HP.`,
           button('play', 'Set up a match') + button('menu', 'Main menu', false),
           'play',
         )

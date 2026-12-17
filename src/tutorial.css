@@ -5,8 +5,6 @@ dialog:has(.tutorial) #heading:focus {
 
 .tutorial {
   --lesson-rim: #bb8b51;
-  --lesson-dark: #211512;
-  --lesson-well: #0e0e0d;
   --lesson-note: #efdbb9;
   --lesson-glint: #e7b874;
   --lesson-sheen: #a76b3d45;
@@ -17,9 +15,6 @@ dialog:has(.tutorial) #heading:focus {
 
 .daylight .tutorial {
   --lesson-rim: #bd9a65;
-  --tray-tint: #2863675e;
-  --lesson-dark: #103c40;
-  --lesson-well: #0b2228;
   --lesson-note: #f7e9c8;
   --lesson-glint: #e6d19a;
   --lesson-sheen: #52a9a64a;
@@ -38,21 +33,6 @@ dialog:has(.tutorial) #heading:focus {
   font: 600 italic clamp(16px, 4.65vw, 20px) / 1.28 var(--serif);
   text-align: center;
   text-wrap: pretty;
-}
-
-.tutorial .tutorial-result.settled {
-  animation: lesson-ink 0.45s var(--out) both;
-}
-
-@keyframes lesson-ink {
-  from {
-    opacity: 0.35;
-    translate: 0 3px;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
 }
 
 .tutorial .tutorial-actions {
@@ -95,15 +75,11 @@ dialog:has(.tutorial) #heading:focus {
 .tutorial :is(.tutorial-tray, .tutorial-duel, .tutorial-gem, .tutorial-wager) {
   position: relative;
   min-width: 0;
-  border: 1px solid var(--lesson-rim);
-  border-radius: 6px 16px;
-  background:
-    radial-gradient(ellipse at 42% 0%, var(--lesson-sheen), transparent 72%),
-    linear-gradient(152deg, var(--lesson-dark), var(--lesson-well));
-  box-shadow:
-    inset 0 0 0 2px #100905,
-    inset 0 0 0 3px #d2a96c37,
-    0 3px 8px #0804035e;
+  /* Open edges let the two sides share one field of light. */
+  border-block: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, var(--lesson-rim) 36%, var(--lesson-glint),
+    var(--lesson-rim) 64%, transparent) 1 0;
+  background: radial-gradient(ellipse at center, var(--lesson-sheen), transparent 72%);
 }
 
 .tutorial .tutorial-tray {
@@ -119,31 +95,19 @@ dialog:has(.tutorial) #heading:focus {
   min-width: 0;
   min-height: 47px;
   padding: 2px;
-  border: 1px solid #c192555d;
-  border-radius: 5px 12px;
-  background: linear-gradient(155deg, var(--tray-tint, #6747265e), var(--lesson-well));
-  box-shadow:
-    inset 0 1px 5px #0a0504d4,
-    inset 0 -1px #dab07449;
-  transition:
-    background 0.28s,
-    border-color 0.28s,
-    box-shadow 0.28s;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
-.tutorial .tutorial-tray button:is(:hover, :focus-visible):not(:disabled) {
-  border-color: var(--lesson-glint);
-  background: linear-gradient(155deg, var(--lesson-sheen), var(--lesson-dark));
+.tutorial .tutorial-tray button:focus-visible {
+  outline: 1px solid var(--lesson-glint);
+  outline-offset: -2px;
 }
 
 .tutorial .tutorial-tray button:disabled:not(.spent) .tile {
   opacity: 0.42;
   filter: saturate(0.62);
-}
-
-.tutorial .tutorial-tray button.spent {
-  border-color: var(--lesson-rim);
-  background: radial-gradient(ellipse at 50% 30%, var(--lesson-sheen), var(--lesson-well));
 }
 
 .tutorial .tutorial-tray .tile {
@@ -169,7 +133,7 @@ dialog:has(.tutorial) #heading:focus {
   aspect-ratio: 1;
   padding: 4px;
   border: 1px solid #e8c699;
-  border-radius: 5px 8px;
+  border-radius: 19%;
   background: radial-gradient(ellipse at 30% 14%, #fffae624, transparent 54%, #12080a5c), var(--die);
   box-shadow:
     inset 0 0 0 1px #2917126b,
@@ -389,9 +353,12 @@ dialog:has(.tutorial) #heading:focus {
   column-gap: 8px;
   min-height: 37px;
   padding: 2px 6px;
-  border-radius: 4px 11px;
-  border: 1px solid #bd93523d;
-  background: linear-gradient(104deg, var(--lesson-sheen), transparent 77%);
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, var(--lesson-sheen) 18% 82%, transparent) 1;
+}
+
+.tutorial .tutorial-items > div:last-child {
+  border-bottom: 0;
 }
 
 .tutorial .tutorial-items dt {
@@ -468,4 +435,26 @@ dialog:has(.tutorial) #heading:focus {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 6px;
   }
+}
+
+/* The worked example follows the same direction as the element key. */
+.tutorial-cycle .cycle :is(.fire, .grass) {
+  filter: drop-shadow(0 0 3px var(--lesson-glint));
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .tutorial-cycle .cycle .fire,
+  html:not(.still) .tutorial-cycle .cycle .grass {
+    animation: lesson-pair 4.8s ease-in-out infinite;
+  }
+  html:not(.still) .tutorial-cycle .cycle .grass { animation-delay: .43s }
+  html:not(.still) .tutorial-line .fire:last-child {
+    animation: lesson-settle .36s var(--out) backwards;
+  }
+  html:not(.still) .tutorial-line:has(.generic + .grass) .grass {
+    animation: lesson-pair 2.8s .12s ease-out;
+  }
+}
+@keyframes lesson-pair {
+  0%, 38%, 100% { scale: 1 }
+  14% { scale: 1.09 }
 }

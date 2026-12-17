@@ -67,3 +67,7 @@ URL=http://127.0.0.1:4173 node scripts/portraits.mjs 390x844 firefox
 ```
 
 The profile reports animation-frame callback spacing through the first and return lighting changes, casting into a duel and rolling dice. Look for an average near 60 FPS and a p95 below 33.3 ms. Inspect individual stalls too. The canvas atmosphere has a separate cadence, the shared server ticks every 50 ms, and the duel clock uses elapsed time. The frame survey cannot certify hardware refresh, background scheduling, battery throttling or a physical phone's sustained frame rate. The [film guide](FILM.md) records an actual portrait session with the sound mix.
+
+### Edges and focus
+
+Keep teaching examples on the same cloth as the copy. Use tapered horizontal rules to separate them, with open sides and space around the portraits. Preserve the metal edges already painted into the dice. Mark contact with diffuse amber at night and sea glass by day, backed by text and the pip loss. Reserve boxed grids for technical data. Keep a distinct keyboard focus indicator even on otherwise frameless controls.

@@ -179,11 +179,17 @@ test('private rooms pair two players and apply only valid actions on the assigne
 
   now = 53000
   await both(state => state.elapsed === 50000)
+  // RI-010. Hold a valid input on the sending side across the round boundary.
+  now = 62950
+  const lastFrame = await both(state => state.elapsed === 59950)
+  assert.equal(lastFrame.round, 1)
+  assert.equal(lastFrame.spent[1].includes(2), false)
+  const delayed = JSON.stringify({ type: 'action', action: {type: 'throw', slot: 2} })
   nextRandom = [0, .99, .99, .99, .99]
   now = 63000
-  await both(state => state.round === 2)
-  action(guest, { type: 'throw', slot: 0 }, 0)
-  await both(state => state.round === 2 && state.rolling?.slot === 0)
+  guest.ws.send(delayed)
+  const applied = await both(state => state.round === 2 && state.rolling?.slot === 2)
+  assert.deepEqual(applied.spent, [[], [2]])
   now = 73000
   const offered = await both(state => state.round === 2 && state.wager?.phase === 'offer')
   assert.notEqual(guards.wager, offerGuard)

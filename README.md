@@ -1,6 +1,6 @@
 # Rolluminati
 
-**[Read the rules](RULES.md)** · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
+**[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
 Rolluminati is a real-time elemental dice duel set in a Parisian salon. Begin a four-duel Campaign, pick a rival for a single Exhibition, or share a room code with a friend. The rebuild is designed for portrait phones first, with Firefox as the primary browser target and landscape and desktop layouts also supported.
 
@@ -187,13 +187,13 @@ You can carry two items. Tap one just above your dice tray during combat. The ic
 
 **Lucky Charm** raises a combat face of 1 or 2 to 3. Every non-Void combat reveal uses one charge, even on higher faces. The item stays in its slot until all three charges are used. It disarms between rounds and keeps unused charges. A partial Charm carried into the next Endless match also starts disarmed with its remaining charges.
 
-**Void Die** enters the shared queue and clears both sides when it lands, including Generic and a full board. Later queued throws remain. You keep the item if the queue is full and refuses it.
+**Void Die** enters the shared queue and clears both sides when it lands, including Generic and a full board. Later queued throws remain. You keep the item if the queue refuses it. Once accepted, it is spent even if the round ends before it lands.
 
 ### Finish the Duel
 
 Finish a sixth-gem wager before moving on. Solo pauses when you open the menu. Use **Save & exit** to return later. Both sides check for a Feather before the fight ends, so two simultaneous revivals are possible. If neither can survive simultaneous zero, the CPU wins in solo and the guest wins in a private room. Having more HP at the end of one round simply gives you an advantage in the next.
 
-Each new round clears the board, queue, spent markers and granted dice, then replenishes the starting eight. Solo offers **Continue with Dice** or **Select New Dice** and gives the CPU a new random hand. Exhibition carries HP and unused items. Campaign refreshes the player’s stage kit for each round against that rival. Private play advances with both players’ current HP, carried items and configured hands.
+Each new round clears the board, queue, spent markers and granted dice, then replenishes the starting eight. Solo offers **Continue with dice** or **Select new dice** and gives the CPU a new random hand. Exhibition carries HP and unused items. Campaign refreshes the player’s stage kit for each round against that rival. Private play advances with both players’ current HP, carried items and configured hands.
 
 **After a Campaign victory**, choose **Next challenger** to keep your tray or **Select new dice** to revise it. Both duelists start the new fight at 100 HP in round 1. Defeat ends the run. **Restart campaign** begins again at stage 1 with zero points.
 
@@ -229,9 +229,13 @@ npm run docs:shots
 npm test
 ```
 
-Run this after bumping the build number. The guide test checks a fingerprint of the two documents, client source and captures so that a release cannot silently reuse old pictures. The [walkthrough](tests/illustrations.spec.ts) launches Firefox against a local test build at 390 × 844. It plays the lessons, enters Campaign and opens Settings during a duel. Inspect the ten [portrait captures](docs/screens/) before committing them. Rolls and opponents vary, so captions explain what to look for without assuming the same face every time. Run the walkthrough on all three engines with `npm run test:ui -- tests/illustrations.spec.ts` to check button clearance at 320, 390 and 430 pixels.
+Run this after bumping the build number. The guide test checks a fingerprint of all three guides, client source, room logic and captures so that a release cannot silently reuse old pictures. The [walkthrough](tests/illustrations.spec.ts) launches Firefox against a local test build at 390 × 844. It plays the lessons, enters Campaign and opens Settings during a duel. Inspect the ten [guide portraits](docs/screens/) and [issue examples](docs/issues/) before committing them. Rolls and opponents vary, so captions explain what to look for without assuming the same face every time. Run the walkthrough on all three engines with `npm run test:ui -- tests/illustrations.spec.ts` to check button clearance at 320, 390 and 430 pixels.
 
 ## Verify changes
+
+Run `npm run test:apple` on macOS for focused Firefox and mobile WebKit coverage. The [input checks](tests/portrait-input.spec.ts) tap through the tutorial with motion enabled, repeat the Fire counter, resize the available height and navigate back from the rulebook. Firefox uses the keyboard for the same sequence. [The issue register](RULE_ISSUES.md) links the end-of-round cases to their tests.
+
+WebKit emulation cannot verify physical Safari toolbars, thermal throttling or speaker balance. On an iPhone, repeat both Fire throws, dismiss the mode and item panels with the X, and check the lower border while the browser controls expand and collapse. Verify the table clock stays paused while reading in solo. Record the device, OS, browser, build number and lighting mode with any failure.
 
 ```sh
 npm run build

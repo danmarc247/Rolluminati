@@ -4,13 +4,26 @@ import { readFileSync } from 'node:fs'
 import { guideStamp } from '../scripts/guide-stamp'
 
 test('the illustrated guide matches this build and links each portrait', () => {
-  const docs = ['README.md','RULES.md'].map(path => readFileSync(path,'utf8')).join('\n')
-  const paths = new Set([...docs.matchAll(/src="(docs\/screens\/[^"]+\.png)"/g)].map(match => match[1]))
-  assert.equal(paths.size,10)
+  const docs = ['README.md','RULES.md','RULE_ISSUES.md'].map(path => readFileSync(path,'utf8')).join('\n')
+  const paths = new Set([...docs.matchAll(/src="(docs\/(?:screens|issues)\/[^"]+\.png)"/g)].map(match => match[1]))
+  assert.equal(paths.size,14)
   for (const path of paths) {
     const png = readFileSync(path)
     assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)], [390,844], path)
   }
   assert.equal(readFileSync('docs/screens/guide.sha256','utf8'),guideStamp(),
     'Review the rules, run npm run docs:shots and check the new portraits before committing.')
+})
+
+test('both guides link to numbered decisions, with stable anchors for prior rulings', () => {
+  for (const path of ['RULES.md', 'README.md']) {
+    assert.match(readFileSync(path,'utf8').slice(0,400), /\]\(RULE_ISSUES\.md\)/)
+  }
+  const register = readFileSync('RULE_ISSUES.md','utf8')
+  const entries = [...register.matchAll(/<a id="ri-(\d+)"><\/a>\n## (\d+)\. (.+)\?$/gm)]
+  assert.ok(entries.length >= 11)
+  entries.forEach(([,id,number],i)=>{
+    assert.equal(id,String(i+1).padStart(3,'0'))
+    assert.equal(Number(number),i+1)
+  })
 })

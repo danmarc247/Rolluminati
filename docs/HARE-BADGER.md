@@ -26,3 +26,7 @@ All files decode to 20 seconds of mono PCM. Take indexes run from 0 to 9, with p
 | 9 | Hop 10.91–11.32 | Hop 15.36–15.84 | 5.02–5.26 | 16.938–17.369 |
 
 Render the second badger bank with `python3 scripts/badger-encore.py /path/to/527390_9311684-hq.mp3`. The script checks the exact preview's SHA-256 and uses FFmpeg to encode 48 kHz mono Ogg Opus and MP3. The second bank's decoded peaks are −10.7 to −10.2 dBFS, and the full two-second slots measure −43.5 to −38.5 dBFS RMS.
+
+### Lièvre playback
+
+Both banks stay intact. The game skips zero-based takes 9 and 17 (a hard impact and a bright rustle). The other 18 recordings play 3 dB lower than the general wildlife mix, with a total cut of 6 dB for takes 8, 10 and 13. The same trim follows individual level matching for selection, idle and gesture playback in both palettes. Even IDs are chewing, odd IDs are movement. See [selection and gain](../src/wildlife.ts).

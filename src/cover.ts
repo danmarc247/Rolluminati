@@ -198,7 +198,7 @@ function buildJoints(joints: Joint[], daylight: number, w: number, h: number) {
       return `<span class="joint ${name}" style="left:${pct(x, w)};top:${pct(y, h)};width:${pct(width, w)};height:${pct(height, h)};
       background-position:${pct(x, w - width)} ${pct(y, h - height)};background-size:${pct(w, width)} ${pct(h, height)};
       transform-origin:${pct(ox - x, width)} ${pct(oy - y, height)};--phase:-${(index * 1.73 + daylight * 1.08).toFixed(2)}s">
-      ${iris || (['knuckle', 'talon', 'foot'].includes(name) ? '<i class="digit"></i>' : '')}</span>`
+      ${iris || (['knuckle', 'talon', 'foot'].includes(name) ? '<i class="digit"></i><i class="digit follow"></i>' : '')}</span>`
     })
     .join('')
 }

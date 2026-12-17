@@ -54,6 +54,14 @@ test('the opening arrow and usable items share one local Hints switch', async ({
   await expect(page.locator('.fire .suggestion')).toBeVisible()
   const target = page.locator('.counter-recipient')
   await expect(target).toHaveCount(1)
+  for (const [locator, pseudo] of [[target, '::after'], [potion, '::before'], [potion, '::after']] as const) {
+    const symmetric = await locator.evaluate((node, pseudo) => {
+      const css = getComputedStyle(node, pseudo)
+      return css.left === css.right && css.top === css.bottom && css.borderStyle !== 'dashed' &&
+        new Set([css.borderTopLeftRadius, css.borderTopRightRadius, css.borderBottomLeftRadius, css.borderBottomRightRadius]).size === 1
+    }, pseudo)
+    expect(symmetric).toBe(true)
+  }
   await expect(target).toHaveAccessibleName('grass 6')
   await expect(target).toHaveAccessibleDescription('Fire counters Grass.')
   await expect(arrow).toHaveCSS('pointer-events', 'none')

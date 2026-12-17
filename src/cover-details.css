@@ -57,3 +57,43 @@ body:has(#panel[open]) .cover.paired .plate-motion :is(.joint,.digit,.living-eye
 body:has(#panel[open]) .cover.paired .motes i {
   animation-play-state: paused;
 }
+
+picture > .ivory-dice {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* The first claw lifts before its neighbour settles. Keep the palm planted. */
+.joint .digit.follow {
+  animation: curl-tip 11.6s -3.4s ease-in-out infinite;
+  mask-image: radial-gradient(ellipse 18% 16% at 31% 42%, #000 48%, transparent);
+  transform-origin: 43% 32%;
+}
+.wide-motion .knuckle .digit:not(.follow) {
+  mask-image: radial-gradient(ellipse 24% 10% at 27% 14%, #000 50%, transparent);
+  transform-origin: 46% 14%;
+}
+.day-print .knuckle .digit.follow {
+  mask-image: radial-gradient(ellipse 13% 17% at 29% 56%, #000 48%, transparent);
+  transform-origin: 33% 39%;
+}
+.joint.talon .digit.follow {
+  mask-image: radial-gradient(ellipse 10% 19% at 15% 47%, #000 52%, transparent);
+  transform-origin: 22% 64%;
+  animation-delay: -7.3s;
+}
+.joint.foot .digit.follow {
+  mask-image: radial-gradient(ellipse 11% 22% at 60% 51%, #000 42%, transparent);
+  transform-origin: 58% 36%;
+  animation-delay: -1.7s;
+}
+@keyframes curl-tip {
+  0%, 19%, 49%, 76%, 100% { transform: none }
+  31% { transform: rotate(-2.2deg) translate(.26%, -.24%) }
+  42% { transform: rotate(.68deg) }
+  83% { transform: rotate(-.94deg) }
+}

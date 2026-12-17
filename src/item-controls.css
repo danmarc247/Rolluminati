@@ -22,9 +22,9 @@
   z-index: -1;
   background:
     linear-gradient(132deg, #442e19, #211610 55%, #302018) padding-box,
-    linear-gradient(120deg, #795230, #ffdb8d 21%, #946433 47%, #634122 68%, #dab376) border-box;
+    linear-gradient(#e7bd77, #946433 50%, #dab376) border-box;
   border: 1px solid transparent;
-  border-radius: 17px 7px 16px 8px;
+  border-radius: 11px;
   box-shadow:
     inset 0 0 0 2px #1e130a,
     inset 0 1px 5px #ffd78b42,
@@ -34,7 +34,7 @@
 .board[data-light='day'] #items button::before {
   background:
     linear-gradient(132deg, #194748, #082523 55%, #153337) padding-box,
-    linear-gradient(120deg, #92663b, #ffdc92 21%, #ad8147 47%, #795630 68%, #ebc781) border-box;
+    linear-gradient(#ffdc92, #ad8147 50%, #ebc781) border-box;
 }
 .board #items button > span {
   display: flex;
@@ -91,7 +91,7 @@
   }
   .board #items button::before {
     inset: 0;
-    border-radius: 8px 4px;
+    border-radius: 8px;
   }
   .board #items button strong {
     font-size: 12px;

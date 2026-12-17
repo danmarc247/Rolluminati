@@ -4,7 +4,7 @@ import type { Locator } from '@playwright/test'
 async function expectIdleMotion(layer: Locator) {
   await expect(layer).toBeVisible()
   const tracks = await layer.evaluate((plate) => {
-    return ['.muzzle', '.beak', '.ear', '.knuckle .digit', '.living-eye b', '.poppy-head i'].map((selector) => {
+    return ['.muzzle', '.beak', '.ear', '.knuckle .digit', '.knuckle .follow', '.foot .follow', '.living-eye b', '.poppy-head i'].map((selector) => {
       const part = plate.querySelector(selector)!
       const motion = part.getAnimations().find((animation) => animation.effect?.getTiming().iterations === Infinity)
       if (!motion?.effect) return { selector, running: false, poses: 0, cycle: 0 }

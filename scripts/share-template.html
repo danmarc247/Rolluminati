@@ -15,6 +15,7 @@
   main::after { inset: 21px; border-width: 1px; border-color: #b48048a0 }
   figure { position: absolute; inset: 0 0 0 566px; margin: 0;
     background: url(%POSTER%) center -255px / 690px auto no-repeat; }
+  figure svg { position: absolute; width: 690px; left: calc(50% - 345px); top: -255px }
   figure::after { content: ''; position: absolute; inset: 0;
     background: linear-gradient(90deg, #180e0c, transparent 14%), linear-gradient(0deg,#180e0cbb,transparent 11%); }
   section { position: relative; z-index: 2; width: 590px; height: 100%; padding: 62px 40px;
@@ -33,7 +34,7 @@
   footer { font-size: 15px; letter-spacing: .15em; }
 </style>
 <main>
-  <figure aria-label="A fox and raven face each other across an elemental dice table"></figure>
+  <figure aria-label="A fox and raven face each other across an elemental dice table">%DICE%</figure>
   <section>
     <img class="seal" src="%MARK%" alt="">
     <div class="eyebrow">A Parisian Dice Duel</div>

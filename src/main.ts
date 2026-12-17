@@ -1,3 +1,4 @@
+import { mountIvory } from './ivory'
 import { prelude } from './prelude'
 import { gild } from './gilding'
 import '@fontsource/cormorant-garamond/latin-700.css'
@@ -145,6 +146,7 @@ export function home() {
   const paper = get('.paper', cover)
   const switcher = get<HTMLButtonElement>('#eclipse')
   animateCover(cover)
+  paper.querySelectorAll<HTMLImageElement>('picture img').forEach(mountIvory)
   let nightPicture = get<HTMLPictureElement>(':scope > picture', paper)
   let dayPicture = get<HTMLPictureElement>('.day-print picture', paper)
   gild(get('img', nightPicture), false)
@@ -156,6 +158,7 @@ export function home() {
     alternateLayer.innerHTML = scene(nightCover)
     paper.append(alternateLayer)
     nightPicture = get('picture', alternateLayer)
+    mountIvory(get('img', nightPicture))
     // Keep the opening plate beneath the alternate until its first pixels are ready.
     void get<HTMLImageElement>('img', nightPicture).decode().then(() => {
       if (cover.isConnected) cover.classList.add('custom-ready')
@@ -178,6 +181,7 @@ export function home() {
         await retry.decode()
         if (!switcher.isConnected) return
         current.replaceWith(replacement)
+        mountIvory(retry)
         if (!day || !alternate) gild(retry, !day)
         if (day) nightPicture = replacement
         else dayPicture = replacement

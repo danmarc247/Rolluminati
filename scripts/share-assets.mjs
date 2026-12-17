@@ -1,3 +1,4 @@
+import { ivory } from '../src/ivory.ts'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
@@ -19,6 +20,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })
   await page.setContent(template
     .replaceAll('%POSTER%', poster)
+    .replace('%DICE%', ivory('opening-mobile', 864, 1821))
     .replaceAll('%MARK%', mark)
     .replaceAll('%BODY_FONT%', body)
     .replaceAll('%SERIF_FONT%', serif))

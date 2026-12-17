@@ -1,3 +1,4 @@
+import { mountIvory } from './ivory'
 import { fleuron, icon, names, portrait } from './art'
 import { expression, veil } from './expression'
 import { motionReduced, prefs, save } from './preferences'
@@ -233,6 +234,7 @@ export function atelier(back: () => void, onCoverSelected?: (cover: string) => v
     image.alt = `${cover.title}, ${cover.style.toLowerCase()}`
     next.hidden = true
     next.append(source, image)
+    mountIvory(image)
     root.append(next)
     image.src = publicAsset(`art/${stem}.webp`)
     pendingCover = next

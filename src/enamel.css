@@ -97,8 +97,18 @@ body .action:active:before {
 .invitation #duel::after {
   animation-delay: -1.55s;
 }
-.invitation #solo {
-  padding-top: 1%;
+/* Optical baseline measured from the inner enamel, excluding the crest.
+   The flex line moves by half the extra top inset. Scale with the type, not phone width. */
+body :is(.invitation, .company, dialog) .action,
+.board .choices .action {
+  padding-block: 0.24em 0;
+  white-space: nowrap;
+}
+body :is(.invitation, .company, dialog) .action.primary {
+  padding-top: 0.32em;
+}
+.invitation #learn {
+  padding-top: 0.27em;
 }
 .pin {
   z-index: 2;

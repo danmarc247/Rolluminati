@@ -45,6 +45,7 @@ body .tile,
   --iw: 510;
   --ih: 160;
   --plate-width: calc((100cqw - var(--role-divider)) / 2);
+  font-size: clamp(16px, min(4.6vw, 2.3dvh), 23px);
   --left-trim: 0.21;
   --right-trim: 0;
   position: relative;
@@ -52,7 +53,7 @@ body .tile,
   isolation: isolate;
   text-shadow: 0 2px 3px #100900;
   /* The foliage on the outer ends moves each felt opening away from the midpoint. */
-  padding: 0 calc(var(--plate-width) * var(--right-trim)) 0 calc(var(--plate-width) * var(--left-trim));
+  padding: 0.34em calc(var(--plate-width) * var(--right-trim)) 0 calc(var(--plate-width) * var(--left-trim));
   height: clamp(44px, 6.6dvh, 68px);
   transition:
     filter 0.55s,
@@ -73,7 +74,6 @@ body .tile,
 }
 .casting .roles button[aria-pressed='false']::before {
   filter: brightness(0.68) saturate(0.72);
-  scale: 0.97;
 }
 .casting .roles button[aria-pressed='true'] {
   color: #fff2cf;
@@ -173,10 +173,13 @@ body .tile,
   filter: brightness(1.28);
 }
 .kit #edit-dice {
-  padding: 5px 9%;
+  padding: 5px 10%;
   justify-content: center;
   gap: 9px;
   min-height: clamp(46px, 6.45dvh, 68px);
+}
+.kit #edit-dice > span:first-child {
+  padding: 0.26em 0 0 0.24em;
 }
 .kit #edit-dice::before {
   --ix: 0;

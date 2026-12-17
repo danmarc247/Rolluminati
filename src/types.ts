@@ -80,6 +80,7 @@ export type GameEvent = {
     | 'pass'
     | 'grant'
   side: Side | null
+  contact?: { source: number; target: number; from: Element; to: Element }
   amount?: number
   item?: Item
 }

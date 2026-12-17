@@ -365,6 +365,10 @@ function strike(s: State, attacker: Die, target: Die): void {
   target.damagedBy.push(attacker.id)
   target.value--
   record(s, 'counter', attacker.side, target.value)
+  // Keep the actual pair for the table, even when the last pip removes a die.
+  s.events.at(-1)!.contact = {
+    source: attacker.id, target: target.id, from: attacker.element, to: target.element,
+  }
 }
 
 // Resolve the new contact first. A die it knocks out cannot hit across an

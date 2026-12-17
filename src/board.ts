@@ -131,7 +131,7 @@ export class Board {
               : `<div class="cpu-supply" role="img" hidden></div>
             <div class="reserve-empty" role="img" aria-label="CPU reserve, 0 dice"><span aria-hidden="true">CPU <b>0</b></span></div>`
           }
-          <div class="lane theirs"></div>
+          <div class="lane theirs" role="group" aria-label="Opponent dice" data-owner="${online ? 'Rival' : 'CPU'}"></div>
           <div class="round-dial">
             <div class="total mine"><small>You</small><b>0</b><span>0.0 s</span></div>
             <div class="beat"><div class="dial">
@@ -141,7 +141,7 @@ export class Board {
             <div class="ownership"><i></i><i></i></div>
             <div class="commentary"><div id="lead" role="status"></div><div id="flash" role="status"></div></div>
           </div>
-          <div class="lane mine"></div>
+          <div class="lane mine" role="group" aria-label="Your dice" data-owner="You"></div>
         </div>
         <div class="hand">
           <div class="item-band"><div class="eyebrow" id="lineup" aria-live="polite">Dice tray</div><div id="items" role="group" aria-label="Use items"></div></div>
@@ -297,6 +297,7 @@ export class Board {
     const name = local ? 'You' : this.remoteName
     const say = (text: string) => {
       const flash = this.flashes
+      flash.classList.remove('exchange')
       write(flash, text)
       this.flashAnimation?.cancel()
       clearTimeout(this.flashTimer)
@@ -378,7 +379,12 @@ export class Board {
       case 'counter':
         sound.cue('counter', e.amount === 0 ? 1 : 0.8)
         if (e.amount === 0) sound.accent('drain')
-        say((local ? 'Counter' : 'Countered') + ' · −1 pip')
+        if (e.contact && e.amount !== undefined) {
+          const { from, to } = e.contact
+          const title = (element: string) => element[0].toUpperCase() + element.slice(1)
+          say(`${local ? 'Your' : 'Their'} ${title(from)} → ${local ? 'their' : 'your'} ${title(to)}  ${e.amount + 1}→${e.amount}`)
+          this.flashes.classList.add('exchange')
+        } else say((local ? 'Counter' : 'Countered') + ' · −1 pip')
         break
       case 'item':
       case 'prize':
@@ -488,11 +494,13 @@ export class Board {
       this.live = live
       this.root.classList.toggle('live', live)
     }
+    const contacts: NonNullable<GameEvent['contact']>[] = []
     let finalFace: number | undefined
     if (this.lastEvent !== undefined) {
       for (const event of s.events) {
         if (event.id <= this.lastEvent) continue
         this.event(event)
+        if (event.kind === 'counter' && event.contact) contacts.push(event.contact)
         if (event.kind === 'roll') finalFace = event.amount
       }
     }
@@ -723,6 +731,18 @@ export class Board {
         })
       } else this.syncDice(s.dice)
     }
+    for (const pair of contacts) {
+      for (const id of [pair.source, pair.target]) {
+        const node = this.spots.get(id)?.die
+        if (!node) continue
+        const mark = document.createElement('i')
+        mark.className = id === pair.source ? 'contact-origin' : 'contact-loss'
+        mark.ariaHidden = 'true'
+        if (id === pair.target) mark.textContent = '−1'
+        node.append(mark)
+        window.setTimeout(() => mark.remove(), 1420)
+      }
+    }
     this.progress(s)
     const full = queueFull(s)
     this.slots.forEach((button, i) => {
@@ -907,7 +927,7 @@ export class Board {
         spot.node.classList.toggle('in-air', die.id < 0)
         spot.node.classList.toggle('latest', latest)
         spot.node.dataset.order = String(dice.indexOf(die) + 1)
-        spot.tag.hidden = !latest
+        spot.tag.hidden = die.id < 0
         if (spot.value !== die.value) {
           const caption = die.element + ' ' + die.value
           spot.die.ariaLabel = caption

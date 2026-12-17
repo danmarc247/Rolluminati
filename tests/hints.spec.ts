@@ -73,6 +73,14 @@ test('the opening arrow and usable items share one local Hints switch', async ({
   await expect(page.locator('.suggestion')).toHaveCount(0)
   await page.clock.runFor(850)
   await expect(page.getByRole('img', { name: 'grass 5' })).toBeVisible()
+  await expect(page.locator('.theirs .contact-loss')).toHaveText('−1')
+  await expect(page.locator('.mine .contact-origin')).toHaveCount(1)
+  await expect(page.locator('#flash')).toHaveText('Your Fire → their Grass 6→5')
+  await expect(page.locator('.lane .element-tag:visible')).toHaveCount(2)
+  if (process.env.HINT_CAPTURE)
+    await page.screenshot({ path: '.cache/contact-' + test.info().project.name + '.png' })
+  await page.clock.runFor(1500)
+  await expect(page.locator('.contact-loss, .contact-origin')).toHaveCount(0)
 })
 
 test('a secured gem recommends saving dice without marking or locking a slot', async ({ page }) => {

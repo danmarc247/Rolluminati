@@ -124,6 +124,12 @@ function validEvents(value: unknown, round: number): value is GameEvent[] {
       case 'roll':
         return integer(amount, 1, 6)
       case 'counter':
+        if (entry.contact !== undefined) {
+          const pair = entry.contact
+          if (!record(pair) || !integer(pair.source, 1, entry.id - 1) ||
+              !integer(pair.target, 1, entry.id - 1) || pair.source === pair.target ||
+              !among(pair.from, elements) || !among(pair.to, elements)) return false
+        }
         return integer(amount, 0, 5)
       case 'hit':
         return integer(amount, 1, 23)

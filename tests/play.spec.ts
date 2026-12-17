@@ -233,7 +233,10 @@ test('knockout clears the save and rematch resets damage, hand and timer', async
 })
 
 test('the enabled elemental counter catches light and its rim clears on use', async ({ page }) => {
-  await load(page, heldGem('grant-generic', 1))
+  const game = createGame([defaultTray, defaultTray], six)
+  act(game, 1, { type: 'throw', slot: 0 }, six)
+  advance(game, 3300, six)
+  await load(page, game)
   const slot = page.locator('.slot.electric')
   await expect(slot).toBeEnabled()
   await expect(slot.locator('.tile')).toHaveCSS('filter', /drop-shadow/)

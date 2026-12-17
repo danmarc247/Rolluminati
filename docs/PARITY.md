@@ -80,7 +80,7 @@ Muted Firefox sessions on the original showed about 17.23 seconds of empty field
 
 Run `node --import tsx scripts/pace.ts` for current Normal CPU pacing in 40 seeded first rounds per player style. It samples every 50 ms from Roll and counts only combat time. The simulation generates random CPU hands, so these figures do not represent the duelist-specific Exhibition openers. There were no empty-field gaps of at least ten seconds. The longest empty periods were 0.75 seconds with spaced throws and 0.05 seconds with aggressive throws. An empty field has no landed, flying or queued dice. Gaps without a CPU commitment while it still held dice are a different measure and can include live dice on either side. There were 98 such intervals of at least ten seconds with spaced throws and 200 with aggressive throws. These totals count intervals across all 40 rounds, including qualifying tails to round end. [Simulation](../scripts/pace.ts)
 
-The separate knockout benchmark ran 120 duels per condition. A casual policy won 85 against Easy, 11 against Normal and 5 against Hard. The veteran policy won 52 against Hard. Every game reached a knockout. [Winnability tests](../tests/winnability.test.ts)
+The separate knockout benchmark ran 120 duels per condition. A casual policy won 85 against Easy, 11 against Normal and 5 against Hard. The veteran policy won 50 against Hard. Every game reached a knockout. [Winnability tests](../tests/winnability.test.ts)
 
 ### Source index
 

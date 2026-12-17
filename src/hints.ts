@@ -1,5 +1,5 @@
 import type { Item, Side, State } from './types'
-import { boardLimit, segmentDuration, standardRollDuration } from './types'
+import { boardLimit, roundDuration, segmentDuration, standardRollDuration } from './types'
 import { beats, counterTarget, queueFull, scores } from './engine'
 
 // Advice is read-only. No unrevealed roll, CPU plan or random draw is used.
@@ -27,11 +27,18 @@ export function openingDie(s: State, side: Side): number | undefined {
   return (safe.find(({ element, index }) => tray.lastIndexOf(element) !== index) ?? safe[0])?.index
 }
 
+// Near reset every new throw uses standard timing. An arrival exactly
+// on the final sample is discarded before landing, including Void.
+export function missesRound(s: State) {
+  const wait = (s.rolling?.remain ?? 0) + s.queue.length * standardRollDuration
+  return s.elapsed + wait + standardRollDuration >= roundDuration
+}
+
 export function usefulItem(s: State, side: Side): Item | undefined {
   if (s.phase !== 'play') return
   const bag = s.inventory[side]
   if (s.hp[side] <= 50 && bag.includes('potion')) return 'potion'
-  if (bag.includes('void') && !queueFull(s) && s.dice.length >= 3) {
+  if (bag.includes('void') && !queueFull(s) && s.dice.length >= 3 && !missesRound(s)) {
     // Don't advise throwing away a lead or clearing dice about to expire.
     const arrival = s.elapsed + (s.rolling?.remain ?? 0) + (s.queue.length + 1) * standardRollDuration
     const survivors = s.dice.filter((d) => d.expires > arrival)

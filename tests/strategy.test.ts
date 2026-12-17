@@ -209,3 +209,77 @@ test('the CPU cannot see a flight’s unrevealed result and forecasts do not dam
   assert.deepEqual(traces[0], traces[1])
   assert.equal(traces[0][0]?.element, 'water')
 })
+
+// A human six expires just after the fourth sample. The CPU five then
+// leads over a human one until the last half-second of the round.
+function lastSample(cpuLanding: number) {
+  const state = game()
+  moveReward(state, 5, 'heal')
+  state.trays = [Array(8).fill('generic'), Array(8).fill('generic')]
+  advance(state, 42_700, six)
+  land(state, 0, 0, 6)
+  advance(state, cpuLanding - 1300 - state.elapsed, six)
+  land(state, 1, 0, 5)
+  land(state, 0, 1, 1)
+  advance(state, 58_100 - state.elapsed, six)
+  state.hp[1] = 4
+  assert.deepEqual(state.gems[5].control, [4, 4])
+  assert.deepEqual(scores(state), [1, 5])
+  return state
+}
+
+test('Hard covers a lead that expires between landing and the last sample', () => {
+  const state = lastSample(49_500)
+  const idle = structuredClone(state)
+  advance(idle, 1900, six)
+  assert.equal(idle.winner, 0)
+  assert.deepEqual(idle.gems[5].control, [5, 5])
+
+  createCpu('hard', () => assert.fail('Decision must not draw a face'))(state, 50)
+  assert.equal(state.rolling?.side, 1)
+  assert.equal(state.rolling?.remain, 1300)
+  for (let value = 1; value <= 6; value++) {
+    const branch = structuredClone(state)
+    advance(branch, 1900, face(value))
+    assert.equal(branch.round, 2)
+    assert.ok(branch.hp[1] > 4)
+  }
+})
+
+test('Hard trusts a lead expiring precisely on the final sample', () => {
+  const state = lastSample(50_000)
+  createCpu('hard', six)(state, 50)
+  assert.equal(state.rolling, null)
+  advance(state, 1900, six)
+  assert.equal(state.round, 2)
+  assert.ok(state.hp[1] > 4)
+})
+
+test('Hard uses its last Void to prevent a lethal one-pip reversal', () => {
+  const state = lastSample(49_500)
+  state.spent[1] = state.trays[1].map((_, slot) => slot)
+  state.inventory[1] = ['void']
+  createCpu('hard', six)(state, 50)
+  assert.equal(state.rolling?.element, 'void')
+  advance(state, 1900, six)
+  assert.equal(state.round, 2)
+  assert.ok(state.hp[1] > 4)
+})
+
+test('Hard keeps Void when a regular die covers every last-sample outcome', () => {
+  const state = lastSample(49_500)
+  state.inventory[1] = ['void']
+  createCpu('hard', six)(state, 50)
+  assert.equal(state.rolling?.element, 'generic')
+  assert.deepEqual(state.inventory[1], ['void'])
+})
+
+test('Hard keeps Void if the final sample cannot be changed in time', () => {
+  const state = lastSample(49_500)
+  state.spent[1] = state.trays[1].map((_, slot) => slot)
+  state.inventory[1] = ['void']
+  advance(state, 600, six)
+  createCpu('hard', six)(state, 50)
+  assert.equal(state.rolling, null)
+  assert.deepEqual(state.inventory[1], ['void'])
+})

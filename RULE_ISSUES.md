@@ -2,7 +2,7 @@
 
 [Current rules](RULES.md) · [Player guide](README.md#player-rulebook) · [Prototype comparison](docs/PARITY.md)
 
-Reviewed against local build 112. **No proposed change below is active.** The current answers describe the implementation. Only a designer ruling changes the intended behavior. To reply, give the question number and yes or no. Questions 4 and 5 need a reproduction if the answer is yes.
+Initial review at build 112. Question 9 rechecked at build 117. **No proposed change below is active.** The current answers describe the implementation. Only a designer ruling changes the intended behavior. To reply, give the question number and yes or no. Questions 4 and 5 need a reproduction if the answer is yes.
 
 **Open decisions** · [1](#ri-001) · [2](#ri-002) · [3](#ri-003) · [9](#ri-009) · [10](#ri-010) · [11](#ri-011)
 
@@ -103,11 +103,13 @@ The [practice sequence](tests/game.spec.ts) demonstrates the difference between 
 | 58.700 s | 60.000 s | Sample and reset occur first. No Void clear. |
 | 59.000 s | 60.300 s | The reset cancels the pending throw. No Void clear. |
 
-<img src="docs/issues/late-void.png" width="238" alt="Void is in the queue above the dice tray with under one second left">
+<img src="docs/issues/late-void.png" width="238" alt="Void is in the queue beside the gem counter with under one second left">
 
-The tiny die above the tray marks the pending Void. The inventory is already empty. The old Water die still counts. [One-millisecond engine cases](tests/battle-audit.test.ts) check the actual clear event, since the table looks empty after reset in all three cases. [Browser evidence](tests/rule-issues.spec.ts) also checks the saved inventory.
+The tiny die beside the gem counter marks the pending Void. The inventory is already empty. The old Water die still counts. [One-millisecond engine cases](tests/battle-audit.test.ts) check the actual clear event, since the table looks empty after reset in all three cases. [Browser evidence](tests/rule-issues.spec.ts) also checks the saved inventory.
 
-**Option for review.** Warn when the earliest legal landing is at or after reset. Refusing the use instead would preserve the item but change which actions are legal. A Campaign stage refresh can independently replace equipment.
+**Build 117.** With hints on, an available Void reads “Too late” if it would arrive at or after reset, including the time taken by earlier rolls. You can still use it. The [Hard CPU tests](tests/strategy.test.ts) check that it saves Void at 58.700 seconds and can use it at 58.100 seconds to prevent a lethal reversal.
+
+**Option for review.** Refusing the use would preserve the item but change which actions are legal. A Campaign stage refresh can independently replace equipment.
 
 <a id="ri-010"></a>
 ## 10. Should a delayed private throw spend a die from the next round?

@@ -1,4 +1,5 @@
 import { gemOwner } from './recap'
+import { missesRound } from './hints'
 import { TableGuide } from './guide'
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
 import { elements, flightDuration } from './types'
@@ -803,8 +804,9 @@ export class Board {
       write(this.cooldowns[i], waiting ? '…' : '')
     })
     const inventory = s.inventory[mine]
+    const lateVoid = playing && prefs.hints && inventory.includes('void') && missesRound(s)
     const itemKey =
-      inventory.join() + s.charm[mine] + ':' + s.charmSlot[mine] + playing + (s.hp[mine] === 100) + full
+      inventory.join() + s.charm[mine] + ':' + s.charmSlot[mine] + playing + (s.hp[mine] === 100) + full + lateVoid
     if (this.itemKey !== itemKey) {
       this.itemKey = itemKey
       inventory.forEach((item, slot) => {
@@ -826,7 +828,8 @@ export class Board {
           (item === 'charm' && !!s.charm[mine]) ||
           (item === 'void' && full)
         const charges = s.charm[mine]
-        const hint =
+        const warning = item === 'void' && lateVoid && !full
+        const hint = warning ? 'Too late' :
           item === 'feather'
             ? 'Automatic'
             : item === 'potion' && s.hp[mine] === 100
@@ -844,7 +847,7 @@ export class Board {
                       : 'Tap to use'
         const effect = {
           potion: 'Restore up to 20 HP',
-          void: 'Clear all dice when it lands',
+          void: warning ? 'Using Void now spends it without clearing the table' : 'Clear all dice when it lands',
           charm: 'Raise rolls below 3 to 3',
           feather: 'Revive with 10 HP',
         }[item]

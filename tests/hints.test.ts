@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, act, advance } from '../src/engine'
 import { defaultTray } from '../src/types'
-import { counterAdvice, openingDie, usefulItem, waitingAdvice } from '../src/hints'
+import { counterAdvice, missesRound, openingDie, usefulItem, waitingAdvice } from '../src/hints'
 
 const six = () => 0.99
 const setup = () =>
@@ -92,4 +92,26 @@ test('counter advice reads the real contact chain and its remaining life', () =>
   s.dice[1].element = 'fire'
   s.dice[0].expires = s.elapsed + 1300
   assert.equal(counterAdvice(s, 0), undefined, 'the target expires before contact at a shared boundary')
+})
+
+test('Void advice accounts for the shared queue and the last millisecond before reset', () => {
+  const s = setup()
+  advance(s, 50000, six)
+  for (const slot of [0, 1, 2]) {
+    assert.ok(act(s, 1, {type: 'throw', slot}))
+    advance(s, 1300, six)
+  }
+  advance(s, 58699 - s.elapsed, six)
+  assert.equal(missesRound(s), false)
+  assert.equal(usefulItem(s, 0), 'void')
+  advance(s, 1, six)
+  assert.equal(missesRound(s), true)
+  assert.equal(usefulItem(s, 0), undefined)
+  assert.ok(act(s, 0, {type: 'use', slot: 1}))
+  const queued = setup()
+  advance(queued, 56100, six)
+  assert.ok(act(queued, 1, {type:'throw', slot: 0}))
+  assert.equal(missesRound(queued), false)
+  assert.ok(act(queued, 1, {type:'throw', slot: 1}))
+  assert.equal(missesRound(queued), true)
 })

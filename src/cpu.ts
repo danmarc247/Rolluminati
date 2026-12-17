@@ -197,7 +197,10 @@ function decide(s: State, hard: boolean, rng: () => number): number | 'void' | u
   const openingLead = margin(dice, tick)
   // Winning by one earns as much time as winning by ten. Reassess when
   // the lead will actually lapse, or the opponent commits another die.
-  if (openingLead > 0 || (margin(dice, at) > 0 && !s.rolling)) return
+  // Hard values the lead at the scoring sample. A die still present at
+  // landing may disappear before it can earn that second.
+  const reversal = hard && openingLead < 0
+  if (openingLead > 0 || (!reversal && margin(dice, at) > 0 && !s.rolling)) return
   // A lead that already secures this gem needn't be reinforced while
   // the next one is still more than a second away.
   if (segment !== s.segment && segment * segmentDuration - s.elapsed > 1000 && margin(s.dice, s.elapsed) > 0)
@@ -230,7 +233,7 @@ function decide(s: State, hard: boolean, rng: () => number): number | 'void' | u
 
   if (
     voidSlot >= 0 &&
-    gap >= 4 &&
+    (gap >= 4 || (hard && gap > 0 && !slots.length && wait <= -50)) &&
     !s.queue.some((e) => e.element === 'void') &&
     (gap >= 6 || !slots.length || wait <= -50) &&
     evaluate([]) - wait > (future ? 5 : 0)

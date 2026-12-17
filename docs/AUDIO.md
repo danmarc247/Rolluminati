@@ -26,7 +26,7 @@ The night playlist opens with a new rendering of Erik Satie’s *Ogive No. 1*, c
 
 The score also informs an original, separately streamed synthetic violin line. It enters only in selected phrases, with three gently detuned voices and short reflections that place it behind the piano. Interaction intensity raises and lowers the violin layer gradually while leaving the piano level steady. The waltz uses a smaller gain change for the same interaction signal.
 
-The piano audio uses Alexander Holm’s **Salamander Grand Piano V3**, recordings of a Yamaha C5 licensed under **Creative Commons Attribution 3.0 Unported**. The project adapts two velocity layers by retiming and repitching individual note samples, shaping their releases, and mixing them into the final performance. The source layers were taken from Jan Forst’s Ogg packaging of the library, version 1.0.5. The same velocity-5 samples provide short, reverberant piano accents in the start, heal, victory, defeat, and cover-change sounds. The day-to-night cue, “Eclipse,” lasts 3.6 seconds and combines a descending piano phrase with original glass-like harmonics, a soft bass tone, and a reversed room reflection. Its night-to-day counterpart, “Daybreak,” traces a rising piano figure and has a warmer bass tone and a three-second hall tail. Each recording loads on first use and is cached for the session. While a recording is still loading, a small built-in Web Audio voicing plays the corresponding phrase immediately. [Original sample library](https://github.com/sfzinstruments/SalamanderGrandPiano) · [CC BY 3.0 license](https://creativecommons.org/licenses/by/3.0/) · [Ogg sample packaging](https://github.com/darosh/samples-piano)
+The piano audio uses Alexander Holm’s **Salamander Grand Piano V3**, recordings of a Yamaha C5 licensed under **Creative Commons Attribution 3.0 Unported**. The project adapts two velocity layers by retiming and repitching individual note samples, shaping their releases, and mixing them into the final performance. The source layers were taken from Jan Forst’s Ogg packaging of the library, version 1.0.5. The same velocity-5 samples provide short, reverberant piano accents in the start, heal, victory, defeat, and cover-change sounds. The day-to-night cue, “Eclipse,” lasts 3.6 seconds and combines a descending piano phrase with original glass-like harmonics, a soft bass tone, and a reversed room reflection. Its night-to-day counterpart, “Daybreak,” traces a rising piano figure and has a warmer bass tone and a three-second hall tail. Each recording loads on first use. Decoded effects share a 28 MiB cache that evicts older samples as needed. While a recording is still loading, a small built-in Web Audio voicing plays the corresponding phrase immediately. [Original sample library](https://github.com/sfzinstruments/SalamanderGrandPiano) · [CC BY 3.0 license](https://creativecommons.org/licenses/by/3.0/) · [Ogg sample packaging](https://github.com/darosh/samples-piano)
 
 To reproduce the track, install Python packages `mido` and `numpy` in your rendering environment and have FFmpeg available. Download [Cooke’s MIDI](https://upload.wikimedia.org/wikipedia/commons/0/08/Erik_Satie_-_Ogive_No.1.mid) and unpack the [velocity 5](https://registry.npmjs.org/@audio-samples/piano-velocity5/-/piano-velocity5-1.0.5.tgz) and [velocity 9](https://registry.npmjs.org/@audio-samples/piano-velocity9/-/piano-velocity9-1.0.5.tgz) bundles into separate directories. Pass each bundle’s `package/audio` directory to the renderer.
 
@@ -34,15 +34,15 @@ To reproduce the track, install Python packages `mido` and `numpy` in your rende
 python3 scripts/music-moonlight.py PATH_TO_MIDI VELOCITY_5_AUDIO_DIR VELOCITY_9_AUDIO_DIR
 ```
 
-The night style pairs the first Ogive with its distant violin stem. The day style pairs Vesper Waltz with the daytime sound bank. Style changes switch cues immediately and crossfade the soundtracks over 3.6 seconds once the incoming track is playing. Pause and tab visibility changes use shorter fades. It streams only the selected soundtrack at unlock and caches each cue when used. It waits until the piano has started before requesting the violin stem. Short cooldowns and a compressor keep rapid cues from piling up. It serves Ogg Opus and MP3 locally. The authoring dependencies and individual piano samples are used only to render the assets.
+The night style pairs the first Ogive with its distant violin stem. The day style pairs Vesper Waltz with the daytime sound bank. Style changes switch cues immediately and hand off the soundtracks over 3.6 seconds once the incoming track is playing. Pause and tab visibility changes use shorter fades. It starts only the selected soundtrack at unlock and caches cues on demand. It waits until the piano has started before requesting the violin stem. Short cooldowns and a compressor keep rapid cues from piling up. It serves Ogg Opus and MP3 locally. The authoring dependencies and individual piano samples are used only to render the assets.
 
-Each style has 100 authored gameplay sounds. Every cue has nine takes, with a tenth take for dice rolls. With four character motifs, one room loop, and three ambient accents, each style has 108 distinct sounds. The takes vary voicing, phrasing, timing, impact material, or captured foley. The melodic takes use original short phrases, with occasional Salamander samples and quiet room reflections. The additional rolls use more CC0 dice throws, grabs, and shakes from the same Kenney pack.
+Each style has eleven sampled gameplay cue families. Most have nine takes and the fallback dice cue has ten. The separate 35-take dice bank normally supplies throws after it loads. The brief click marks a die entering the queue. The antique control sprites serve menu interactions. The takes vary voicing, phrasing, timing, impact material, or captured foley. The melodic takes use original short phrases with occasional Salamander samples and quiet room reflections. The additional rolls use more CC0 dice throws, grabs, and shakes from the same Kenney pack.
 
 The game does not preload the sound bank at unlock. It fetches an upcoming take as needed and rotates through available takes to limit repetition. The final five takes for each cue share an audio sprite, requested only as play reaches that portion of the rotation. The builder’s `--variations-only` flag regenerates the separately encoded alternates and `--sprites-only` regenerates both sprite formats.
 
-As a piece approaches its ending, the music player prepares the next track in the same style, then blends it in over 3.6 seconds. If the second piece is unavailable, the current one loops.
+The music player starts preparing the next piece in the same style with about eight seconds remaining, then initiates the handover with about four seconds remaining. The fade takes 3.6 seconds. The current piece loops when no other track in its style is available.
 
-Each style has a ten-piece playlist. The night playlist starts with the first Ogive and continues through the nine Nocturne slots. The day playlist starts with Vesper Waltz and continues through the nine Elation slots. The audio setting can skip to the next available piece with the same crossfade. A track that fails in both formats is skipped for the rest of the session.
+Each style has a ten-piece playlist. The night playlist starts with the first Ogive and continues through nine encores. The day playlist starts with Vesper Waltz and continues through nine Romantic and ragtime pieces. Settings can skip to the next available piece with the same handover. A track that fails in both formats is skipped for the rest of the session. [Night recordings and credits](ENCORES.md) · [Daytime recordings and credits](DAYTIME.md)
 
 Fox, raven, hare, and badger each have an original synthesized focus motif in both styles. The short keyboard-like voices use a soft attack and one quiet room reflection. They require no sample download, and a shared cooldown prevents repeated pointer or keyboard events from stacking.
 
@@ -75,7 +75,7 @@ Track handovers leave the outgoing piano at zero before the incoming piano rises
 
 `sound.whisper(id)` plays an optional two-second wildlife variation for the fox, raven, hare, or badger. Each animal sprite contains ten variants. Wildlife stays below the original character motif and room cues, with a quiet reflection and a shared cooldown. Recent foreground effects suppress it. The game skips optional sprites that are absent from the build.
 
-An optional `animal-0-b` through `animal-3-b` companion sprite can add ten more takes for a species. The same cooldown and room reflection apply across both banks, and the most recent take cannot repeat immediately. A bounded gain adjustment keeps variations close in level while preserving their natural contours.
+The fox, raven, and hare have companion sprites with ten more takes each. The badger has one ten-take bank. The same cooldown and room reflection apply across both banks, and the most recent take cannot repeat immediately. A bounded gain adjustment keeps variations close in level while preserving their natural contours.
 
 ## Antique control sounds
 
@@ -95,6 +95,30 @@ with a small local tap covering the first activation during a download.
 
 Rebuild both sprite formats from the same licensed room sources described
 above with `python3 scripts/music-controls.py PATH_TO_ROOM_SOURCES`.
+
+## Settings latches
+
+The two Settings sprites each run for 3.2 seconds. They contain, in order, two
+opening and two closing takes with 0.8 seconds per take. The opening gestures
+release a pin before the hinge moves. The closing gestures seat the body
+first, followed by a shorter latch catch. Night uses lower door and metal
+resonances and a longer room response. Day favors brighter pin clicks and
+shorter reflections. The starts and ends of every slice have room for fades.
+The source peaks are −17.5 dBFS at night and −18 dBFS by day. A playback gain of
+0.75 keeps the dry peaks near −20 dBFS before the shared effects bus.
+
+The mixes use edited excerpts from Kenney Vleugels’s *RPG Audio*
+(`metalClick.ogg`, `metalLatch.ogg`, `creak3.ogg`, `bookOpen.ogg`,
+`doorOpen_2.ogg`, and `doorClose_1.ogg` through `doorClose_4.ogg`), plus short
+resonant excerpts of PWL’s second bell from *Bell dings/chimes*. The excerpts
+were trimmed, repitched, filtered, faded, layered, and placed in stereo with
+short reflections. [Kenney RPG Audio](https://kenney.nl/assets/rpg-audio) ·
+[PWL Bell dings/chimes](https://opengameart.org/content/bell-dingschimes) ·
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+To rebuild both encodings, save the original Kenney ZIP as `rpg.zip` and
+the second PWL bell as `bell_ding2.wav` in the same source folder.
+Run `python3 scripts/music-latches.py PATH_TO_ROOM_SOURCES` with FFmpeg available.
 
 ## Sampled dice throws
 
@@ -119,7 +143,16 @@ python3 scripts/music-dice.py PATH_TO_CASINO_AUDIO
 
 ## Live accents and timing
 
-[The accent score](../src/chimes.ts) adds short struck-metal partials for taking or losing control, a tie, gem settlement, heavy impact, full purification, each item, a granted die, the outcomes of a wager and a new round. Each cue has separate pitches, note spacing, damping and overtone balance by lighting mode. The shared effects bus handles muting, visibility, and attenuation. A change of initiative must last 185 ms before its cue, and repeated changes cannot retrigger that voice within 680 ms. A high-purity hit has both a stronger sampled transient and a longer resonant answer. An unclaimed gem has a softer descending figure.
+[The accent score](../src/chimes.ts) adds short struck-metal partials for taking or losing control, a tie, gem settlement, heavy impact, full purification, each item, a granted die, the outcomes of a wager and a new round. Each cue has separate pitches, note spacing, damping and overtone balance by lighting mode. V1 uses the existing heavy-hit accent for large damage and adds distinct live accents for a granted die, a pass, a steal, and an emptied die. The shared effects bus handles muting, visibility, and attenuation. A change of initiative must last 185 ms before its cue, and repeated changes cannot retrigger that voice within 680 ms. A high-purity hit has both a stronger sampled transient and a longer resonant answer. An unclaimed gem has a softer descending figure.
 
 On the first visit a browser may block audio until a gesture. A touch or keyboard activation while the progress rail is still on screen enables its rising four-step cue. The loading screen never requires this gesture. A fast load may complete silently. Do not initialize a second audio context.
 
+
+
+## Load and transfer
+
+The title waits for the orientation-specific opening and Vitrail covers, the enamel control sheet, and menu fonts, with a 3.5-second limit. After reveal, the app requests casting portraits, table and control textures, and the dice renderer unless the browser reports Data Saver. It does not initialize WebGL at that point.
+
+A picture and a font can load before there is audio permission. The first valid gesture starts the selected piano track and its room loop if enabled. Gameplay, wildlife, and control samples load on demand. A day/night gesture can start the destination track for its handover. The piano's next-track preparation and the Ogive's delayed violin stem are separate from initial loading. Ogg Opus and MP3 are shipped as alternatives. Playback normally downloads one encoding per asset and tries MP3 if a supported Ogg file fails.
+
+The current tree ships 162 asset pairs. The art set has 22 WebPs, with about 1.38 MB used before the portrait menu reveal and a further 3.68 MB of portrait art warmed after menu reveal. The piano tracks and violin stem account for about 63 MB of the roughly 68 MB encoded media total across both formats. These are repository sizes. A single visit requests only the assets it uses.

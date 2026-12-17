@@ -1,6 +1,18 @@
 import { chime, type Call } from './chimes'
 const cueNames = [
-  'click', 'throw', 'counter', 'hit', 'gem', 'heal', 'victory', 'defeat', 'wager', 'tick', 'start', 'eclipse', 'daybreak',
+  'click',
+  'throw',
+  'counter',
+  'hit',
+  'gem',
+  'heal',
+  'victory',
+  'defeat',
+  'wager',
+  'tick',
+  'start',
+  'eclipse',
+  'daybreak',
 ] as const
 
 type Cue = (typeof cueNames)[number]
@@ -13,16 +25,40 @@ type AmbienceAsset = `ambience-${Theme}` | `ambience-${Theme}-${1 | 2 | 3}`
 type WildlifeAsset = `animal-${0 | 1 | 2 | 3}` | `animal-${0 | 1 | 2 | 3}-b`
 type ControlAsset = `controls-${Theme}`
 type DiceAsset = `dice-${Theme}-${number}`
-type CueAsset = GameplayAsset | `${GameplayAsset}-${2 | 3 | 4}` | `${GameplayAsset}-takes` | TransitionCue | AmbienceAsset | WildlifeAsset | ControlAsset | DiceAsset
+type CueAsset =
+  | GameplayAsset
+  | `${GameplayAsset}-${2 | 3 | 4}`
+  | `${GameplayAsset}-takes`
+  | TransitionCue
+  | AmbienceAsset
+  | WildlifeAsset
+  | ControlAsset
+  | DiceAsset
 export type ControlKind = 'brass' | 'switch' | 'notch' | 'enter' | 'back' | 'hover'
-type CueTake = { file: CueAsset, offset?: number, duration?: number }
+type CueTake = { file: CueAsset; offset?: number; duration?: number }
 const nightPlaylist = [
-  'moonlight', 'nocturne', 'nocturne2', 'nocturne3', 'nocturne4',
-  'nocturne5', 'nocturne6', 'nocturne7', 'nocturne8', 'nocturne9',
+  'moonlight',
+  'nocturne',
+  'nocturne2',
+  'nocturne3',
+  'nocturne4',
+  'nocturne5',
+  'nocturne6',
+  'nocturne7',
+  'nocturne8',
+  'nocturne9',
 ] as const
 const dayPlaylist = [
-  'vesper-waltz', 'elation', 'elation2', 'elation3', 'elation4',
-  'elation5', 'elation6', 'elation7', 'elation8', 'elation9',
+  'vesper-waltz',
+  'elation',
+  'elation2',
+  'elation3',
+  'elation4',
+  'elation5',
+  'elation6',
+  'elation7',
+  'elation8',
+  'elation9',
 ] as const
 export type SoundTrack = (typeof nightPlaylist | typeof dayPlaylist)[number]
 
@@ -53,16 +89,46 @@ type AnimalMotif = readonly (readonly [note: number, onset: number, length: numb
 // Fox, raven, hare, badger. Each has a separate contour and register in each room.
 const animalMotifs: Readonly<Record<'day' | 'night', readonly AnimalMotif[]>> = {
   day: [
-    [[67, 0, .29, .080], [71, .074, .26, .060], [69, .166, .30, .055]],
-    [[62, 0, .35, .074], [69, .148, .32, .062]],
-    [[76, 0, .19, .073], [79, .068, .18, .056], [83, .152, .22, .050]],
-    [[53, 0, .36, .088], [57, .035, .36, .058], [60, .198, .32, .053]],
+    [
+      [67, 0, 0.29, 0.08],
+      [71, 0.074, 0.26, 0.06],
+      [69, 0.166, 0.3, 0.055],
+    ],
+    [
+      [62, 0, 0.35, 0.074],
+      [69, 0.148, 0.32, 0.062],
+    ],
+    [
+      [76, 0, 0.19, 0.073],
+      [79, 0.068, 0.18, 0.056],
+      [83, 0.152, 0.22, 0.05],
+    ],
+    [
+      [53, 0, 0.36, 0.088],
+      [57, 0.035, 0.36, 0.058],
+      [60, 0.198, 0.32, 0.053],
+    ],
   ],
   night: [
-    [[65, 0, .30, .074], [68, .096, .30, .061], [72, .218, .29, .045]],
-    [[61, 0, .37, .070], [56, .160, .38, .069]],
-    [[73, 0, .19, .069], [77, .077, .19, .052], [75, .170, .27, .046]],
-    [[49, 0, .42, .084], [56, .07, .42, .063], [53, .220, .33, .050]],
+    [
+      [65, 0, 0.3, 0.074],
+      [68, 0.096, 0.3, 0.061],
+      [72, 0.218, 0.29, 0.045],
+    ],
+    [
+      [61, 0, 0.37, 0.07],
+      [56, 0.16, 0.38, 0.069],
+    ],
+    [
+      [73, 0, 0.19, 0.069],
+      [77, 0.077, 0.19, 0.052],
+      [75, 0.17, 0.27, 0.046],
+    ],
+    [
+      [49, 0, 0.42, 0.084],
+      [56, 0.07, 0.42, 0.063],
+      [53, 0.22, 0.33, 0.05],
+    ],
   ],
 }
 
@@ -74,52 +140,100 @@ type MusicPlayer = {
   level?: GainNode
   stopTimer?: ReturnType<typeof setTimeout>
 }
-type AmbienceVoice = { source: AudioBufferSourceNode, gain: GainNode }
+type AmbienceVoice = { source: AudioBufferSourceNode; gain: GainNode }
 
 const asset = (name: string, format: 'ogg' | 'mp3') => `/audio/${name}.${format}`
 
 const takes = [2, 3, 4] as const
 // Slot lengths in seconds, shared with the authored sprites in music-build.py.
 const spriteSlots: Record<Exclude<Cue, TransitionCue>, number> = {
-  click: .29, throw: .73, counter: .37, hit: .37, gem: .75, heal: .88,
-  victory: 1.26, defeat: 1.32, wager: .33, tick: .20, start: .87,
+  click: 0.29,
+  throw: 0.73,
+  counter: 0.37,
+  hit: 0.37,
+  gem: 0.75,
+  heal: 0.88,
+  victory: 1.26,
+  defeat: 1.32,
+  wager: 0.33,
+  tick: 0.2,
+  start: 0.87,
 }
 const playlistFor = (track: SoundTrack): readonly SoundTrack[] =>
   track === 'vesper-waltz' || track.startsWith('elation') ? dayPlaylist : nightPlaylist
 const cueSpacing: Record<Cue, number> = {
-  click: 90, throw: 460, counter: 195, hit: 180, gem: 220, heal: 220,
-  victory: 1400, defeat: 1400, wager: 210, tick: 125, start: 600, eclipse: 250, daybreak: 250,
+  click: 90,
+  throw: 460,
+  counter: 195,
+  hit: 180,
+  gem: 220,
+  heal: 220,
+  victory: 1400,
+  defeat: 1400,
+  wager: 210,
+  tick: 125,
+  start: 600,
+  eclipse: 250,
+  daybreak: 250,
 }
 const transitionNotes: Record<TransitionCue, readonly (readonly [number, number, number])[]> = {
-  eclipse: [[.04, 49, .15], [.14, 73, .19], [.44, 80, .16], [.76, 77, .14], [1.18, 75, .10]],
-  daybreak: [[.02, 65, .21], [.15, 68, .18], [.32, 73, .22], [.50, 75, .18], [.68, 77, .17], [.88, 80, .13]],
+  eclipse: [
+    [0.04, 49, 0.15],
+    [0.14, 73, 0.19],
+    [0.44, 80, 0.16],
+    [0.76, 77, 0.14],
+    [1.18, 75, 0.1],
+  ],
+  daybreak: [
+    [0.02, 65, 0.21],
+    [0.15, 68, 0.18],
+    [0.32, 73, 0.22],
+    [0.5, 75, 0.18],
+    [0.68, 77, 0.17],
+    [0.88, 80, 0.13],
+  ],
 }
 const themeFadeSeconds = 3.6
 const decodedCueLimit = 28 * 1024 * 1024
 // Order and duration of the six four-take families in music-controls.py.
 const controlKinds: readonly ControlKind[] = ['brass', 'switch', 'notch', 'enter', 'back', 'hover']
-const controlSlot = .64
-const diceSlot = .92
+const controlSlot = 0.64
+const diceSlot = 0.92
 const diceBankSize = 7
 const diceBankCount = 5
 const controlSpacing: Record<ControlKind, number> = {
-  brass: 100, switch: 180, notch: 100, enter: 240, back: 240, hover: 1600,
+  brass: 100,
+  switch: 180,
+  notch: 100,
+  enter: 240,
+  back: 240,
+  hover: 1600,
 }
 const controlFallback: Record<ControlKind, readonly [number, number]> = {
-  brass: [810, .076], switch: [515, .10], notch: [1080, .051],
-  enter: [667, .093], back: [447, .087], hover: [640, .061],
+  brass: [810, 0.076],
+  switch: [515, 0.1],
+  notch: [1080, 0.051],
+  enter: [667, 0.093],
+  back: [447, 0.087],
+  hover: [640, 0.061],
 }
-const pcmBytes = (buffer: AudioBuffer) => buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT
+const pcmBytes = (buffer: AudioBuffer) =>
+  buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT
 const wildlife = new Set(Object.keys(import.meta.glob('/public/audio/animal-*.{ogg,mp3}')))
 // Seconds to the reveal, then music, ambience, and ordinary UI gain at entry and rest.
-const sceneMix: Record<SceneStage, {
-  reveal: number, music: readonly [number, number], room: readonly [number, number],
-  ui: readonly [number, number],
-}> = {
-  home: { reveal: .5, music: [.76, 1], room: [.65, 1], ui: [.68, .90] },
-  cast: { reveal: .5, music: [.66, .79], room: [.57, .81], ui: [.56, .71] },
-  table: { reveal: 3, music: [.67, .92], room: [.54, .82], ui: [.65, .82] },
-  result: { reveal: .5, music: [.72, .87], room: [.61, .76], ui: [.58, .77] },
+const sceneMix: Record<
+  SceneStage,
+  {
+    reveal: number
+    music: readonly [number, number]
+    room: readonly [number, number]
+    ui: readonly [number, number]
+  }
+> = {
+  home: { reveal: 0.5, music: [0.76, 1], room: [0.65, 1], ui: [0.68, 0.9] },
+  cast: { reveal: 0.5, music: [0.66, 0.79], room: [0.57, 0.81], ui: [0.56, 0.71] },
+  table: { reveal: 3, music: [0.67, 0.92], room: [0.54, 0.82], ui: [0.65, 0.82] },
+  result: { reveal: 0.5, music: [0.72, 0.87], room: [0.61, 0.76], ui: [0.58, 0.77] },
 }
 
 class Sound {
@@ -135,13 +249,21 @@ class Sound {
   private accentTimer?: ReturnType<typeof setTimeout>
   private lastAccent = new Map<Theme, number>()
   private day = false
-  private track: SoundTrack = 'moonlight'
+  private selectedTrack: SoundTrack = 'moonlight'
+  private get track() {
+    return this.selectedTrack
+  }
+  private set track(track: SoundTrack) {
+    if (track === this.selectedTrack) return
+    this.selectedTrack = track
+    window.dispatchEvent(new Event('rolluminati-track'))
+  }
   private activeTrack?: SoundTrack
   private players = new Map<SoundTrack, MusicPlayer>()
   private trackPositions = new Map<SoundTrack, number>()
   private preparedTrack?: SoundTrack
   private unavailableTracks = new Set<SoundTrack>()
-  private transitionSeconds = .28
+  private transitionSeconds = 0.28
   private strings?: HTMLAudioElement
   private stringsBus?: GainNode
   private momentum = 0
@@ -157,7 +279,7 @@ class Sound {
   private coldTheme?: boolean
   private themeMixStarted?: number
   private animalWaves?: Record<'day' | 'night', PeriodicWave>
-  private lastAnimal?: { id: number, day: boolean, at: number }
+  private lastAnimal?: { id: number; day: boolean; at: number }
   private lastWhisper = -Infinity
   private foregroundBusyUntil = 0
   private whisperTake = new Map<number, number>()
@@ -169,7 +291,7 @@ class Sound {
   private lastControlAt = -Infinity
   private controlTimes = new Map<ControlKind, number>()
   private controlTakes = new Map<string, number>()
-  private controlVoice?: { source: AudioScheduledSourceNode, gain: GainNode }
+  private controlVoice?: { source: AudioScheduledSourceNode; gain: GainNode }
   private cueTimes = new Map<Cue, number>()
   private lastTakes = new Map<GameplayAsset, number>()
   private nextTakes = new Map<GameplayAsset, number>()
@@ -232,7 +354,7 @@ class Sound {
     this.track = track
     this.preparedTrack = undefined
     this.themeMixStarted = undefined
-    this.transitionSeconds = .28
+    this.transitionSeconds = 0.28
     this.syncMusic()
   }
 
@@ -261,18 +383,26 @@ class Sound {
     this.syncMusic()
   }
 
-  title(compact=false): string {
-    if(!compact)return titles[this.track]
-    const short: Partial<Record<SoundTrack,string>>={
-      nocturne2:'Satie — Sa Taille',nocturne3:'Satie — Enfantillages',nocturne4:'Schumann — Romanze',
-      nocturne5:'Chopin — Prelude, Op. 45',nocturne6:'Grieg — Album Leaf',
-      nocturne7:'Mendelssohn — Op. 85 № 1',nocturne8:'Scriabin — Prelude № 1',
-      nocturne9:'Schubert — D. 935 № 2',
-      elation:'Mendelssohn — Scherzo',elation3:'Brahms — Waltz № 10',elation4:'Tchaikovsky — August',
-      elation5:'Grieg — Dwarf March',elation6:'Mendelssohn — Folk Song',
-      elation8:'Schubert — D. 817',elation9:'Joplin — Something Doing',
+  title(compact = false): string {
+    if (!compact) return titles[this.track]
+    const short: Partial<Record<SoundTrack, string>> = {
+      nocturne2: 'Satie — Sa Taille',
+      nocturne3: 'Satie — Enfantillages',
+      nocturne4: 'Schumann — Romanze',
+      nocturne5: 'Chopin — Prelude, Op. 45',
+      nocturne6: 'Grieg — Album Leaf',
+      nocturne7: 'Mendelssohn — Op. 85 № 1',
+      nocturne8: 'Scriabin — Prelude № 1',
+      nocturne9: 'Schubert — D. 935 № 2',
+      elation: 'Mendelssohn — Scherzo',
+      elation3: 'Brahms — Waltz № 10',
+      elation4: 'Tchaikovsky — August',
+      elation5: 'Grieg — Dwarf March',
+      elation6: 'Mendelssohn — Folk Song',
+      elation8: 'Schubert — D. 817',
+      elation9: 'Joplin — Something Doing',
     }
-    return short[this.track]??titles[this.track]
+    return short[this.track] ?? titles[this.track]
   }
 
   stage(scene: SceneStage): void {
@@ -286,7 +416,11 @@ class Sound {
     const now = this.context.currentTime
     const elapsed = (performance.now() - this.sceneStarted) / 1000
     const { reveal, music, room, ui } = sceneMix[this.currentScene]
-    const controls = [[this.sceneMusic, music], [this.sceneRoom, room], [this.sceneUi, ui]] as const
+    const controls = [
+      [this.sceneMusic, music],
+      [this.sceneRoom, room],
+      [this.sceneUi, ui],
+    ] as const
     for (const [bus, [entrance, rest]] of controls) {
       if (!bus) continue
       const gain = bus.gain
@@ -294,10 +428,10 @@ class Sound {
       gain.cancelScheduledValues(now)
       gain.setValueAtTime(current, now)
       if (elapsed < reveal) {
-        gain.linearRampToValueAtTime(entrance, now + .13)
-        gain.setValueAtTime(entrance, now + Math.max(.13, reveal-elapsed-.13))
+        gain.linearRampToValueAtTime(entrance, now + 0.13)
+        gain.setValueAtTime(entrance, now + Math.max(0.13, reveal - elapsed - 0.13))
       }
-      gain.linearRampToValueAtTime(rest, now + Math.max(.22, reveal-elapsed+.52))
+      gain.linearRampToValueAtTime(rest, now + Math.max(0.22, reveal - elapsed + 0.52))
     }
   }
 
@@ -308,31 +442,32 @@ class Sound {
     const current = gain.value
     gain.cancelScheduledValues(now)
     gain.setValueAtTime(current, now)
-    gain.linearRampToValueAtTime(.87, now + .10)
-    gain.linearRampToValueAtTime(1, now + .52)
+    gain.linearRampToValueAtTime(0.87, now + 0.1)
+    gain.linearRampToValueAtTime(1, now + 0.52)
   }
 
   animal(id: number): void {
     const { context, effectsBus } = this
     const theme = this.day ? 'day' : 'night'
     const motif = animalMotifs[theme][id]
-    if (!motif || !Number.isInteger(id) || !context || !effectsBus || !this.effectsEnabled || !this.audible()) return
+    if (!motif || !Number.isInteger(id) || !context || !effectsBus || !this.effectsEnabled || !this.audible())
+      return
     const now = performance.now()
     const previous = this.lastAnimal
     if (previous && now - previous.at < (id === previous.id && this.day === previous.day ? 820 : 285)) return
     this.lastAnimal = { id, day: this.day, at: now }
     this.makeForegroundSpace()
     this.animalWaves ??= {
-      day: context.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, .34, .18, .07])),
-      night: context.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, .17, .10, .032])),
+      day: context.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.34, 0.18, 0.07])),
+      night: context.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.17, 0.1, 0.032])),
     }
 
     const bus = context.createGain()
     bus.connect(effectsBus)
     const reflection = context.createDelay()
-    reflection.delayTime.value = this.day ? .054 : .086
+    reflection.delayTime.value = this.day ? 0.054 : 0.086
     const reflectionLevel = context.createGain()
-    reflectionLevel.gain.value = this.day ? .12 : .18
+    reflectionLevel.gain.value = this.day ? 0.12 : 0.18
     bus.connect(reflection).connect(reflectionLevel).connect(effectsBus)
     for (const [index, [note, onset, length, level]] of motif.entries()) {
       const start = context.currentTime + onset
@@ -341,19 +476,20 @@ class Sound {
       voice.frequency.value = 440 * 2 ** ((note - 69) / 12)
       const envelope = context.createGain()
       envelope.gain.setValueAtTime(0, start)
-      envelope.gain.linearRampToValueAtTime(level, start + .025)
-      envelope.gain.exponentialRampToValueAtTime(.0001, start + length)
+      envelope.gain.linearRampToValueAtTime(level, start + 0.025)
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + length)
       voice.connect(envelope).connect(bus)
       voice.start(start)
       voice.stop(start + length)
       voice.onended = () => {
         voice.disconnect()
         envelope.disconnect()
-        if (index === motif.length - 1) setTimeout(() => {
-          bus.disconnect()
-          reflection.disconnect()
-          reflectionLevel.disconnect()
-        }, 155)
+        if (index === motif.length - 1)
+          setTimeout(() => {
+            bus.disconnect()
+            reflection.disconnect()
+            reflectionLevel.disconnect()
+          }, 155)
       }
     }
   }
@@ -362,56 +498,76 @@ class Sound {
     if (id !== 0 && id !== 1 && id !== 2 && id !== 3) return
     const { context, effectsBus, generation } = this
     const now = performance.now()
-    if (!context || !effectsBus || !this.effectsEnabled || !this.audible() ||
-        now - this.lastWhisper < 6800 || now < this.foregroundBusyUntil) return
-    const files = ([`animal-${id}`, `animal-${id}-b`] as const).filter(file =>
-      wildlife.has(`/public/audio/${file}.ogg`) || wildlife.has(`/public/audio/${file}.mp3`))
+    if (
+      !context ||
+      !effectsBus ||
+      !this.effectsEnabled ||
+      !this.audible() ||
+      now - this.lastWhisper < 6800 ||
+      now < this.foregroundBusyUntil
+    )
+      return
+    const files = ([`animal-${id}`, `animal-${id}-b`] as const).filter(
+      (file) => wildlife.has(`/public/audio/${file}.ogg`) || wildlife.has(`/public/audio/${file}.mp3`),
+    )
     if (!files.length) return
-    const total = files.length*10
+    const total = files.length * 10
     const last = this.whisperTake.get(id)
-    const take = last === undefined ? Math.floor(Math.random()*total) :
-      (last + 1 + Math.floor(Math.random()*(total-1))) % total
-    const file = files[Math.floor(take/10)]
+    const take =
+      last === undefined
+        ? Math.floor(Math.random() * total)
+        : (last + 1 + Math.floor(Math.random() * (total - 1))) % total
+    const file = files[Math.floor(take / 10)]
     this.lastWhisper = now
-    void this.buffer(file, context).then((sample) => {
-      if (!sample || this.generation !== generation || performance.now() - now > 950 ||
-          performance.now() < this.foregroundBusyUntil) return
-      this.whisperTake.set(id, take)
-      const time = context.currentTime
-      const voice = context.createBufferSource()
-      voice.buffer = sample
-      const filter = context.createBiquadFilter()
-      filter.type = 'lowpass'
-      filter.frequency.value = this.day ? 4500 : 3600
-      const gain = context.createGain()
-      const alongsideMotif = this.lastAnimal && now - this.lastAnimal.at < 650
-      const offset = (take % 10)*2
-      const samples = sample.getChannelData(0)
-      const begin = Math.round(offset*sample.sampleRate)
-      const end = Math.min(samples.length, begin + 2*sample.sampleRate)
-      let energy = 0
-      for (let frame = begin; frame < end; frame += 16) energy += samples[frame]**2
-      const rms = Math.sqrt(energy / Math.max(1, (end-begin)/16))
-      const balance = Math.min(1.27, Math.max(.80, .031 / Math.max(.001, rms)))
-      const level = (alongsideMotif ? .075 : .115) * balance
-      gain.gain.setValueAtTime(0, time)
-      gain.gain.linearRampToValueAtTime(level, time+.09)
-      gain.gain.setValueAtTime(level, time+1.55)
-      gain.gain.linearRampToValueAtTime(0, time+2)
-      const reflection = context.createDelay()
-      reflection.delayTime.value = .071
-      const wet = context.createGain()
-      wet.gain.value = .145
-      voice.connect(filter).connect(gain).connect(effectsBus)
-      gain.connect(reflection).connect(wet).connect(effectsBus)
-      voice.onended = () => {
-        voice.disconnect()
-        filter.disconnect()
-        gain.disconnect()
-        setTimeout(() => { reflection.disconnect(); wet.disconnect() }, 100)
-      }
-      voice.start(time, offset, 2)
-    }).catch(() => {})
+    void this.buffer(file, context)
+      .then((sample) => {
+        if (
+          !sample ||
+          this.generation !== generation ||
+          performance.now() - now > 950 ||
+          performance.now() < this.foregroundBusyUntil
+        )
+          return
+        this.whisperTake.set(id, take)
+        const time = context.currentTime
+        const voice = context.createBufferSource()
+        voice.buffer = sample
+        const filter = context.createBiquadFilter()
+        filter.type = 'lowpass'
+        filter.frequency.value = this.day ? 4500 : 3600
+        const gain = context.createGain()
+        const alongsideMotif = this.lastAnimal && now - this.lastAnimal.at < 650
+        const offset = (take % 10) * 2
+        const samples = sample.getChannelData(0)
+        const begin = Math.round(offset * sample.sampleRate)
+        const end = Math.min(samples.length, begin + 2 * sample.sampleRate)
+        let energy = 0
+        for (let frame = begin; frame < end; frame += 16) energy += samples[frame] ** 2
+        const rms = Math.sqrt(energy / Math.max(1, (end - begin) / 16))
+        const balance = Math.min(1.27, Math.max(0.8, 0.031 / Math.max(0.001, rms)))
+        const level = (alongsideMotif ? 0.075 : 0.115) * balance
+        gain.gain.setValueAtTime(0, time)
+        gain.gain.linearRampToValueAtTime(level, time + 0.09)
+        gain.gain.setValueAtTime(level, time + 1.55)
+        gain.gain.linearRampToValueAtTime(0, time + 2)
+        const reflection = context.createDelay()
+        reflection.delayTime.value = 0.071
+        const wet = context.createGain()
+        wet.gain.value = 0.145
+        voice.connect(filter).connect(gain).connect(effectsBus)
+        gain.connect(reflection).connect(wet).connect(effectsBus)
+        voice.onended = () => {
+          voice.disconnect()
+          filter.disconnect()
+          gain.disconnect()
+          setTimeout(() => {
+            reflection.disconnect()
+            wet.disconnect()
+          }, 100)
+        }
+        voice.start(time, offset, 2)
+      })
+      .catch(() => {})
   }
 
   intensity(value: number): void {
@@ -419,7 +575,7 @@ class Sound {
     this.updateStringsLevel()
     if (this.context) {
       for (const [track, player] of this.players) {
-        player.level?.gain.setTargetAtTime(this.musicLevel(track), this.context.currentTime, .65)
+        player.level?.gain.setTargetAtTime(this.musicLevel(track), this.context.currentTime, 0.65)
       }
     }
   }
@@ -442,8 +598,11 @@ class Sound {
     if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
     const now = performance.now()
     const hover = kind === 'hover'
-    if (now - this.lastControlAt < (hover ? 720 : 92) ||
-        now - (this.controlTimes.get(kind) ?? -Infinity) < controlSpacing[kind]) return
+    if (
+      now - this.lastControlAt < (hover ? 720 : 92) ||
+      now - (this.controlTimes.get(kind) ?? -Infinity) < controlSpacing[kind]
+    )
+      return
     if ((hover || kind === 'notch') && now < this.foregroundBusyUntil) return
 
     if (!hover) this.lastControlAt = now
@@ -459,12 +618,12 @@ class Sound {
     const when = context.currentTime
     const previous = this.controlVoice
     if (previous) {
-      previous.gain.gain.setTargetAtTime(0, when, .012)
-      previous.source.stop(when + .05)
+      previous.gain.gain.setTargetAtTime(0, when, 0.012)
+      previous.source.stop(when + 0.05)
     }
 
     const gain = context.createGain()
-    const volume = now < this.foregroundBusyUntil ? .65 : .88
+    const volume = now < this.foregroundBusyUntil ? 0.65 : 0.88
     gain.gain.value = volume
     gain.connect(this.sceneUi ?? effectsBus)
     const source = sample ? context.createBufferSource() : context.createOscillator()
@@ -481,18 +640,20 @@ class Sound {
       source.buffer = sample
       const key = `${theme}:${kind}`
       const previousTake = this.controlTakes.get(key)
-      const take = previousTake === undefined ? Math.floor(Math.random()*4) :
-        (previousTake + 1 + Math.floor(Math.random()*3)) % 4
+      const take =
+        previousTake === undefined
+          ? Math.floor(Math.random() * 4)
+          : (previousTake + 1 + Math.floor(Math.random() * 3)) % 4
       this.controlTakes.set(key, take)
-      source.start(when, (4*controlKinds.indexOf(kind) + take)*controlSlot, controlSlot)
+      source.start(when, (4 * controlKinds.indexOf(kind) + take) * controlSlot, controlSlot)
     } else if (source instanceof OscillatorNode) {
       const [frequency, duration] = controlFallback[kind]
       source.type = 'sine'
       source.frequency.setValueAtTime(frequency * (this.day ? 1.13 : 1), when)
-      source.frequency.exponentialRampToValueAtTime(frequency*.68, when + duration)
-      gain.gain.setValueAtTime(.0001, when)
-      gain.gain.exponentialRampToValueAtTime(.067*volume, when + .008)
-      gain.gain.exponentialRampToValueAtTime(.0001, when + duration)
+      source.frequency.exponentialRampToValueAtTime(frequency * 0.68, when + duration)
+      gain.gain.setValueAtTime(0.0001, when)
+      gain.gain.exponentialRampToValueAtTime(0.067 * volume, when + 0.008)
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + duration)
       source.start(when)
       source.stop(when + duration)
     }
@@ -506,29 +667,38 @@ class Sound {
     this.syncAmbience()
   }
 
-  private progressAt=0
-  progress(fraction:number):void{
-    const {context,effectsBus}=this
-    if(!context||!effectsBus||!this.effectsEnabled||!this.audible())return
-    const when=Math.max(this.progressAt,context.currentTime)
-    const note=[55,62,67,70,74][Math.max(0,Math.min(4,Math.round(fraction*4)))]
-    this.progressAt=when+.115
-    for(const partial of [1,2.01,3.98]){
-      const tone=context.createOscillator(), envelope=context.createGain()
-      tone.frequency.value=440*2**((note-69)/12)*partial
-      envelope.gain.setValueAtTime(0,when)
-      envelope.gain.linearRampToValueAtTime(.043/(partial*partial),when+.016)
-      envelope.gain.exponentialRampToValueAtTime(.00001,when+.77/partial)
+  private progressAt = 0
+  progress(fraction: number): void {
+    const { context, effectsBus } = this
+    if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
+    const when = Math.max(this.progressAt, context.currentTime)
+    const note = [55, 62, 67, 70, 74][Math.max(0, Math.min(4, Math.round(fraction * 4)))]
+    this.progressAt = when + 0.115
+    for (const partial of [1, 2.01, 3.98]) {
+      const tone = context.createOscillator(),
+        envelope = context.createGain()
+      tone.frequency.value = 440 * 2 ** ((note - 69) / 12) * partial
+      envelope.gain.setValueAtTime(0, when)
+      envelope.gain.linearRampToValueAtTime(0.043 / (partial * partial), when + 0.016)
+      envelope.gain.exponentialRampToValueAtTime(0.00001, when + 0.77 / partial)
       tone.connect(envelope).connect(effectsBus)
-      tone.onended=()=>{tone.disconnect();envelope.disconnect()}
-      tone.start(when);tone.stop(when+.8/partial)
+      tone.onended = () => {
+        tone.disconnect()
+        envelope.disconnect()
+      }
+      tone.start(when)
+      tone.stop(when + 0.8 / partial)
     }
   }
 
   accent(call: Call, strength = 1): void {
     const { context, effectsBus } = this
     if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
-    if ((call === 'lead' || call === 'rival' || call === 'tie') && this.lastTransitionCue > performance.now() - 1500) return
+    if (
+      (call === 'lead' || call === 'rival' || call === 'tie') &&
+      this.lastTransitionCue > performance.now() - 1500
+    )
+      return
     chime(context, effectsBus, this.day, call, strength)
   }
 
@@ -560,47 +730,50 @@ class Sound {
     for (const take of takes) choices.push({ file: `${base}-${take}` })
     const slot = spriteSlots[name]
     for (let index = 0; index < 5; index++) {
-      choices.push({ file: `${base}-takes`, offset: index*slot, duration: slot })
+      choices.push({ file: `${base}-takes`, offset: index * slot, duration: slot })
     }
     const prior = this.lastTakes.get(base)
     const next = this.nextTakes.get(base) ?? 0
-    const offsets = Array.from({ length: choices.length }, (_, step) => (next+step) % choices.length)
-    const index = offsets.find(i => i !== prior && this.readyBuffers.has(choices[i].file)) ?? prior ?? 0
+    const offsets = Array.from({ length: choices.length }, (_, step) => (next + step) % choices.length)
+    const index = offsets.find((i) => i !== prior && this.readyBuffers.has(choices[i].file)) ?? prior ?? 0
     const chosen = choices[index]
     if (index === next || prior === undefined) {
       this.nextTakes.set(base, (index + 1) % choices.length)
     }
     const upcoming = choices[this.nextTakes.get(base) ?? 0]
     if (upcoming.file !== chosen.file) void this.buffer(upcoming.file, context)
-    void this.buffer(chosen.file, context).then((sample) => {
-      if (!sample || this.generation !== generation || performance.now() - requested > 220) return
-      if (name === 'click' && this.lastControlAt >= requested) return
-      this.lastTakes.set(base, index)
-      this.playGameplayCue(name, sample, context, effectsBus, chosen.offset, chosen.duration, strength)
-    }).catch(() => {})
+    void this.buffer(chosen.file, context)
+      .then((sample) => {
+        if (!sample || this.generation !== generation || performance.now() - requested > 220) return
+        if (name === 'click' && this.lastControlAt >= requested) return
+        this.lastTakes.set(base, index)
+        this.playGameplayCue(name, sample, context, effectsBus, chosen.offset, chosen.duration, strength)
+      })
+      .catch(() => {})
   }
 
-  private diceTake(context: AudioContext): { sample: AudioBuffer, offset: number } | undefined {
+  private diceTake(context: AudioContext): { sample: AudioBuffer; offset: number } | undefined {
     const theme = this.day ? 'day' : 'night'
     let bag = this.diceBags.get(theme)
     if (!bag?.length) {
       const banks = Array.from({ length: diceBankCount }, (_, index) => index)
       const shuffle = (values: number[]) => {
         for (let index = values.length - 1; index > 0; index--) {
-          const target = Math.floor(Math.random()*(index+1))
+          const target = Math.floor(Math.random() * (index + 1))
           ;[values[index], values[target]] = [values[target], values[index]]
         }
         return values
       }
-      bag = shuffle(banks).flatMap(bank =>
-        shuffle(Array.from({ length: diceBankSize }, (_, index) => bank*diceBankSize + index)))
+      bag = shuffle(banks).flatMap((bank) =>
+        shuffle(Array.from({ length: diceBankSize }, (_, index) => bank * diceBankSize + index)),
+      )
       if (bag[0] === this.lastDiceTake.get(theme)) {
         ;[bag[0], bag[1]] = [bag[1], bag[0]]
       }
       this.diceBags.set(theme, bag)
     }
-    const bank = Math.floor(bag[0]/diceBankSize)
-    const filename: DiceAsset = `dice-${theme}-${bank+1}`
+    const bank = Math.floor(bag[0] / diceBankSize)
+    const filename: DiceAsset = `dice-${theme}-${bank + 1}`
     const sample = this.readyBuffers.get(filename)
     void this.buffer(filename, context)
     if (!sample) return
@@ -609,27 +782,37 @@ class Sound {
     this.lastDiceTake.set(theme, index)
     // Load the following bank as the last couple of takes in this one play.
     const next = bag[1]
-    if (next !== undefined && Math.floor(next/diceBankSize) !== bank) {
-      void this.buffer(`dice-${theme}-${Math.floor(next/diceBankSize)+1}`, context)
+    if (next !== undefined && Math.floor(next / diceBankSize) !== bank) {
+      void this.buffer(`dice-${theme}-${Math.floor(next / diceBankSize) + 1}`, context)
     }
-    return { sample, offset: (index%diceBankSize)*diceSlot }
+    return { sample, offset: (index % diceBankSize) * diceSlot }
   }
 
-  private playGameplayCue(name: Cue, sample: AudioBuffer, context: AudioContext,
-                          effectsBus: GainNode, offset?: number, duration?: number, strength = 1): void {
+  private playGameplayCue(
+    name: Cue,
+    sample: AudioBuffer,
+    context: AudioContext,
+    effectsBus: GainNode,
+    offset?: number,
+    duration?: number,
+    strength = 1,
+  ): void {
     const level = name === 'throw' || !Number.isFinite(strength) ? 1 : Math.min(1.4, Math.max(0, strength))
     if (level === 0) return
     if (name === 'throw' || name === 'counter') this.makeForegroundSpace()
     if (name !== 'click' && name !== 'tick') this.foregroundBusyUntil = performance.now() + 530
     const source = context.createBufferSource()
     source.buffer = sample
-    const output = name === 'click' || name === 'tick' ? this.sceneUi ?? effectsBus : effectsBus
+    const output = name === 'click' || name === 'tick' ? (this.sceneUi ?? effectsBus) : effectsBus
     const trim = level === 1 ? undefined : context.createGain()
     if (trim) {
       trim.gain.value = level
       source.connect(trim).connect(output)
     } else source.connect(output)
-    source.onended = () => { source.disconnect(); trim?.disconnect() }
+    source.onended = () => {
+      source.disconnect()
+      trim?.disconnect()
+    }
     if (offset === undefined) source.start()
     else source.start(0, offset, duration)
   }
@@ -646,10 +829,11 @@ class Sound {
     }
     const preferred = this.format ?? 'mp3'
     const wildlifeFile = name.startsWith('animal-')
-    const available = (format: 'ogg' | 'mp3') => !wildlifeFile || wildlife.has(`/public/audio/${name}.${format}`)
+    const available = (format: 'ogg' | 'mp3') =>
+      !wildlifeFile || wildlife.has(`/public/audio/${name}.${format}`)
     const format = available(preferred) ? preferred : preferred === 'ogg' ? 'mp3' : 'ogg'
     const loading = this.decode(name, format, context)
-      .catch(() => format === 'ogg' && available('mp3') ? this.decode(name, 'mp3', context) : undefined)
+      .catch(() => (format === 'ogg' && available('mp3') ? this.decode(name, 'mp3', context) : undefined))
       .then((sample) => {
         if (!sample) this.buffers.delete(name)
         else {
@@ -675,7 +859,7 @@ class Sound {
 
   private playTransition(name: TransitionCue, context: AudioContext, output: GainNode): void {
     const now = context.currentTime
-    this.transitionBus?.gain.setTargetAtTime(0, now, .032)
+    this.transitionBus?.gain.setTargetAtTime(0, now, 0.032)
     const bus = context.createGain()
     bus.connect(output)
     this.transitionBus = bus
@@ -697,9 +881,7 @@ class Sound {
     // The first touch can arrive before either network asset has decoded.
     // A small local voicing plays immediately and never overlaps the download.
     void this.buffer(name, context)
-    const tone = context.createPeriodicWave(
-      new Float32Array(5), new Float32Array([0, 1, .30, .12, .035]),
-    )
+    const tone = context.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.3, 0.12, 0.035]))
     const notes = transitionNotes[name]
     for (const [index, [delay, key, level]] of notes.entries()) {
       const start = now + delay
@@ -708,12 +890,12 @@ class Sound {
       oscillator.setPeriodicWave(tone)
       oscillator.frequency.value = 440 * 2 ** ((key - 69) / 12)
       envelope.gain.setValueAtTime(0, start)
-      envelope.gain.linearRampToValueAtTime(level, start + .031)
-      envelope.gain.exponentialRampToValueAtTime(.0001, start + 1.65)
+      envelope.gain.linearRampToValueAtTime(level, start + 0.031)
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + 1.65)
       oscillator.connect(envelope).connect(bus)
       oscillator.start(start)
       oscillator.stop(start + 1.66)
-      if (index === notes.length-1) oscillator.onended = finish
+      if (index === notes.length - 1) oscillator.onended = finish
     }
   }
 
@@ -726,10 +908,12 @@ class Sound {
   private syncAmbience(): void {
     const context = this.context
     if (!this.unlocked || !context) return
-    const theme: Theme | undefined = this.coldTheme === undefined && this.ambienceEnabled &&
-        this.effectsEnabled && this.audible()
-      ? this.day ? 'day' : 'night'
-      : undefined
+    const theme: Theme | undefined =
+      this.coldTheme === undefined && this.ambienceEnabled && this.effectsEnabled && this.audible()
+        ? this.day
+          ? 'day'
+          : 'night'
+        : undefined
     if (theme === this.ambienceTheme) return
     this.ambienceTheme = theme
     const version = ++this.ambienceVersion
@@ -737,7 +921,7 @@ class Sound {
     clearTimeout(this.accentTimer)
     if (this.ambienceVoice) {
       const { source, gain } = this.ambienceVoice
-      gain.gain.setTargetAtTime(0, context.currentTime, .27)
+      gain.gain.setTargetAtTime(0, context.currentTime, 0.27)
       source.stop(context.currentTime + 1.5)
       this.ambienceVoice = undefined
     }
@@ -759,37 +943,42 @@ class Sound {
         gain.disconnect()
       }
       this.ambienceVoice = { source, gain }
-      gain.gain.setTargetAtTime(theme === 'day' ? .24 : .28, context.currentTime, .65)
+      gain.gain.setTargetAtTime(theme === 'day' ? 0.24 : 0.28, context.currentTime, 0.65)
       source.start(0, Math.random() * sample.duration)
       this.scheduleAccent(theme, context, version, 9_000)
     }, delay)
   }
 
   private scheduleAccent(theme: Theme, context: AudioContext, version: number, minimum: number): void {
-    this.accentTimer = setTimeout(async () => {
-      if (version !== this.ambienceVersion || !this.ambienceVoice) return
-      const last = this.lastAccent.get(theme)
-      const choices = ([1, 2, 3] as const).filter(choice => choice !== last)
-      const choice = choices[Math.floor(Math.random() * choices.length)]
-      const sample = await this.buffer(`ambience-${theme}-${choice}`, context)
-      if (version !== this.ambienceVersion || !this.ambienceVoice) return
-      if (sample) {
-        this.lastAccent.set(theme, choice)
-        const source = context.createBufferSource()
-        source.buffer = sample
-        source.connect(this.ambienceVoice.gain)
-        source.onended = () => source.disconnect()
-        source.start()
-      }
-      this.scheduleAccent(theme, context, version, 24_000)
-    }, minimum + Math.random() * 18_000)
+    this.accentTimer = setTimeout(
+      async () => {
+        if (version !== this.ambienceVersion || !this.ambienceVoice) return
+        const last = this.lastAccent.get(theme)
+        const choices = ([1, 2, 3] as const).filter((choice) => choice !== last)
+        const choice = choices[Math.floor(Math.random() * choices.length)]
+        const sample = await this.buffer(`ambience-${theme}-${choice}`, context)
+        if (version !== this.ambienceVersion || !this.ambienceVoice) return
+        if (sample) {
+          this.lastAccent.set(theme, choice)
+          const source = context.createBufferSource()
+          source.buffer = sample
+          source.connect(this.ambienceVoice.gain)
+          source.onended = () => source.disconnect()
+          source.start()
+        }
+        this.scheduleAccent(theme, context, version, 24_000)
+      },
+      minimum + Math.random() * 18_000,
+    )
   }
 
   private syncEffects(): void {
     this.generation++
     if (this.effectsBus && this.context) {
       this.effectsBus.gain.setTargetAtTime(
-        this.effectsEnabled && this.audible() ? 0.45 : 0, this.context.currentTime, 0.018,
+        this.effectsEnabled && this.audible() ? 0.45 : 0,
+        this.context.currentTime,
+        0.018,
       )
     }
   }
@@ -803,10 +992,10 @@ class Sound {
     if (!this.musicEnabled || !this.audible()) {
       if (this.activeTrack !== undefined) {
         this.activeTrack = undefined
-        for (const player of this.players.values()) this.fadePlayer(player, 0, .15)
+        for (const player of this.players.values()) this.fadePlayer(player, 0, 0.15)
       } else {
         for (const player of this.players.values()) {
-          if (player.stopTimer === undefined && !player.media.paused) this.fadePlayer(player, 0, .15)
+          if (player.stopTimer === undefined && !player.media.paused) this.fadePlayer(player, 0, 0.15)
         }
       }
       return
@@ -816,8 +1005,7 @@ class Sound {
     if (player.media.paused) {
       if (player.media.ended) player.media.currentTime = 0
       void player.media.play().catch(() => {})
-    }
-    else if (player.media.readyState >= 3) this.activate(this.track)
+    } else if (player.media.readyState >= 3) this.activate(this.track)
   }
 
   private activate(track: SoundTrack): void {
@@ -826,15 +1014,19 @@ class Sound {
     // Release that hold only when the cover actually changes state.
     if (this.coldTheme !== undefined) return
     if (this.activeTrack !== track) {
-      const elapsed = this.themeMixStarted === undefined || !this.context
-        ? undefined
-        : this.context.currentTime - this.themeMixStarted
-      const midpoint = elapsed === undefined ? undefined : themeFadeSeconds/2-elapsed
-      const seconds = elapsed === undefined
-        ? this.activeTrack === undefined ? .30 : this.transitionSeconds
-        : Math.max(.26, themeFadeSeconds-elapsed)
+      const elapsed =
+        this.themeMixStarted === undefined || !this.context
+          ? undefined
+          : this.context.currentTime - this.themeMixStarted
+      const midpoint = elapsed === undefined ? undefined : themeFadeSeconds / 2 - elapsed
+      const seconds =
+        elapsed === undefined
+          ? this.activeTrack === undefined
+            ? 0.3
+            : this.transitionSeconds
+          : Math.max(0.26, themeFadeSeconds - elapsed)
       const outgoing = this.activeTrack
-      const gap = elapsed === undefined ? outgoing ? seconds/2 : undefined : Math.max(.13, midpoint ?? 0)
+      const gap = elapsed === undefined ? (outgoing ? seconds / 2 : undefined) : Math.max(0.13, midpoint ?? 0)
       this.themeMixStarted = undefined
       this.activeTrack = track
       for (const [candidate, player] of this.players) {
@@ -855,8 +1047,7 @@ class Sound {
       if (target === 0) {
         player.media.pause()
         this.releasePlayer(player)
-      }
-      else player.media.volume = this.musicLevel(player.track)
+      } else player.media.volume = this.musicLevel(player.track)
       return
     }
     const now = this.context.currentTime
@@ -870,14 +1061,20 @@ class Sound {
     if (target === 1 && midpoint !== undefined) gain.linearRampToValueAtTime(0, now + midpoint)
     gain.linearRampToValueAtTime(target, now + end)
     if (target === 0 && !player.media.paused) {
-      player.stopTimer = setTimeout(() => {
-        player.stopTimer = undefined
-        player.media.pause()
-        if (Number.isFinite(player.media.duration) && player.media.duration - player.media.currentTime < 5) {
-          player.media.currentTime = 0
-        }
-        this.releasePlayer(player)
-      }, end*1000 + 30)
+      player.stopTimer = setTimeout(
+        () => {
+          player.stopTimer = undefined
+          player.media.pause()
+          if (
+            Number.isFinite(player.media.duration) &&
+            player.media.duration - player.media.currentTime < 5
+          ) {
+            player.media.currentTime = 0
+          }
+          this.releasePlayer(player)
+        },
+        end * 1000 + 30,
+      )
     }
   }
 
@@ -885,8 +1082,14 @@ class Sound {
     const { track, media } = player
     // Keep the two opening pieces handy for style switches, and preserve the
     // next piece being prepared for a continuous playlist handover.
-    if (track === 'moonlight' || track === 'vesper-waltz' || track === this.track ||
-        track === this.activeTrack || track === this.preparedTrack) return
+    if (
+      track === 'moonlight' ||
+      track === 'vesper-waltz' ||
+      track === this.track ||
+      track === this.activeTrack ||
+      track === this.preparedTrack
+    )
+      return
     this.trackPositions.set(track, media.currentTime)
     this.players.delete(track)
     player.source?.disconnect()
@@ -904,9 +1107,13 @@ class Sound {
     media.preload = 'none'
     const position = this.trackPositions.get(track)
     if (position) {
-      media.addEventListener('loadedmetadata', () => {
-        media.currentTime = Math.min(position, media.duration || position)
-      }, { once: true })
+      media.addEventListener(
+        'loadedmetadata',
+        () => {
+          media.currentTime = Math.min(position, media.duration || position)
+        },
+        { once: true },
+      )
     }
     media.addEventListener('playing', () => {
       if (track === this.track && this.musicEnabled && this.audible()) this.activate(track)
@@ -973,8 +1180,9 @@ class Sound {
   private playableSuccessor(track: SoundTrack): SoundTrack | undefined {
     const playlist = playlistFor(track)
     const next = playlist.indexOf(track) + 1
-    return [...playlist.slice(next), ...playlist.slice(0, next-1)]
-      .find((candidate) => !this.unavailableTracks.has(candidate))
+    return [...playlist.slice(next), ...playlist.slice(0, next - 1)].find(
+      (candidate) => !this.unavailableTracks.has(candidate),
+    )
   }
 
   private prepareStrings(player: MusicPlayer): void {
@@ -1007,15 +1215,13 @@ class Sound {
 
   private updateStringsLevel(): void {
     if (!this.stringsBus || !this.context) return
-    this.stringsBus.gain.setTargetAtTime(
-      0.08 + this.momentum * 0.27, this.context.currentTime, 0.56,
-    )
+    this.stringsBus.gain.setTargetAtTime(0.08 + this.momentum * 0.27, this.context.currentTime, 0.56)
   }
 
   private musicLevel(track: SoundTrack): number {
-    if (track === 'moonlight') return .40
-    const baseline = track === 'vesper-waltz' ? .32 : playlistFor(track) === dayPlaylist ? .31 : .36
-    return baseline * (1 + this.momentum * .09)
+    if (track === 'moonlight') return 0.4
+    const baseline = track === 'vesper-waltz' ? 0.32 : playlistFor(track) === dayPlaylist ? 0.31 : 0.36
+    return baseline * (1 + this.momentum * 0.09)
   }
 }
 

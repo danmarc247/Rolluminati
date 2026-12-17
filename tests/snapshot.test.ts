@@ -42,6 +42,23 @@ test('solo saves retain a live die, spent slots, pending Void and both stages of
   assert.deepEqual(parse({ ...snapshot, version: 4 }), snapshot)
 })
 
+test('a legacy save with three waiting dice in prep drains without admitting new throws', () => {
+  const snapshot = setup()
+  const state = snapshot.state
+  for (const slot of [0, 1, 2]) assert.ok(act(state, 0, { type: 'throw', slot }))
+  state.spent[0].push(3)
+  state.queue.push({ side: 0, slot: 3, element: defaultTray[3] })
+  const restored = parse(snapshot)
+  assert.deepEqual(restored, snapshot)
+  assert.ok(restored)
+  assert.equal(act(restored.state, 0, { type: 'throw', slot: 4 }), false)
+  advance(restored.state, 650, six)
+  assert.deepEqual(restored.state.queue.map(entry => entry.slot), [2, 3])
+  assert.equal(act(restored.state, 0, { type: 'throw', slot: 4 }), false)
+  advance(restored.state, 500, six)
+  assert.ok(act(restored.state, 0, { type: 'throw', slot: 4 }))
+})
+
 test('solo saves retain live counter damage and earned dice across a round reset', () => {
   const snapshot = setup()
   const state = snapshot.state

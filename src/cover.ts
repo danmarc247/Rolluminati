@@ -1,0 +1,235 @@
+import { sound } from './sound'
+import './cover.css'
+
+// Each prop has its own bounds and articulation, in the coordinates of the
+// original plate. The pupil is a child of the skull, so a nod carries it too.
+type Joint = [string, number, number, number, number, number, number, number?, number?]
+const portraitPlates: Joint[][] = [
+  [
+    ['muzzle', 16, 306, 365, 364, 124, 566, 258, 512],
+    ['beak', 421, 401, 321, 277, 651, 562, 550, 521],
+    ['knuckle', 178, 556, 226, 210, 354, 713],
+    ['talon', 410, 613, 222, 191, 588, 753],
+    ['ear', 80, 298, 143, 195, 186, 472],
+    ['moth', 177, 305, 85, 77, 215, 353],
+    ['foot', 538, 732, 156, 141, 674, 772],
+    ['leaf', 690, 0, 93, 105, 777, 27],
+  ],
+  [
+    ['muzzle', 12, 396, 460, 364, 152, 637, 305, 562],
+    ['beak', 409, 354, 346, 284, 632, 538, 515, 483],
+    ['knuckle', 253, 620, 207, 168, 403, 741],
+    ['foot', 537, 718, 224, 158, 687, 768],
+    ['leaf', 657, 26, 105, 117, 738, 30],
+  ],
+]
+// The wide paintings are separate compositions. The day raven perches on
+// the chair instead of offering a die and both wide portraits have their own
+// eye, neck and wrist landmarks in the 1586 × 992 paintings.
+const widePlates: Joint[][] = [
+  [
+    ['muzzle', 30, 250, 367, 227, 151, 433, 272, 334],
+    ['beak', 413, 205, 296, 234, 642, 384, 522, 308],
+    ['knuckle', 200, 406, 205, 199, 367, 566],
+    ['talon', 409, 456, 244, 154, 615, 583],
+    ['ear', 66, 144, 157, 184, 147, 300],
+    ['foot', 553, 581, 186, 120, 697, 602],
+    ['moth', 184, 14, 61, 65, 215, 44],
+  ],
+  [
+    ['muzzle', 29, 303, 461, 223, 148, 476, 323, 363],
+    ['beak', 390, 138, 318, 247, 647, 319, 500, 241],
+    ['knuckle', 284, 454, 208, 166, 439, 592],
+    ['ear', 83, 205, 164, 169, 186, 340],
+    ['foot', 563, 548, 213, 146, 704, 595],
+  ],
+]
+
+// Painted poppy heads are mapped in the four original compositions. The
+// pivot is down the stem so the bloom bends away from a passing finger.
+type Poppy = [name: string, x: number, y: number, w: number, h: number, stemX: number, stemY: number]
+const portraitPoppies: Poppy[][] = [
+  [
+    ['crown', 13, 0, 137, 82, 43, 80],
+    ['hanging', 682, 16, 95, 80, 775, 16],
+    ['left', 2, 881, 168, 124, 48, 984],
+    ['right', 620, 982, 140, 123, 687, 1103],
+    ['footnote', 7, 1594, 125, 99, 38, 1685],
+  ],
+  [
+    ['crown', 0, 0, 223, 125, 47, 105],
+    ['hanging', 675, 47, 75, 79, 738, 44],
+    ['arch', 0, 365, 136, 121, 31, 475],
+    ['left', 0, 894, 242, 207, 53, 1090],
+    ['right', 568, 948, 267, 202, 715, 1137],
+    ['footnote', 26, 1671, 120, 110, 54, 1771],
+    ['tail', 728, 1680, 102, 94, 818, 1678],
+  ],
+]
+const widePoppies: Poppy[][] = [
+  [
+    ['crown', 61, 0, 166, 162, 78, 142],
+    ['hanging', 1385, 23, 96, 75, 1473, 29],
+    ['left', 0, 736, 178, 140, 51, 848],
+    ['right', 640, 857, 153, 135, 697, 984],
+  ],
+  [
+    ['crown', 7, 0, 302, 182, 67, 159],
+    ['hanging', 1326, 43, 65, 74, 1391, 38],
+    ['arch', 0, 264, 108, 108, 27, 363],
+    ['left', 0, 712, 258, 217, 63, 906],
+    ['right', 622, 799, 289, 179, 789, 966],
+    ['tail', 1421, 816, 93, 113, 1508, 820],
+  ],
+]
+
+function buildPoppies(poppies: Poppy[], plateWidth: number, plateHeight: number) {
+  const percent = (part: number, whole: number) => `${part / whole * 100}%`
+  return poppies.map(([name, x, y, w, h, stemX, stemY], index) => {
+    const style = [
+      `left:${percent(x, plateWidth)}`, `top:${percent(y, plateHeight)}`,
+      `width:${percent(w, plateWidth)}`, `height:${percent(h, plateHeight)}`,
+      `--crop-at:${percent(x, plateWidth - w)} ${percent(y, plateHeight - h)}`,
+      `--crop-size:${percent(plateWidth, w)} ${percent(plateHeight, h)}`,
+      `--stem:${percent(stemX - x, w)} ${percent(stemY - y, h)}`,
+      `--flower-phase:${-2.37 * index}s`,
+    ].join(';')
+    return `<span class="poppy-head" data-poppy="${name}" style="${style}"><i></i></span>`
+  }).join('')
+}
+
+function touchPoppies(cover: HTMLElement, wideLayout: MediaQueryList, reduced: MediaQueryList) {
+  let hovered: HTMLElement | undefined
+  const paints = Array.from(cover.querySelectorAll<HTMLElement>('.players'), layer => ({
+    portrait: [...layer.querySelectorAll<HTMLElement>('.portrait-motion .poppy-head')],
+    wide: [...layer.querySelectorAll<HTMLElement>('.wide-motion .poppy-head')],
+  }))
+  const responding = new WeakMap<HTMLElement, Animation>()
+
+  function gesture(event: PointerEvent) {
+    if (reduced.matches || document.documentElement.classList.contains('still')) return
+    const pressing = event.type === 'pointerdown'
+    if (!pressing && event.pointerType === 'touch') return
+    if (event.target instanceof Element && event.target.closest('button,a,input')) {
+      hovered = undefined
+      return
+    }
+    const flowers = paints[Number(cover.classList.contains('day'))][wideLayout.matches ? 'wide' : 'portrait']
+    let hit: HTMLElement | undefined
+    let pressure = 0
+    for (const flower of flowers) {
+      const bounds = flower.getBoundingClientRect()
+      if (!bounds.width || !bounds.height) continue
+      const x = (event.clientX - bounds.left) / bounds.width - .5
+      const y = (event.clientY - bounds.top) / bounds.height - .5
+      if ((x / .47) ** 2 + (y / .44) ** 2 > 1) continue
+      hit = flower
+      pressure = (x > 0 ? -1 : 1) * (pressing ? 1 : .53) * (.8 + Math.abs(x) * .55)
+      break
+    }
+    if (hit && (pressing || hit !== hovered)) bend(hit, pressure)
+    if (!pressing) hovered = hit
+  }
+
+  function bend(flower: HTMLElement, pressure: number) {
+    const petal = flower.firstElementChild as HTMLElement
+    const previous = responding.get(petal)
+    const current = previous ? getComputedStyle(petal).rotate : '0deg'
+    previous?.cancel()
+    const amplitude = pressure * (wideLayout.matches ? 2.8 : 3.6)
+    const animation = petal.animate([
+      { rotate: current, easing: 'cubic-bezier(.19,.62,.34,1)' },
+      { rotate: `${amplitude}deg`, filter: 'brightness(1.055) saturate(1.035)', offset: .24, easing: 'ease-in-out' },
+      { rotate: `${amplitude * -.31}deg`, filter: 'brightness(1.014)', offset: .63, easing: 'ease-out' },
+      { rotate: '0deg', filter: 'none' },
+    ], { duration: 1540 })
+    animation.id = 'flower-touch'
+    responding.set(petal, animation)
+    animation.onfinish = () => responding.delete(petal)
+  }
+
+  cover.addEventListener('pointermove', gesture, { passive: true })
+  cover.addEventListener('pointerdown', gesture, { passive: true })
+  cover.addEventListener('pointerleave', () => { hovered = undefined })
+}
+
+function buildJoints(joints: Joint[], daylight: number, w: number, h: number) {
+  return joints
+    .map(([name, x, y, width, height, ox, oy, ex, ey], index) => {
+      const pct = (n: number, d: number) => ((n / d) * 100).toFixed(4) + '%'
+      return `<span class="joint ${name}" style="left:${pct(x, w)};top:${pct(y, h)};width:${pct(width, w)};height:${pct(height, h)};
+      background-position:${pct(x, w - width)} ${pct(y, h - height)};background-size:${pct(w, width)} ${pct(h, height)};
+      transform-origin:${pct(ox - x, width)} ${pct(oy - y, height)};--phase:-${(index * 1.73 + daylight * 1.08).toFixed(2)}s">
+      ${ex && ey ? `<i class="living-eye" style="left:${pct(ex - x, width)};top:${pct(ey - y, height)}"><b></b></i>` : ''}</span>`
+    })
+    .join('')
+}
+
+export function animateCover(cover: HTMLElement) {
+  const paper = cover.querySelector<HTMLElement>('.paper')!
+  const pictures = [...paper.querySelectorAll('picture')]
+  for (const [index, picture] of pictures.entries()) {
+    const layer = document.createElement('div')
+    layer.ariaHidden = 'true'
+    layer.className = 'players'
+    const w = index ? 863 : 864
+    const h = index ? 1823 : 1821
+    const portrait = buildJoints(portraitPlates[index], index, w, h) + buildPoppies(portraitPoppies[index], w, h)
+    const wide = buildJoints(widePlates[index], index, 1586, 992) + buildPoppies(widePoppies[index], 1586, 992)
+    layer.innerHTML =
+      '<div class="plate-motion portrait-motion">' +
+      portrait +
+      '</div>' +
+      '<div class="plate-motion wide-motion">' +
+      wide +
+      '</div>'
+    picture.after(layer)
+  }
+  // An unhurried response to a hand entering the picture, with a damped
+  // return. Gaze travels faster than the chin, then the wrist follows.
+  const wideLayout = matchMedia('(aspect-ratio > 1/1)')
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)')
+  touchPoppies(cover, wideLayout, quiet)
+  const quietWide = () => quiet.matches || document.documentElement.classList.contains('still')
+  let timer = 0
+  function acknowledge(fox: boolean, voice: boolean) {
+    const who = fox ? 'fox' : 'raven'
+    if (cover.dataset.attend !== who) {
+      cover.dataset.attend = who
+      if (voice) sound.whisper(fox ? 0 : 1)
+    }
+    clearTimeout(timer)
+    timer = window.setTimeout(() => {
+      delete cover.dataset.attend
+    }, 2900)
+  }
+  function attend(event: PointerEvent) {
+    const bounds = cover.getBoundingClientRect()
+    const x = (event.clientX - bounds.left) / bounds.width
+    const y = (event.clientY - bounds.top) / bounds.height
+    const portrait = !wideLayout.matches
+    if ((portrait && y > 0.61) || (!portrait && (x > 0.48 || y > 0.72))) return
+    if (!portrait && quietWide()) return
+    acknowledge(x < (portrait ? 0.48 : 0.244), true)
+  }
+  cover.addEventListener('pointermove', attend)
+  cover.addEventListener('pointerdown', attend)
+  cover.addEventListener('focusin', (event) => {
+    if (!wideLayout.matches || quietWide()) return
+    const target = event.target
+    if (target instanceof HTMLElement && target.matches(':focus-visible:is(#solo,#duel)')) {
+      acknowledge(target.id === 'solo', false)
+    }
+  })
+  // A soft edge crosses the picture once. Opposing translations keep the
+  // day print in perfect register. The title is never double exposed.
+  const day = pictures[1]
+  const players = day.nextElementSibling!
+  const veil = document.createElement('div')
+  const print = document.createElement('div')
+  veil.className = 'sunrise'
+  print.className = 'day-print'
+  day.before(veil)
+  veil.append(print)
+  print.append(day, players)
+}

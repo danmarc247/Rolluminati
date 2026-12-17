@@ -35,6 +35,7 @@ type Room = {
   expires: number
   startsAt?: number
   lastTick: number
+  inventories: Pair<{ key: string, revision: number }>
   state?: State
 }
 
@@ -52,6 +53,23 @@ function readAction(value: unknown): Action | undefined {
       Number.isInteger(value.slot) && value.slot >= 0 && value.slot < (value.type === 'throw' ? trayLimit : 2)) {
     return { type: value.type, slot: value.slot }
   }
+}
+
+function refreshInventories(room: Room) {
+  const state = room.state
+  if (!state) return
+  room.inventories.forEach((previous, side) => {
+    const key = state.round + ':' + state.inventory[side].join(',')
+    if (previous.key !== key) {
+      previous.key = key
+      previous.revision++
+    }
+  })
+}
+
+function wagerIdentity(state: State) {
+  const { wager, round, segment } = state
+  return wager ? [round, segment, wager.phase, wager.turn, wager.rolls.length].join(':') : null
 }
 
 function send(ws: WebSocket, message: object) {
@@ -78,7 +96,14 @@ export function attachRooms(server: Server) {
 
   function publish(room: Room) {
     if (!room.state || !room.guest) return
-    const update = { type: 'state', state: room.state }
+    refreshInventories(room)
+    const update = {
+      type: 'state', state: room.state,
+      guards: {
+        items: room.inventories.map(inventory => inventory.revision),
+        wager: wagerIdentity(room.state),
+      },
+    }
     send(room.host.ws, update)
     send(room.guest.ws, update)
   }
@@ -153,7 +178,10 @@ export function attachRooms(server: Server) {
           do {
             code = Array.from({ length: codeLength }, () => alphabet[randomInt(alphabet.length)]).join('')
           } while (rooms.has(code))
-          const room = { code, host: peer, expires: now + lobbyLifetime, lastTick: now }
+          const room: Room = {
+            code, host: peer, expires: now + lobbyLifetime, lastTick: now,
+            inventories: [{ key: '', revision: 0 }, { key: '', revision: 0 }],
+          }
           peer.room = room
           rooms.set(code, room)
           send(ws, { type: 'room', code, side: 0 })
@@ -184,6 +212,14 @@ export function attachRooms(server: Server) {
       const action = readAction(message.action)
       if (!room.state || room.state.phase === 'over' || !action) return
       updateClock(room, now)
+      if (message.ifCurrent !== undefined && action.type !== 'throw') {
+        refreshInventories(room)
+        const guard = action.type === 'use' ? room.inventories[peer.side].revision : wagerIdentity(room.state)
+        if (message.ifCurrent !== guard) {
+          publish(room)
+          return
+        }
+      }
       const accepted = act(room.state, peer.side, action)
       if (room.state.winner !== null) room.expires = now + resultLifetime
       if (accepted || room.state.winner !== null) publish(room)

@@ -6,3 +6,6 @@ test-results/
 *.log
 .cache/
 .env*
+
+# Superseded local film for the initial cover study
+docs/preview/eclipse-study.mp4

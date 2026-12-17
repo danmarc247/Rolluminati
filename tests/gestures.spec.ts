@@ -1,0 +1,216 @@
+import { expect, test } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { act, advance, createGame } from '../src/engine'
+import { soloSaveKey } from '../src/snapshot'
+import { defaultTray } from '../src/types'
+
+const epoch = new Date('2026-01-01T00:00:00Z')
+const cue = 'data-gesture'
+const moving = 'data-moving'
+const stepMs = 9000
+
+test.use({ reducedMotion: 'no-preference' })
+
+async function freeze(page: Page) {
+  await page.route('**/audio/**', (route) => route.abort())
+  await page.clock.install({ time: epoch })
+  await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
+}
+
+async function gestures(page: Page, portraits: Locator, count: number, prefix: string) {
+  const decks: Set<string>[] = Array.from({ length: await portraits.count() }, () => new Set())
+  for (let turn = 0; turn < count; turn++) {
+    // One gesture can finish in each clock jump. Its next timeout is
+    // scheduled from the new clock time, so later gestures are never skipped.
+    await page.clock.fastForward(stepMs)
+    const frames = await portraits.evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        key: node.getAttribute('data-gesture'),
+        moved: node
+          .querySelector('.portrait-gesture')
+          ?.getAnimations()
+          .some(
+            (animation) =>
+              animation.effect instanceof KeyframeEffect &&
+              animation.effect.getKeyframes().some((frame) => frame.transform !== 'none'),
+          ),
+      })),
+    )
+    frames.forEach(({ key, moved }, index) => {
+      expect(key).toMatch(new RegExp(`^${prefix}-`))
+      expect(moved).toBe(true)
+      decks[index].add(key!)
+    })
+  }
+  expect(decks.map((deck) => deck.size)).toEqual(decks.map(() => count))
+  return decks
+}
+
+for (const day of [false, true]) {
+  test(`casting shuffles all idle and attention gestures in ${day ? 'day' : 'night'} mode`, async ({
+    page,
+  }) => {
+    await freeze(page)
+    await page.goto('/')
+    await page.locator('#solo').click({ force: true })
+    const animals = page.locator('.casting .animal')
+    const castPortraits = animals.locator('.portrait')
+    const enabled = page.locator('.casting .portrait[data-moving]')
+    if (day) await page.locator('#cast-sky').click()
+    await expect(page.locator('html')).toHaveClass(day ? /\bdaylight\b/ : /^(?!.*\bdaylight\b)/)
+    await page.mouse.move(2, 2)
+    await expect(enabled).toHaveCount(4)
+    const idle = await gestures(page, castPortraits, 5, 'casting')
+
+    for (let id = 0; id < 4; id++) {
+      const animal = animals.nth(id)
+      const portrait = animal.locator('.portrait')
+      // Wait until the reveal has settled and the live card itself receives input.
+      await animal.hover()
+      await expect(portrait).toHaveAttribute('data-attentive', '')
+      const [invitations] = await gestures(page, portrait, 3, 'attention')
+      for (const invitation of invitations)
+        expect(idle[id].has(invitation.replace(/^attention-/, 'casting-'))).toBe(false)
+      await page.mouse.move(2, 2)
+      await expect(portrait).not.toHaveAttribute('data-attentive', '')
+      await expect(portrait).not.toHaveAttribute(cue, /^attention-/)
+      await page.clock.fastForward(1100)
+      await expect(portrait).toHaveAttribute(cue, /^casting-/)
+    }
+  })
+}
+
+test('casting attention responds to keyboard and touch, then stops completely in reduced motion', async ({
+  page,
+}) => {
+  await freeze(page)
+  await page.goto('/')
+  await page.locator('#solo').press('Enter')
+  const animals = page.locator('.casting .animal')
+  const first = animals.first()
+  const portrait = first.locator('.portrait')
+  await expect(page.locator('.casting .portrait[data-moving]')).toHaveCount(4)
+  // Keyboard focus must request the same invitation as a pointer.
+  await page.locator('#opponent').focus()
+  await page.keyboard.press('Tab')
+  await expect(first).toBeFocused()
+  await expect(portrait).toHaveAttribute('data-attentive', '')
+  await page.clock.fastForward(500)
+  await expect(portrait).toHaveAttribute(cue, /^attention-/)
+  await first.dispatchEvent('pointermove', { pointerType: 'mouse', clientX: 90, clientY: 210 })
+  await first.dispatchEvent('pointerout', { pointerType: 'mouse' })
+  await expect(first).toBeFocused()
+  await expect(portrait).not.toHaveAttribute('data-attentive', '')
+  await expect(portrait).not.toHaveAttribute(cue, /^attention-/)
+
+  await first.dispatchEvent('pointerdown', { pointerType: 'touch', clientX: 90, clientY: 210 })
+  await page.clock.fastForward(500)
+  await expect(portrait).toHaveAttribute(cue, /^attention-/)
+  await page.clock.fastForward(1800)
+  await expect(portrait).not.toHaveAttribute('data-attentive', '')
+  await expect(portrait).not.toHaveAttribute(cue, /^attention-/)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('.casting .portrait[data-moving], .casting .portrait[data-gesture]')).toHaveCount(
+    0,
+  )
+  expect(
+    await portrait.locator('.portrait-breath').evaluate((el) => getComputedStyle(el).animationName),
+  ).toBe('none')
+  await page.clock.fastForward(stepMs)
+  await expect(page.locator('.casting .portrait[data-gesture]')).toHaveCount(0)
+})
+
+test('the real duel maps a lead and HP thresholds onto the four combat mood layers', async ({ page }) => {
+  await freeze(page)
+  const opening = createGame([defaultTray, defaultTray], () => 0)
+  opening.hp = [100, 18]
+  const lead = createGame([defaultTray, defaultTray], () => 0)
+  lead.hp = [90, 43]
+  act(lead, 0, { type: 'throw', slot: 0 }, () => 0.9)
+  advance(lead, 6300, () => 0)
+  expect(lead.gems[0].control[0]).toBe(6)
+  await page.addInitScript(
+    ({ key, opening, lead }) => {
+      const state = new URL(location.href).searchParams.has('lead') ? lead : opening
+      localStorage.setItem(key, JSON.stringify({ state, cast: [0, 1], level: 'easy' }))
+    },
+    { key: soloSaveKey, opening, lead },
+  )
+  const player = page.locator('.fighter.mine .portrait[data-moving]')
+  const rival = page.locator('.fighter.theirs .portrait[data-moving]')
+
+  for (const [url, playerMood, rivalMood] of [
+    ['/', null, '3'],
+    ['/?lead', '1', '2'],
+  ] as const) {
+    await page.goto(url)
+    await page.getByRole('button', { name: 'Resume duel' }).click({ force: true })
+    await page.getByRole('button', { name: 'Continue duel' }).click({ force: true })
+    await expect(player).toHaveCount(1)
+    await expect(rival).toHaveCount(1)
+    if (playerMood === null) await expect(player).not.toHaveAttribute('data-face', /[1-3]/)
+    else await expect(player).toHaveAttribute('data-face', playerMood)
+    await expect(rival).toHaveAttribute('data-face', rivalMood)
+    await page.clock.fastForward(1100)
+    await expect(player).toHaveAttribute(cue, /^match-/)
+    await expect(rival).toHaveAttribute(cue, /^match-/)
+  }
+})
+
+test('every combat mood plays a full 24-gesture deck for each animal in each palette', async ({ page }) => {
+  test.setTimeout(60_000)
+  await freeze(page)
+  await page.goto('/')
+  await page.locator('#solo').click({ force: true })
+  await expect(page.locator('.casting .portrait')).toHaveCount(4)
+  // Use copies of the production portrait markup outside the casting
+  // screen. A fixed stage isolates the motion scheduler from CPU turns
+  // and lets two dozen gestures elapse without advancing combat.
+  await page.evaluate(() => {
+    const copies = [...document.querySelectorAll<HTMLElement>('.casting .portrait')].map(
+      (node) => node.cloneNode(true) as HTMLElement,
+    )
+    const stage = document.querySelector<HTMLElement>('#stage')!
+    stage.replaceChildren()
+    const sample = document.createElement('section')
+    sample.className = 'board'
+    sample.style.cssText =
+      'display:grid;grid-template-columns:repeat(2, 1fr);justify-items:center;gap:12px;padding:24px;align-content:start'
+    for (const copy of copies) {
+      copy.removeAttribute('data-moving')
+      copy.removeAttribute('data-gesture')
+      copy.removeAttribute('data-attentive')
+      sample.append(copy)
+    }
+    stage.append(sample)
+  })
+  const portraits = page.locator('#stage .board .portrait')
+  await expect(page.locator('#stage .board .portrait[data-moving]')).toHaveCount(4)
+  for (const day of [false, true]) {
+    for (const mood of [0, 1, 2, 3]) {
+      await page.evaluate(
+        ({ day, mood }) => {
+          document.documentElement.classList.toggle('daylight', day)
+          document.querySelectorAll<HTMLElement>('#stage .portrait').forEach((node) => {
+            node.dataset.face = String(mood)
+          })
+        },
+        { day, mood },
+      )
+      // Palette/face changes allow the old gesture to finish first.
+      await gestures(page, portraits, 24, 'match')
+    }
+  }
+  await portraits.first().evaluate((el) => {
+    el.style.transform = 'translateY(2000px)'
+  })
+  await expect(portraits.first()).not.toHaveAttribute(moving, '')
+  await expect(portraits.first()).not.toHaveAttribute(cue)
+  await expect(page.locator('#stage .board .portrait[data-moving]')).toHaveCount(3)
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(page.locator('#stage .portrait[data-moving], #stage .portrait[data-gesture]')).toHaveCount(0)
+})

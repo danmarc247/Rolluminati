@@ -1,0 +1,59 @@
+/* Keep the two entrance animations within the table's row and edge margins. */
+.board :is(.zone, .hand) {
+  --lift: 4px;
+}
+
+@media (orientation: portrait) and (max-width: 365px) {
+  .board .fighter {
+    min-width: 0;
+  }
+
+  .board .fighter .caption {
+    width: max-content;
+    left: 50%;
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+
+  .board .total.mine {
+    padding-inline: 8% 5%;
+  }
+  .board .total.theirs {
+    padding-inline: 5% 8%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 530px) {
+  .board .gem-heading {
+    position: static;
+    display: grid;
+    max-width: 330px;
+    column-gap: 6px;
+  }
+
+  .board .gem-heading #gem-label {
+    display: block;
+  }
+  .board #timeline {
+    width: 100%;
+  }
+
+  .board .item-band #items:has(button + button) {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px 3px;
+  }
+
+  .board #items small {
+    grid-column: 1 / -1;
+    line-height: 1.1;
+  }
+  .board #items button {
+    gap: 2px;
+    padding-inline: 0;
+  }
+  .board #items .token {
+    width: 16px;
+  }
+}

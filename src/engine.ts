@@ -1,22 +1,54 @@
 import {
-  boardLimit, defaultTray, elements, items, openingRollDuration, pendingQueueLimit, rewards,
-  roundDuration, segmentDuration, standardRollDuration, traySize,
+  boardLimit,
+  defaultTray,
+  elements,
+  items,
+  openingRollDuration,
+  pendingQueueLimit,
+  rewards,
+  roundDuration,
+  segmentDuration,
+  standardRollDuration,
+  traySize,
 } from './types.ts'
-import type { Action, Die, Element, GameEvent, Gem, Grade, Item, Pair, QueueEntry, Side, State } from './types.ts'
+import type {
+  Action,
+  Die,
+  Element,
+  GameEvent,
+  Gem,
+  Grade,
+  Item,
+  Pair,
+  QueueEntry,
+  Side,
+  State,
+} from './types.ts'
 
 export { createCpu } from './cpu.ts'
 
-const elemental = elements.filter(element => element !== 'generic')
-const opponent = (side: Side): Side => side === 0 ? 1 : 0
+const elemental = elements.filter((element) => element !== 'generic')
+const opponent = (side: Side): Side => (side === 0 ? 1 : 0)
 const pick = <T>(options: readonly T[], rng: () => number): T => options[Math.floor(rng() * options.length)]
 const roll = (rng: () => number) => 1 + Math.floor(rng() * 6)
 const gradeWeight: Record<Grade, number> = {
-  unrevealed: 0, contested: 0, cracked: 0.9, refined: 1.05, flawless: 1.15, mythic: 1.3,
+  unrevealed: 0,
+  contested: 0,
+  cracked: 0.9,
+  refined: 1.05,
+  flawless: 1.15,
+  mythic: 1.3,
 }
 
-function record(s: State, kind: GameEvent['kind'], side: Side|null, amount?: number, item?: Item): number {
+function record(s: State, kind: GameEvent['kind'], side: Side | null, amount?: number, item?: Item): number {
   const id = (s.events.at(-1)?.id ?? 0) + 1
-  s.events.push({ id, kind, side, ...(amount === undefined ? {} : { amount }), ...(item === undefined ? {} : { item }) })
+  s.events.push({
+    id,
+    kind,
+    side,
+    ...(amount === undefined ? {} : { amount }),
+    ...(item === undefined ? {} : { item }),
+  })
   if (s.events.length > 16) s.events.shift()
   return id
 }
@@ -29,17 +61,44 @@ function newGems(rng: () => number): Gem[] {
     order[index] = order[other]
     order[other] = reward
   }
-  return order.map(reward => ({
-    reward, control: [0, 0], winner: null, damage: 0, grade: 'unrevealed', score: 0, purity: 0, tied: false,
+  return order.map((reward) => ({
+    reward,
+    control: [0, 0],
+    winner: null,
+    damage: 0,
+    grade: 'unrevealed',
+    score: 0,
+    purity: 0,
+    tied: false,
   }))
 }
 
-export function createGame(trays: Pair<Element[]>, rng = Math.random, startingItems: Pair<Item[]> = [[], []]): State {
+export function createGame(
+  trays: Pair<Element[]>,
+  rng = Math.random,
+  startingItems: Pair<Item[]> = [[], []],
+): State {
   return {
-    phase: 'play', winner: null, hp: [100, 100], inventory: [startingItems[0].slice(0, 2), startingItems[1].slice(0, 2)],
-    charm: [0, 0], charmSlot: [null, null],
-    trays: [defaultTray.map((fallback, slot) => trays[0][slot] ?? fallback), defaultTray.map((fallback, slot) => trays[1][slot] ?? fallback)],
-    spent: [[], []], queue: [], rolling: null, dice: [], round: 1, segment: 0, elapsed: 0, gems: newGems(rng), wager: null, events: [],
+    phase: 'play',
+    winner: null,
+    hp: [100, 100],
+    inventory: [startingItems[0].slice(0, 2), startingItems[1].slice(0, 2)],
+    charm: [0, 0],
+    charmSlot: [null, null],
+    trays: [
+      defaultTray.map((fallback, slot) => trays[0][slot] ?? fallback),
+      defaultTray.map((fallback, slot) => trays[1][slot] ?? fallback),
+    ],
+    spent: [[], []],
+    queue: [],
+    rolling: null,
+    dice: [],
+    round: 1,
+    segment: 0,
+    elapsed: 0,
+    gems: newGems(rng),
+    wager: null,
+    events: [],
   }
 }
 
@@ -118,17 +177,21 @@ function nextGem(s: State, rng: () => number) {
   record(s, 'round', null, s.round)
 }
 
-const gradesByScore = ['unrevealed','contested','cracked','refined','flawless','mythic'] as const
+const gradesByScore = ['unrevealed', 'contested', 'cracked', 'refined', 'flawless', 'mythic'] as const
 
-export function gemGrade([first, second]: Pair<number>): Pick<Gem, 'winner'|'tied'|'purity'|'score'|'grade'> {
+export function gemGrade([first, second]: Pair<number>): Pick<
+  Gem,
+  'winner' | 'tied' | 'purity' | 'score' | 'grade'
+> {
   const winner = first === second ? null : first > second ? 0 : 1
   const tied = first === second && first > 0
-  const purity = tied ? .5 : Math.max(first, second) / 10
-  const score = winner === null ? (tied ? 2 : 1) : purity >= .9 ? 5 : purity >= .7 ? 4 : purity >= .6 ? 3 : 2
+  const purity = tied ? 0.5 : Math.max(first, second) / 10
+  const score =
+    winner === null ? (tied ? 2 : 1) : purity >= 0.9 ? 5 : purity >= 0.7 ? 4 : purity >= 0.6 ? 3 : 2
   return { winner, tied, purity, score, grade: gradesByScore[score] }
 }
 
-export function gemDamage(gem: Pick<Gem, 'grade'|'purity'|'tied'>): number {
+export function gemDamage(gem: Pick<Gem, 'grade' | 'purity' | 'tied'>): number {
   return gem.tied ? 4 : Math.round(gem.purity * 18 * gradeWeight[gem.grade])
 }
 
@@ -138,9 +201,11 @@ function grant(s: State, gem: Gem, side: Side, rng: () => number) {
   if (gem.reward === 'grant-random') s.trays[side].push(pick(elemental, rng))
   if (gem.reward === 'grant-counter') {
     const rival = opponent(side)
-    const eligible = s.trays[rival].filter((element, slot) => element !== 'generic' && !s.spent[rival].includes(slot))
+    const eligible = s.trays[rival].filter(
+      (element, slot) => element !== 'generic' && !s.spent[rival].includes(slot),
+    )
     const target = eligible.length ? pick(eligible, rng) : undefined
-    s.trays[side].push(elemental.find(element => target && beats(element, target)) ?? pick(elemental, rng))
+    s.trays[side].push(elemental.find((element) => target && beats(element, target)) ?? pick(elemental, rng))
   }
   if (s.trays[side].length > slot) record(s, 'grant', side, slot)
 }
@@ -173,7 +238,7 @@ function resolveGem(s: State, rng: () => number) {
   nextGem(s, rng)
 }
 
-function finishWager(s: State, result: 'cash-out'|'stolen'|'bust'|'paid', rng: () => number) {
+function finishWager(s: State, result: 'cash-out' | 'stolen' | 'bust' | 'paid', rng: () => number) {
   const wager = s.wager!
   const owner = wager.owner
   if (result === 'cash-out') record(s, 'pass', owner)
@@ -240,6 +305,11 @@ function startRoll(s: State) {
   s.rolling = { ...entry, rolled: null, remain: duration, duration }
 }
 
+export function queueFull(s: Pick<State, 'queue' | 'rolling'>): boolean {
+  const preparing = s.rolling?.rolled === null
+  return s.queue.length + (preparing ? 1 : 0) >= pendingQueueLimit
+}
+
 function enqueue(s: State, entry: QueueEntry) {
   s.queue.push(entry)
   startRoll(s)
@@ -258,7 +328,7 @@ function revealRoll(s: State, rng: () => number) {
   }
 }
 
-export function counterTarget(s: State, side: Side, element: Element): Die|undefined {
+export function counterTarget(s: State, side: Side, element: Element): Die | undefined {
   for (let index = s.dice.length - 1; index >= 0; index--) {
     const die = s.dice[index]
     if (die.side === side && die.element === element) continue
@@ -276,14 +346,19 @@ function contact(s: State, incoming: Die, target?: Die) {
     strikes.push([left, right], [right, left])
   }
   for (const [attacker, target] of strikes) {
-    if (attacker.side === target.side || !beats(attacker.element, target.element) ||
-        target.damagedBy?.includes(attacker.id) || target.value === 0) continue
+    if (
+      attacker.side === target.side ||
+      !beats(attacker.element, target.element) ||
+      target.damagedBy?.includes(attacker.id) ||
+      target.value === 0
+    )
+      continue
     target.damagedBy ??= []
     target.damagedBy.push(attacker.id)
     target.value--
     record(s, 'counter', attacker.side, target.value)
   }
-  s.dice = s.dice.filter(die => die.value > 0)
+  s.dice = s.dice.filter((die) => die.value > 0)
 }
 
 function landRoll(s: State) {
@@ -295,7 +370,15 @@ function landRoll(s: State) {
   } else if (s.dice.length < boardLimit) {
     const value = active.rolled!
     const id = record(s, 'throw', active.side, value)
-    const die: Die = { id, side: active.side, slot: active.slot, element: active.element, rolled: value, value, expires: s.elapsed + segmentDuration }
+    const die: Die = {
+      id,
+      side: active.side,
+      slot: active.slot,
+      element: active.element,
+      rolled: value,
+      value,
+      expires: s.elapsed + segmentDuration,
+    }
     const target = counterTarget(s, die.side, die.element)
     s.dice.push(die)
     contact(s, die, target)
@@ -330,8 +413,8 @@ export function advance(s: State, ms: number, rng = Math.random): void {
       const [first, second] = scores(s)
       if (first !== second) s.gems[s.segment].control[first > second ? 0 : 1]++
     }
-    if (s.dice.some(die => die.expires <= s.elapsed)) {
-      s.dice = s.dice.filter(die => die.expires > s.elapsed)
+    if (s.dice.some((die) => die.expires <= s.elapsed)) {
+      s.dice = s.dice.filter((die) => die.expires > s.elapsed)
     }
     if (sample && s.elapsed % segmentDuration === 0) resolveGem(s, rng)
     if (s.phase !== 'play') return
@@ -359,7 +442,7 @@ function useItem(s: State, side: Side, slot: number) {
     record(s, 'item', side, 3, item)
     return true
   } else {
-    if (s.queue.length >= pendingQueueLimit) return false
+    if (queueFull(s)) return false
     enqueue(s, { side, slot: -1, element: 'void' })
   }
   consumeItem(s, side, slot)
@@ -373,7 +456,7 @@ export function act(s: State, side: Side, action: Action, rng = Math.random): bo
   if (action.type !== 'throw') return false
   const { slot } = action
   const element = s.trays[side][slot]
-  if (!element || s.spent[side].includes(slot) || s.queue.length >= pendingQueueLimit) return false
+  if (!element || s.spent[side].includes(slot) || queueFull(s)) return false
   s.spent[side].push(slot)
   enqueue(s, { side, slot, element })
   return true

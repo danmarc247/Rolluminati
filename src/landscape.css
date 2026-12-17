@@ -1,0 +1,256 @@
+@media (orientation: landscape) {
+  .casting .company .kit {
+    column-gap: clamp(5px, 1.2vw, 14px);
+  }
+
+  .board .rail {
+    display: grid;
+    grid-template-columns: repeat(2, 44px) minmax(0, 1fr) repeat(2, 44px);
+  }
+
+  .board .rail #round,
+  .board .rail #clock {
+    grid-column: 3;
+    justify-self: center;
+    min-width: 0;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .board .rail #light {
+    grid-column: 4;
+  }
+  .board .rail #music {
+    grid-column: 5;
+  }
+
+  .board .hand .tray.extended {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 550px) {
+  .invitation .action {
+    min-height: 44px;
+  }
+
+  .company {
+    width: min(100%, 915px);
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    grid-template-areas:
+      'heading heading'
+      'roles roles'
+      'cast kit'
+      'cast difficulty'
+      'cast begin';
+    align-content: center;
+    gap: clamp(6px, 2dvh, 12px) clamp(13px, 3vw, 35px);
+    padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+    padding-inline: max(clamp(15px, 5vw, 36px), env(safe-area-inset-left))
+      max(clamp(15px, 5vw, 36px), env(safe-area-inset-right));
+  }
+
+  .company .cast-head {
+    grid-area: heading;
+  }
+  .company .roles {
+    grid-area: roles;
+  }
+  .company .cast {
+    grid-area: cast;
+  }
+  .casting .company .kit {
+    grid-area: kit;
+    grid-template-columns: minmax(0, 1.5fr) minmax(104px, 1fr);
+  }
+  .company .segmented {
+    grid-area: difficulty;
+  }
+  .company #begin {
+    grid-area: begin;
+  }
+
+  .company .animal {
+    min-width: 0;
+    gap: clamp(5px, 1.5vw, 12px);
+  }
+
+  .company .animal .portrait {
+    width: clamp(44px, 16dvh, 79px);
+    flex-shrink: 0;
+  }
+
+  .company .roles button {
+    min-height: 44px;
+  }
+  .company .kit .mini-tray {
+    gap: 2px;
+  }
+  .company .kit .mini-tray .tile {
+    width: clamp(13px, 2.45vw, 21px);
+  }
+  .company .kit #edit-items {
+    gap: 5px;
+  }
+  .company .kit #edit-items span {
+    font-size: 15px;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  #panel {
+    width: min(96vw, 520px);
+    max-height: calc(100dvh - max(14px, env(safe-area-inset-top)) - max(14px, env(safe-area-inset-bottom)));
+  }
+
+  #panel article {
+    padding: 14px 22px 18px;
+  }
+  #panel article > #heading {
+    font-size: clamp(24px, 7dvh, 32px);
+  }
+  #panel .edit-grid {
+    margin-block: 9px;
+  }
+  #panel .options {
+    gap: 5px;
+  }
+  #panel .options .row {
+    padding-block: 1px 3px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 530px) {
+  .board {
+    --slot: clamp(30px, 8.5dvh, 44px);
+    --portrait: clamp(41px, 12dvh, 62px);
+    --circle: clamp(36px, 10.1dvh, 54px);
+  }
+
+  .board .table {
+    width: min(100%, 1060px);
+    grid-template-rows: 44px auto minmax(0, 1fr) auto;
+    row-gap: clamp(4px, 1.3dvh, 7px);
+    padding: max(5px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+
+  .board .rail {
+    position: relative;
+    inset: auto;
+    row-gap: 0;
+    grid-template-rows: 1fr 1fr;
+    column-gap: clamp(4px, 1.3vw, 11px);
+  }
+
+  .board .rail #round {
+    display: block;
+    grid-row: 1;
+    font-size: 10px;
+  }
+  .board .rail #clock {
+    position: static;
+    grid-row: 2;
+    margin: 0;
+    font-size: 20px;
+  }
+  .board .rail #light {
+    position: static;
+  }
+
+  .board .rivals {
+    grid-template-columns: 1fr minmax(0, 2fr) 1fr;
+  }
+  .board .fighter.theirs {
+    grid-template-columns: minmax(0, 1fr) var(--portrait);
+  }
+  .board .fighter.theirs .faces {
+    grid-column: 2;
+  }
+  .board .fighter.theirs :is(.caption, .hp, b) {
+    grid-column: 1;
+  }
+  .board .rivals .caption {
+    margin-top: 0;
+    white-space: nowrap;
+  }
+  .board .jewels .reward-place {
+    margin-top: 0;
+  }
+  .board #timeline {
+    max-width: 330px;
+  }
+
+  .board .round-dial {
+    margin-inline: auto;
+  }
+  .board .ownership {
+    margin-block: 4px 2px;
+  }
+  .board #lead {
+    font-size: 14px;
+  }
+  .board .zone > .lane {
+    --play-chip: clamp(20px, min(5.1dvh, (100cqw - 90px) / 10), 30px);
+  }
+  .board .lane {
+    gap: 3px 8px;
+  }
+  .board .commentary {
+    grid-column: 1 / -1;
+  }
+
+  .board .hand {
+    width: min(100%, 900px);
+    grid-template-columns: minmax(112px, 1fr) minmax(0, 4.5fr);
+    gap: 0 8px;
+  }
+
+  .board .item-band #lineup {
+    display: block;
+    font-size: 10px;
+  }
+  .board .item-band #lineup.occupied {
+    display: flex;
+    gap: 4px;
+  }
+  .board .item-band #items {
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+
+  .board #items small:empty {
+    display: none;
+  }
+  .board #items button {
+    min-height: 32px;
+    padding-inline: 5px;
+  }
+  .board .slot {
+    gap: 3px;
+  }
+  .board .slot small {
+    display: block;
+    font-size: 11px;
+  }
+
+  .board .stake {
+    width: min(460px, calc(100% - 34px));
+    max-height: calc(100dvh - 26px);
+    padding: 12px 20px;
+  }
+  .board .stake p {
+    min-height: 0;
+  }
+  .board .stake .bet-rolls,
+  .board .stake .choices {
+    margin-block: 8px;
+  }
+  .board .stake .choices .action {
+    min-height: 44px;
+  }
+}

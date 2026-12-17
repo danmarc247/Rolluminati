@@ -1,0 +1,689 @@
+/* Register every brass cutout against its bounds in the same 1024 × 1536 folio. */
+.rail :is(#pause, #music)::before,
+.switch i,
+.switch i:before,
+.switch i:after,
+.board .jewel:before,
+.board .total:before,
+.board .beat:before,
+.board #count b:before,
+.options .playlist:after,
+.options #gallery:after,
+.ownership:before,
+.ownership:after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: url(/art/gauge.webp) no-repeat;
+  background-size: calc(102400% / var(--gw)) calc(153600% / var(--gh));
+  background-position: calc(var(--gx1) * 100% / (1024 - var(--gw)))
+    calc(var(--gy1) * 100% / (1536 - var(--gh)));
+}
+.rail :is(#pause, #music, #light) {
+  position: relative;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.rail :is(#pause, #music) {
+  --gw: 248;
+  --gh: 250;
+  --gy1: 26;
+  --gx1: 13;
+  transition:
+    filter 0.6s,
+    scale 0.55s;
+}
+.rail #pause[aria-label='Leave room'] {
+  --gx1: 515;
+}
+.rail #pause svg {
+  display: none;
+}
+.rail #music {
+  --gx1: 265;
+}
+.rail button:is(:hover, :focus-visible) {
+  filter: brightness(1.16);
+  scale: 1.04;
+}
+.rail :is(#pause, #music)::after,
+.switch i:after {
+  animation: metal-shine 19.2s -5.3s ease-in-out infinite;
+}
+.rail :is(#pause, #music)::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 27% 19%, #fde4a461, transparent 58%);
+}
+.rail #music::after {
+  animation-delay: -13s;
+}
+@keyframes metal-shine {
+  0%,
+  30%,
+  100% {
+    opacity: 0.13;
+  }
+  40% {
+    opacity: 0.86;
+  }
+  59% {
+    opacity: 0.07;
+  }
+}
+/* The lever always stays above the enamel in both states. */
+.options .switch i {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 31px;
+  border: none;
+  padding: 0;
+  --gw: 494;
+  --gh: 201;
+  --gy1: 748;
+  --gx1: 6;
+  border-radius: 16px;
+}
+.options .switch i::before {
+  --gx1: 520;
+  opacity: 0;
+  transition: opacity 0.66s var(--drift);
+}
+.options .switch[aria-checked='true'] i::before {
+  opacity: 1;
+}
+.options .switch i::after {
+  --gx1: 764;
+  --gy1: 24;
+  --gw: 252;
+  --gh: 252;
+  width: 30px;
+  height: 30px;
+  inset: 0.5px auto auto 2px;
+  transform: none;
+  animation: none;
+  filter: drop-shadow(0 1px 2px #1c0c05);
+  transition:
+    transform 0.65s var(--out),
+    filter 0.65s;
+}
+.options .switch:hover i::after {
+  filter: drop-shadow(0 2px 3px #261004) brightness(1.16);
+}
+.options .switch[aria-checked='true'] i::after {
+  transform: translateX(38px) rotate(60deg);
+}
+dialog .options .row {
+  font: 400 20px/1.1 var(--display);
+  text-transform: none;
+  color: #f4dfb9;
+}
+dialog .level {
+  font: 400 20px var(--display);
+}
+.options .playlist #track {
+  font: 500 17px var(--body);
+}
+.options .playlist small {
+  font: 700 14px var(--body);
+  margin-bottom: 3px;
+}
+.options :is(.playlist, #gallery) svg {
+  display: none;
+}
+.options :is(.playlist, #gallery):after {
+  position: relative;
+  --gx1: 514;
+  --gy1: 22;
+  --gw: 247;
+  --gh: 256;
+  transform: scaleX(-1);
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  transition: translate 0.44s var(--out);
+}
+.options :is(.playlist, #gallery):hover:after {
+  translate: 2px 0;
+}
+#gallery {
+  font-size: 19px;
+}
+.board .jewel:before {
+  --gx1: 14;
+  --gy1: 286;
+  --gw: 250;
+  --gh: 256;
+  inset: -14%;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+  filter: drop-shadow(0 1px 2px #1d100a);
+  transition: filter 0.72s;
+}
+.board .jewel.heal:before {
+  --gx1: 263;
+}
+.board .jewel.double:before {
+  --gx1: 512;
+}
+.board .jewel.wager:before {
+  --gx1: 762;
+}
+.board .jewel .icon {
+  display: none;
+}
+.board .jewel.current:before {
+  filter: drop-shadow(0 0 4px #ffcb71bf) brightness(1.2);
+}
+.board .jewel:is(.mine, .theirs):before {
+  filter: drop-shadow(0 0 3px var(--team));
+}
+.board .jewel:not(.current) {
+  opacity: 0.9;
+}
+.board .jewel.draw {
+  opacity: 0.43;
+}
+.board .jewel {
+  transition:
+    filter 0.45s,
+    scale 0.45s;
+}
+.board .jewel:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 38% 30%, #fff5b877, transparent 48%);
+  animation: metal-shine 9s ease infinite;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.board .jewel:nth-child(2n):after {
+  animation-delay: -3.7s;
+}
+.board .jewel:nth-child(3n):after {
+  animation-delay: -1.3s;
+}
+.board .jewel.current:after {
+  animation-duration: 3.3s;
+}
+.board .jewel:hover {
+  filter: brightness(1.25);
+  scale: 1.08;
+}
+.board .jewel small {
+  top: 111%;
+  font-size: clamp(10px, 2.4vw, 14px);
+}
+.board .jewels {
+  row-gap: clamp(8px, 1.3dvh, 15px);
+}
+.board #reward {
+  margin-top: 8px;
+}
+.board .total {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  min-width: 0;
+  width: 98%;
+  padding: 5px 7% 5px 17%;
+  gap: 0 3px;
+  min-height: clamp(43px, 6.3dvh, 74px);
+}
+.board .total.theirs {
+  padding: 5px 17% 5px 7%;
+}
+.board .total::before {
+  --gx1: 0;
+  --gy1: 550;
+  --gw: 511;
+  --gh: 183;
+  inset: -6% -3%;
+  z-index: -1;
+}
+.board .total.theirs::before {
+  --gx1: 513;
+}
+.board .total.ahead:before {
+  filter: brightness(1.19) drop-shadow(0 0 5px #ffda7d25);
+}
+.board .total b {
+  font-size: clamp(27px, min(9.7vw, 4.6dvh), 50px);
+}
+.board .total small,
+.board .total span {
+  font-size: clamp(12px, min(3.65vw, 1.8dvh), 17px);
+  line-height: 1.08;
+}
+.board .beat:before,
+.board #count b:before {
+  --gx1: 5;
+  --gy1: 971;
+  --gw: 522;
+  --gh: 529;
+  inset: -10%;
+  border: 0;
+  mask: none;
+  box-shadow: none;
+}
+.board #count b {
+  position: relative;
+  isolation: isolate;
+  box-shadow: none;
+  background: none;
+  border: 0;
+}
+.board #count b:before {
+  inset: -21%;
+  z-index: -1;
+}
+.board .dial {
+  inset: 6%;
+  box-shadow: none;
+  background: none;
+}
+.board .dial b {
+  font: 400 clamp(17px, 2.8dvh, 30px) var(--display);
+}
+.board .dial-ring {
+  stroke-width: 2.1;
+  stroke: #291f13;
+}
+.board .dial-arc {
+  stroke: #f8cc77;
+}
+.board .ownership {
+  border: 1px solid #ba954e9e;
+  overflow: visible;
+  margin-top: clamp(10px, 1.6dvh, 19px);
+  border-radius: 4px;
+  background: #1a110e;
+}
+.ownership:before,
+.ownership:after {
+  --gx1: 764;
+  --gy1: 24;
+  --gw: 252;
+  --gh: 252;
+  inset: -3px auto auto -6px;
+  width: 11px;
+  height: 11px;
+  z-index: 2;
+}
+.ownership:after {
+  left: auto;
+  right: -6px;
+}
+.board .commentary {
+  grid-column: 1/-1;
+  position: relative;
+  width: 100%;
+  margin-top: 2px;
+}
+.board #lead {
+  transition: opacity 0.22s;
+}
+.board #flash {
+  top: 0;
+  max-width: 100%;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0;
+  line-height: 1.2;
+  font-size: clamp(16px, 2.25dvh, 23px);
+  color: #ffdc94;
+}
+.board #items button {
+  background: none;
+  border: none;
+  gap: 4px;
+  padding: 0 3px;
+}
+.board #items .token {
+  width: 26px;
+}
+.board .slot b {
+  font-variant-numeric: tabular-nums;
+}
+.board .slot small {
+  font-weight: 700;
+  text-shadow: 0 1px 3px #100905;
+}
+.board .slot.away b {
+  color: #fff3dc;
+  text-shadow: 0 1px 4px #1b0904;
+}
+.board .jewels,
+.board .fighter {
+  align-self: center;
+}
+.board .hp,
+.board .life {
+  border-radius: 3px;
+}
+.board .slot.counter:enabled .tile {
+  outline: 1px solid #ffdc96;
+  outline-offset: 2px;
+  box-shadow: 0 0 14px #fbc46760;
+}
+.board .stake {
+  background:
+    linear-gradient(#1b100891, #12090590),
+    var(--felt-eclipse) center/100% 100%;
+  border-radius: 5px;
+}
+.daylight .board .stake {
+  background:
+    linear-gradient(#05161875, #05161865),
+    var(--felt-glass) center/100% 100%;
+}
+.room-players {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+.room-players .animal {
+  padding: 10px 0 5px;
+}
+.room-players .animal .portrait {
+  width: clamp(43px, 14vw, 76px);
+}
+.room-players .animal strong {
+  font-size: clamp(14px, 4.2vw, 18px);
+}
+@media (max-height: 700px) {
+  .board .jewels {
+    row-gap: 6px;
+  }
+  .board .dial b {
+    font-size: 17px;
+  }
+  .board #reward {
+    margin-top: 8px;
+  }
+  .board .jewel small {
+    font-size: 10px;
+  }
+  .board .total b {
+    font-size: 26px;
+  }
+  .board .total small,
+  .board .total span {
+    font-size: 12px;
+  }
+  .board .stake {
+    max-height: 85dvh;
+    overflow-y: auto;
+    padding: 17px 14px;
+  }
+}
+@media (min-height: 701px) and (max-width: 365px) {
+  .board .total b {
+    font-size: 28px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .board .rail #light {
+    position: absolute;
+  }
+  .board .jewels {
+    row-gap: 1px;
+  }
+  .board .jewel small {
+    top: 92%;
+  }
+  .board #reward {
+    margin-top: 7px;
+  }
+}
+
+/* Reflections are short-lived and don't obscure hit targets or alter flow. */
+button:where(:not(.action)),
+.level {
+  position: relative;
+}
+.reflection {
+  position: absolute;
+  display: block;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  background: radial-gradient(ellipse closest-side, #fff5c04a, #ffd77a1c 46%, transparent 99%);
+  transition:
+    opacity 0.43s,
+    translate 0.6s var(--out);
+  border-radius: 50%;
+  mix-blend-mode: screen;
+}
+.daylight .reflection {
+  background: radial-gradient(ellipse closest-side, #fff9d859, #fff3be20 45%, transparent 99%);
+}
+.reflection.lit {
+  opacity: 0.82;
+}
+:is(.row, .animal, .slot, .switch) > .reflection {
+  inset: 8% 17%;
+  max-height: 70px;
+}
+dialog .reflection {
+  margin: 0;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root) {
+  animation-duration: 1s;
+}
+::view-transition-old(root) {
+  animation: depart 0.85s var(--drift) both;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: arrive 1.02s var(--drift) both;
+  mix-blend-mode: normal;
+}
+@keyframes depart {
+  to {
+    opacity: 0;
+    transform: scale(1.034);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.982);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+dialog .palette button {
+  min-width: 44px;
+}
+.board .total b {
+  line-height: 0.96;
+  padding-bottom: 0.11em;
+}
+.board .total.mine {
+  padding-inline-end: 9%;
+}
+.board #items button {
+  min-height: 44px;
+}
+@media (max-height: 700px) {
+  .options {
+    gap: 4px;
+  }
+  dialog article:has(.options, .edit-grid) {
+    padding-block: 14px;
+  }
+  .options .row {
+    padding-block: 2px;
+  }
+  dialog:has(.edit-grid) .cycle {
+    margin-block: 8px;
+  }
+  dialog:has(.edit-grid) .edit-grid {
+    gap: 4px;
+    margin-block: 7px;
+  }
+  dialog:has(.edit-grid) .palette {
+    margin-block: 5px;
+  }
+}
+@media (max-height: 600px) {
+  dialog article:has(.options, .edit-grid) {
+    padding-block: 11px;
+  }
+  dialog:has(.options) .stack {
+    gap: 1px;
+  }
+  dialog:has(.options) h2,
+  dialog:has(.edit-grid) h2 {
+    margin-bottom: 7px;
+  }
+  dialog:has(.edit-grid) p {
+    font-size: 15px;
+    line-height: 1.13;
+  }
+  dialog:has(.edit-grid) .cycle {
+    margin: 5px auto;
+    gap: 2px;
+  }
+  dialog:has(.edit-grid) .cycle > div {
+    gap: 1px;
+  }
+  .options p {
+    font-size: 14px;
+  }
+  .options .playlist #track {
+    font-size: 15px;
+  }
+  .level input {
+    height: 40px;
+  }
+  .level::before {
+    bottom: 3px;
+  }
+  .board .item-band {
+    gap: 4px;
+  }
+  .board #items button {
+    font-size: 13px;
+    padding: 0;
+  }
+}
+
+.board .landing span {
+  background:
+    linear-gradient(145deg, #0002, transparent 58%, #0004), color-mix(in srgb, var(--die), black 26%);
+  color: #fff7d9;
+  text-shadow: 0 1px 3px #000;
+}
+.board #round {
+  color: #ffdc9e;
+  text-shadow:
+    0 1px 3px #080501,
+    0 0 4px #0a0603,
+    0 0 7px #0a0603;
+}
+.board .rail #round {
+  background: radial-gradient(ellipse at 50% 50%, #09070599, transparent 75%);
+}
+.board .rail {
+  grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+}
+.board .rail :is(#round, #clock) {
+  translate: calc(22px + clamp(2.5px, 1.2vw, 8px)) 0;
+}
+.board .total b {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.atelier .atelier-select-cover:disabled {
+  opacity: 1;
+  color: #e4c28e;
+}
+.daylight .atelier {
+  --ink: #051f23;
+  --ivory: #fff0d6;
+  --rule: #be9161;
+  --brass: #eac383;
+  --oxblood: #104247;
+  background: radial-gradient(ellipse at top, #14444a, transparent 36rem), var(--ink);
+}
+.atelier .atelier-back,
+.atelier :is(.atelier-prev, .atelier-next, .atelier-roll, .atelier-select-cover) {
+  border: 0;
+  background: transparent;
+  isolation: isolate;
+  font: 400 18px var(--display);
+  text-shadow: 0 1px 3px #160c06;
+}
+.atelier :is(.atelier-back, .atelier-prev, .atelier-next, .atelier-roll, .atelier-select-cover)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: url('/art/enamel.webp') center 36.12%/100% 700% no-repeat;
+}
+.atelier :is(.atelier-next, .atelier-prev)::before {
+  background: url('/art/inlay.webp') 34.35% 56.9%/430.25% 645.38% no-repeat;
+}
+.atelier .atelier-next::before {
+  transform: scaleX(-1);
+}
+.atelier :is(.atelier-next, .atelier-prev) .icon {
+  visibility: hidden;
+}
+.atelier
+  :is(.atelier-prev, .atelier-next, .atelier-roll, .atelier-select-cover, .atelier-back):hover:enabled {
+  filter: brightness(1.16);
+  background: none;
+}
+@media (max-height: 700px) {
+  .atelier .atelier-art,
+  .atelier .atelier-art picture,
+  .atelier .atelier-art img {
+    max-height: 40dvh;
+  }
+  .atelier {
+    padding-block: 14px;
+  }
+  .atelier .atelier-folio {
+    margin-top: 14px;
+  }
+  .atelier .atelier-caption {
+    gap: 7px;
+    min-height: 0;
+    padding: 6px 0;
+  }
+  .atelier .atelier-folio h2 {
+    margin-bottom: 7px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .board .item-band {
+    gap: 1px;
+  }
+  .board .rail #clock {
+    translate: 0;
+  }
+  .board #items button {
+    min-height: 34px;
+  }
+}

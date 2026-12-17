@@ -3,13 +3,12 @@ import type { Item, Pair, State } from './types'
 
 const animals = [0, 1, 2, 3] as const
 const gifts: readonly Item[] = ['charm', 'potion', 'feather', 'void']
-const endlessGifts = ['void', 'potion', 'feather'] as const
 const maximumWins = Math.floor(Number.MAX_SAFE_INTEGER / 100)
 const boardLimit = 100
 const nameLimit = 20
 
 export const leaderboardKey = 'rolluminati_leaderboard_v1'
-export type AnimalId = typeof animals[number]
+export type AnimalId = (typeof animals)[number]
 
 export type CampaignRun = {
   player: AnimalId
@@ -42,7 +41,7 @@ type ScoreStorage = Pick<Storage, 'getItem' | 'setItem'>
 type MatchResult = Pick<State, 'phase' | 'winner' | 'hp'> & Partial<Pick<State, 'inventory'>>
 
 function isAnimal(value: unknown): value is AnimalId {
-  return animals.some(animal => value === animal)
+  return animals.some((animal) => value === animal)
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -54,29 +53,44 @@ function integer(value: unknown, min: number, max: number): value is number {
 }
 
 function itemList(value: unknown): value is Item[] {
-  return Array.isArray(value) && value.length <= 2 && value.every(item => items.includes(item))
+  return Array.isArray(value) && value.length <= 2 && value.every((item) => items.includes(item))
 }
 
 export function createCampaign(player: number, rng = Math.random): CampaignRun {
   if (!isAnimal(player)) throw new RangeError('Choose a valid duelist.')
-  const rivals = animals.filter(animal => animal !== player)
+  const rivals = animals.filter((animal) => animal !== player)
   for (let index = rivals.length - 1; index > 0; index--) {
     const other = Math.floor(rng() * (index + 1))
     ;[rivals[index], rivals[other]] = [rivals[other], rivals[index]]
   }
   return {
-    player, opponents: [rivals[0], rivals[1], rivals[2], player], opponent: rivals[0],
-    stage: 0, mode: 'campaign', status: 'active', endlessWins: 0, score: 0,
-    playerItems: [], cpuItems: [],
+    player,
+    opponents: [rivals[0], rivals[1], rivals[2], player],
+    opponent: rivals[0],
+    stage: 0,
+    mode: 'campaign',
+    status: 'active',
+    endlessWins: 0,
+    score: 0,
+    playerItems: [],
+    cpuItems: [],
   }
 }
 
 export function campaignMatch(run: CampaignRun): CampaignMatch {
   return {
-    phase: run.mode, opponent: run.opponent,
+    phase: run.mode,
+    opponent: run.opponent,
     number: run.mode === 'campaign' ? run.stage + 1 : animals.length + run.endlessWins + 1,
     inventory: run.mode === 'campaign' ? [[gifts[run.stage]], []] : [[...run.playerItems], [...run.cpuItems]],
   }
+}
+
+/** Both the exhibition Random option and Endless confirmation draw distinct items. */
+export function randomItems(rng = Math.random): Item[] {
+  const options = items.slice()
+  const first = options.splice(Math.floor(rng() * options.length), 1)[0]
+  return [first, options[Math.floor(rng() * options.length)]]
 }
 
 export function advanceCampaign(run: CampaignRun, result: MatchResult, rng = Math.random): CampaignRun {
@@ -91,36 +105,74 @@ export function advanceCampaign(run: CampaignRun, result: MatchResult, rng = Mat
     return { ...run, stage, opponent: run.opponents[stage], score }
   }
 
-  const rivals = animals.filter(animal => animal !== run.player)
+  const rivals = animals.filter((animal) => animal !== run.player)
   const opponent = rivals[Math.floor(rng() * rivals.length)]
-  const cpuItems = Array.from({ length: 2 }, () => endlessGifts[Math.floor(rng() * endlessGifts.length)])
-  const playerItems = run.mode === 'endless' ? result.inventory?.[0] ?? run.playerItems : []
+  const cpuItems = randomItems(rng)
+  const playerItems = run.mode === 'endless' ? (result.inventory?.[0] ?? run.playerItems) : []
   const endlessWins = run.mode === 'endless' ? run.endlessWins + 1 : 0
   return {
-    ...run, mode: 'endless', stage: animals.length, opponent, score, endlessWins,
-    cpuItems, playerItems: [...playerItems],
+    ...run,
+    mode: 'endless',
+    stage: animals.length,
+    opponent,
+    score,
+    endlessWins,
+    cpuItems,
+    playerItems: [...playerItems],
   }
 }
 
 export function parseCampaign(value: unknown): CampaignRun | null {
   if (!record(value)) return null
-  const { player, opponents, opponent, stage, mode, status, endlessWins, score, playerItems, cpuItems } = value
-  if (!isAnimal(player) || !isAnimal(opponent) || !Array.isArray(opponents) || opponents.length !== animals.length ||
-      !opponents.every(isAnimal) || new Set(opponents).size !== animals.length || opponents.at(-1) !== player) return null
+  const { player, opponents, opponent, stage, mode, status, endlessWins, score, playerItems, cpuItems } =
+    value
+  if (
+    !isAnimal(player) ||
+    !isAnimal(opponent) ||
+    !Array.isArray(opponents) ||
+    opponents.length !== animals.length ||
+    !opponents.every(isAnimal) ||
+    new Set(opponents).size !== animals.length ||
+    opponents.at(-1) !== player
+  )
+    return null
   if (status !== 'active' && status !== 'lost') return null
   if (mode === 'campaign') {
-    if (!integer(stage, 0, animals.length - 1) || opponent !== opponents[stage] || endlessWins !== 0 ||
-        !itemList(playerItems) || playerItems.length !== 0 || !itemList(cpuItems) || cpuItems.length !== 0 ||
-        !integer(score, stage, stage * 100)) return null
+    if (
+      !integer(stage, 0, animals.length - 1) ||
+      opponent !== opponents[stage] ||
+      endlessWins !== 0 ||
+      !itemList(playerItems) ||
+      playerItems.length !== 0 ||
+      !itemList(cpuItems) ||
+      cpuItems.length !== 0 ||
+      !integer(score, stage, stage * 100)
+    )
+      return null
   } else if (mode === 'endless') {
-    if (stage !== animals.length || opponent === player || !integer(endlessWins, 0, maximumWins - animals.length) ||
-        !itemList(playerItems) || !itemList(cpuItems) || cpuItems.length !== 2 ||
-        !cpuItems.every(item => endlessGifts.some(gift => gift === item)) ||
-        !integer(score, stage + endlessWins, (stage + endlessWins) * 100)) return null
+    if (
+      stage !== animals.length ||
+      opponent === player ||
+      !integer(endlessWins, 0, maximumWins - animals.length) ||
+      !itemList(playerItems) ||
+      !itemList(cpuItems) ||
+      cpuItems.length !== 2 ||
+      cpuItems[0] === cpuItems[1] ||
+      !integer(score, stage + endlessWins, (stage + endlessWins) * 100)
+    )
+      return null
   } else return null
   return {
-    player, opponents: [opponents[0], opponents[1], opponents[2], opponents[3]], opponent, stage, mode, status,
-    endlessWins, score, playerItems: [...playerItems], cpuItems: [...cpuItems],
+    player,
+    opponents: [opponents[0], opponents[1], opponents[2], opponents[3]],
+    opponent,
+    stage,
+    mode,
+    status,
+    endlessWins,
+    score,
+    playerItems: [...playerItems],
+    cpuItems: [...cpuItems],
   }
 }
 
@@ -129,10 +181,18 @@ export function campaignScore(run: CampaignRun): number {
 }
 
 function validEntry(value: unknown): value is LeaderboardEntry {
-  return record(value) && typeof value.id === 'string' && value.id.length > 0 && value.id.length <= 100 &&
-    typeof value.name === 'string' && value.name.trim().length > 0 && value.name.length <= nameLimit &&
+  return (
+    record(value) &&
+    typeof value.id === 'string' &&
+    value.id.length > 0 &&
+    value.id.length <= 100 &&
+    typeof value.name === 'string' &&
+    value.name.trim().length > 0 &&
+    value.name.length <= nameLimit &&
     integer(value.score, 0, Number.MAX_SAFE_INTEGER) &&
-    typeof value.date === 'string' && Number.isFinite(Date.parse(value.date))
+    typeof value.date === 'string' &&
+    Number.isFinite(Date.parse(value.date))
+  )
 }
 
 function loadLeaderboard(storage: ScoreStorage): LeaderboardEntry[] {
@@ -146,12 +206,15 @@ function loadLeaderboard(storage: ScoreStorage): LeaderboardEntry[] {
   }
   if (!Array.isArray(entries)) return []
   const seen = new Set<string>()
-  return entries.filter((entry: unknown): entry is LeaderboardEntry => {
-    if (!validEntry(entry) || seen.has(entry.id)) return false
-    seen.add(entry.id)
-    return true
-  }).map(({ id, name, score, date }) => ({ id, name, score, date }))
-    .sort((a, b) => b.score - a.score).slice(0, boardLimit)
+  return entries
+    .filter((entry: unknown): entry is LeaderboardEntry => {
+      if (!validEntry(entry) || seen.has(entry.id)) return false
+      seen.add(entry.id)
+      return true
+    })
+    .map(({ id, name, score, date }) => ({ id, name, score, date }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, boardLimit)
 }
 
 export function readLeaderboard(storage?: ScoreStorage): LeaderboardEntry[] {
@@ -162,7 +225,11 @@ export function readLeaderboard(storage?: ScoreStorage): LeaderboardEntry[] {
   }
 }
 
-export function saveCampaignScore(run: CampaignRun, name: string, storage?: ScoreStorage): LeaderboardEntry[] | null {
+export function saveCampaignScore(
+  run: CampaignRun,
+  name: string,
+  storage?: ScoreStorage,
+): LeaderboardEntry[] | null {
   const clean = parseCampaign(run)
   const displayName = name.trim().slice(0, nameLimit)
   if (clean?.mode !== 'endless' || clean.status !== 'lost' || !displayName) return null
@@ -172,7 +239,8 @@ export function saveCampaignScore(run: CampaignRun, name: string, storage?: Scor
     const date = new Date().toISOString()
     const id = globalThis.crypto?.randomUUID?.() ?? `${date}-${Math.random().toString(36).slice(2)}`
     const updated = [...entries, { id, name: displayName, score: campaignScore(clean), date }]
-      .sort((a, b) => b.score - a.score).slice(0, boardLimit)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, boardLimit)
     device.setItem(leaderboardKey, JSON.stringify(updated))
     return updated
   } catch {

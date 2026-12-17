@@ -83,16 +83,21 @@ test('all 36 adjacent combinations hit once in the appropriate direction', () =>
   }
 })
 
-test('queued Void respects the three waiting slots, preserves the tail, and never occupies the board', () => {
+test('queued Void respects prep and animation limits, preserves the tail, and stays off the board', () => {
   const s = createGame([defaultTray, defaultTray], six, [['void'], []])
-  for (let slot = 0; slot < 4; slot++) assert.ok(act(s, 1, { type: 'throw', slot }))
+  for (let slot = 0; slot < 3; slot++) assert.ok(act(s, 1, { type: 'throw', slot }))
   assert.equal(act(s, 0, { type: 'use', slot: 0 }), false)
   assert.deepEqual(s.inventory[0], ['void'])
-  advance(s, 650, six)
+  advance(s, 150, six)
+  assert.ok(act(s, 1, { type: 'throw', slot: 3 }))
+  assert.equal(act(s, 0, { type: 'use', slot: 0 }), false)
+  advance(s, 500, six)
+  assert.equal(act(s, 0, { type: 'use', slot: 0 }), false)
+  advance(s, 500, six)
   assert.ok(act(s, 0, { type: 'use', slot: 0 }))
   advance(s, 1300, six)
   assert.ok(act(s, 0, { type: 'throw', slot: 0 }))
-  advance(s, 3899, six)
+  advance(s, 3399, six)
   assert.equal(s.rolling?.element, 'void')
   assert.equal(s.dice.length, 4)
   advance(s, 1, six)

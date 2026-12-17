@@ -1,0 +1,143 @@
+# Rolluminati V1 rules
+
+Designer reference for the original game's shared combat and the Redux V1 adaptation. The shared engine governs solo and private tables. The controller handles setup, presentation, intermissions, campaign progression, and saves. The [reference audit](docs/REFERENCE.md) records where the original's behavior or wording differs.
+
+## Start a duel
+
+| Mode | Duelist and dice | Starting items |
+| --- | --- | --- |
+| Exhibition | Select your duelist and a rival. Pick exactly eight dice. The CPU gets eight independently drawn from the six die types. | Choose up to two items. CPU equipment can mirror yours, consist of two distinct random items, or use a manual choice of zero to two items. |
+| Campaign | Select one duelist. The other three duelists appear in random order, followed by a mirror match. Each new challenger starts at 100 HP, as does the player. Set your first eight-die loadout, then keep or edit it between rounds. | The stage supplies the player's item. The original does not give the CPU a stage item. See the [Campaign table](#campaign-and-endless). |
+| Private duel | Each human brings a duelist, eight dice, and their own loadout to a two-seat room. If the duelists match, the host keeps the pick and the guest takes the next duelist in cast order. | Zero to two items per player. |
+
+Selections can repeat an element. The original editor begins with zero counted dice before the first loadout. Clear empties the draft, Shuffle draws eight, and Confirm requires eight. Redux always offers eight ready starter dice, in slot order Water, Fire, Grass, Ground, Electric, Fire, Water, Grass. You can begin with that hand without opening the editor. Subsequent edits start from the saved hand, and all eight selected dice start ready each round. Tray dice have no combat value until a throw resolves. Each fight opens at 100 HP per side, round 1, with no board dice, a fresh six-gem order, and a countdown.
+
+## Combat clock and dice
+
+- The combat clock runs for 60 seconds per round. Each of six gems occupies ten seconds of that clock. Countdown, solo pause, solo intermission, and a wager suspend combat time.
+- Throwing spends a tray slot immediately. That slot stays spent for the rest of the round, even if the die expires, is knocked down to zero, is cleared by Void, or cannot land because the board is full. Grant gems create extra slots. No player can have more than eleven slots in a single round.
+- Both players feed one shared FIFO and one resolution lane. The preparing entry counts toward the three-place queue. Once it reveals its face and begins the animation, it leaves the waiting queue and one more entry can join. During animation, up to three dice can wait behind the active roll. A standard entry prepares for 500 ms, then animates for 800 ms. The opening empty-board roll uses 150 ms and 500 ms within the first combat second. The face is drawn uniformly from 1–6 at reveal. The die enters the board in landing order after its animation, and only then do contact and pips apply.
+- A live die contributes its current pips for ten seconds after landing. The board holds up to ten dice combined. If a normal roll lands on a full board, it is discarded and its slot remains spent. Expiration removes the die and leaves the rest in order.
+- Solo's numeric countdown accepts up to three reservations and begins resolving them when combat starts. No item or wager actions happen during countdown. Private rooms start accepting actions once the server starts combat.
+
+### Contact
+
+| Die | Beats | Is beaten by |
+| --- | --- | --- |
+| Water | Fire | Electric |
+| Fire | Grass | Water |
+| Grass | Ground | Fire |
+| Ground | Electric | Grass |
+| Electric | Water | Ground |
+| Generic | — | — |
+
+A landing die makes contact with the die beside it. Opposing dice at any adjacent boundary can apply one pip of damage in the direction of the matchup. The die that lands can therefore take the hit. An incoming die can also attack the enemy at the far end of a contiguous friendly chain of the same element. A different friendly element or Generic breaks the chain. Generic neither deals nor receives elemental damage.
+
+Each attacker can damage the same target once. A second attacker can still take another pip from that target. A die with zero pips leaves the board and is already spent. An existing pair can first make contact after dice leave and a new die lands.
+
+## Claiming gems
+
+On each whole combat second, add the current live pips separately for both sides. The higher score takes that sample. Equal pip scores leave the sample neutral. Ten samples make a gem. The last sample belongs to the ending gem. Redux samples the existing board before a die expires or lands at that same instant. An in-progress roll can therefore miss the gem it was intended to win.
+
+The side with more samples wins. Purity is the number of winning samples divided by ten. Neutral seconds remain part of that denominator. A 6–2 split is 60% purity. Before resolution, the grade is Unrevealed. A 0–0 split is neutral and pays nothing. A positive equal split is Cracked with 50% purity, no claimant, and 4 damage to both sides, regardless of the gem type. A positive tie grants no dice, healing, or wager.
+
+| Winning samples | Grade | Grade score | Multiplier | Ordinary damage | Healing on a Heal gem |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 0, neither side earned a sample | Contested | 1 | 0 | 0 | 0 |
+| 1 | Cracked | 2 | 0.90 | 2 | 1 |
+| 2 | Cracked | 2 | 0.90 | 3 | 2 |
+| 3 | Cracked | 2 | 0.90 | 5 | 3 |
+| 4 | Cracked | 2 | 0.90 | 6 | 4 |
+| 5 | Cracked | 2 | 0.90 | 8 | 5 |
+| 6 | Refined | 3 | 1.05 | 11 | 8 |
+| 7 | Flawless | 4 | 1.15 | 14 | 10 |
+| 8 | Flawless | 4 | 1.15 | 17 | 11 |
+| 9 | Mythic | 5 | 1.30 | 21 | 14 |
+| 10 | Mythic | 5 | 1.30 | 23 | 16 |
+
+Ordinary damage rounds `18 × purity × multiplier` to the nearest integer. Healing rounds `12 × purity × multiplier` and caps the recipient at 100 HP. Each round shuffles exactly one of each gem below.
+
+| Gem | Clear claimant's payout |
+| --- | --- |
+| Damage | Apply ordinary damage to the opponent at the ten-second boundary. |
+| Heal | Apply ordinary damage to the opponent and heal the claimant. |
+| Generic grant | Apply ordinary damage and append one Generic die to the claimant's available tray. |
+| Random grant | Apply ordinary damage and append one random non-Generic elemental die. |
+| Counter grant | Apply ordinary damage. Draw from the opponent's unspent elemental dice and append an element that beats the sampled die. If the eligible tray is empty, append a random elemental die. |
+| Wager | Open an offer for the ordinary damage and an item. Pay damage only if the ensuing wager succeeds. |
+
+For a clear claimant, the initial roll on a granted die is fresh, just like any other legal throw. Any unspent granted dice disappear when the next round starts.
+
+## Wager
+
+The target is a uniformly drawn integer from 6–16. The displayed item is drawn from the same four-item pool for every offer. Combat time, expiry, and all queued rolls freeze while the offer and any turns are open. Human turns have no countdown. The sole claimant chooses before either side can roll.
+
+| State or action | Resolution |
+| --- | --- |
+| Cash Out | Close the wager, pay zero HP damage, and grant no item. The original's safe-strike prompt implies damage, but its result handler applies none. |
+| Wager | Start the claimant's turn. The claimant can roll up to three six-sided dice. |
+| Claimant hits target exactly | Pay full grade damage and award the displayed item if the claimant has a free slot. |
+| Claimant goes above target | The claimant takes 6 HP of self-damage. Finish immediately. |
+| Claimant Holds or rolls three times below target | Bank the claimant's positive total as the benchmark and open the opponent's steal turn. |
+| Stealer beats the bank without exceeding target | Deny both damage and item. The stealer receives no additional reward. |
+| Stealer exceeds target or uses three rolls without beating the bank | Pay the claimant's original full grade damage and the item if there is space. Matching the bank does not steal it. |
+
+Only the claimant can Hold, after at least one roll. Lucky Charm applies to combat dice only. An inventory at capacity still permits the full damage payout. A resolved wager proceeds to the next gem, the next round, or the knockout result as appropriate.
+
+## Items and knockout
+
+| Item | Rule |
+| --- | --- |
+| Healing Potion | Use in combat to restore up to 20 HP. Using it at 100 HP does nothing and keeps the item. |
+| Revive Feather | Acts automatically after damage would leave the owner at zero. Consume one Feather and restore 10 HP. |
+| Lucky Charm | Arm one equipped Charm. Each of the next three non-Void combat reveals consumes a charge, even on a face of 3 or higher. The Charm raises faces 1 and 2 to 3 and stays visible in its selected item slot until the third charge. A still-equipped Charm disarms at the round boundary and can be armed again. |
+| Void Die | Uses a position in the shared queue. Clears both sides' dice at landing and leaves spent slots spent. Redux leaves the item equipped if the queue rejects it, preserves later entries, and can clear a completely full table. |
+
+After applying a payout, check both sides for revive before ending the match. A surviving opponent wins by knockout. Simultaneous zero without any revival resolves in favor of side 1, following the original's CPU precedence. In a private room, side 1 is the guest. Remaining HP is a result, not a round victory condition.
+
+## Between rounds
+
+A round ends after all six gems and any final wager resolve, or sooner on knockout. An empty table and empty trays alone do not end a round. A normal reset clears active dice, outstanding rolls, spent markers, charges on an armed Charm, and granted dice. It replenishes the eight starting dice and shuffles six new gems.
+
+In solo, the reference shows an HP recap. **Continue with Dice** keeps the saved eight. **Select New Dice** opens the editor with the previous selection and requires eight at confirmation. Both paths give the CPU a new random eight and begin a fresh countdown. HP carries over against the same rival. In Exhibition surviving items also carry over. Campaign refreshes the player's stage kit as described below. Automatic private-room advancement keeps both humans' configured trays and carried inventory, with no separate draft or recap vote.
+
+## Campaign and Endless
+
+| Stage | Rival | Player's stage item |
+| ---: | --- | --- |
+| 1 | First of the three other duelists in a shuffled order | Lucky Charm |
+| 2 | Second of those duelists | Healing Potion |
+| 3 | Third of those duelists | Revive Feather |
+| 4 | Mirror of the selected duelist | Void Die |
+
+The first setup applies the item for that stage before combat. In the reference, starting another round against the same challenger reissues the stage kit, replacing the player's current items, including any earned item still in hand. A new challenger clears both inventories, supplies the new stage item, restores both sides to 100 HP, and resets the round number to 1. The CPU can win items from wagers. Early campaign wins advance the challenger. A player knockout ends the attempted run. The original's **Retry Stage** action resets cast, loadout, and run and returns to setup.
+
+The reference offers **Begin Endless Mode** after the mirror win. Endless pairs the player each match with a fresh random non-mirror opponent and restores both sides to 100 HP. The player starts Endless with an empty inventory, can configure a loadout before each opponent, and carries their unused items from prior Endless wins. Every new Endless match begins with two distinct CPU items drawn from the four-item catalog. In the original, the confirmation step overrides the temporary CPU loadout that can contain duplicates. An Endless win increments the streak. An Endless loss opens the score form, which rejects a blank or whitespace-only name and displays saved names as literal text.
+
+The original campaign score is the sum of the player's remaining HP across victorious Campaign and Endless matches. A loss contributes zero. The post-Endless-loss flow offers the local leaderboard. It stores a player-entered name of up to 20 characters, score, and metadata on that browser and retains the 100 highest entries. Redux also keeps its leaderboard on the current device. Open it from the Game mode menu, or after saving an Endless score.
+
+## CPU and online authority
+
+| CPU level | Approach |
+| --- | --- |
+| Easy | Random available dice, simpler reactions, and a conservative offer or hold policy. |
+| Normal | Looks for immediate counters and a sufficiently stable lead. Predicts queued landings and imminent expirations before spending. |
+| Hard | Reacts rapidly, considers queue position, live and future pressure, counter availability, control already secured, item timing, and how much of its finite tray remains. Compares six legal next-roll outcomes against holding, including steal odds and lethal bust risk. |
+
+All three levels commit through the same actions as a human. They use the actual six-sided roll distribution and can lose. The repeatable baseline tests ran 40 duels per condition. A casual policy won 31 against Easy, 11 against Normal, and 5 against Hard. The counter-aware policy won 8 against Hard. Every run reached a knockout.
+
+A private duel uses a case-insensitive six-character room code on one server, one host and one guest. The server validates both loadouts, starts with a three-second countdown, owns the clock, RNG, action ordering, and outcome, and publishes shared state at 50 ms intervals. It uses the connection's assigned side even if a client supplies a different side. The clock stays live while a player opens a leave dialog. A disconnect ends the room for both players. Waiting rooms expire in 15 minutes, active rooms after an hour, and finished rooms after two minutes. Online games use the same finite trays, gem grade math, and wagers as solo. They do not use CPU, local solo saves, or campaign progression. See [Private multiplayer](docs/MULTIPLAYER.md) for hosting.
+
+## Deliberate reference differences
+
+| Topic | Observed original | Redux V1 |
+| --- | --- | --- |
+| Starter hand | The first selector begins with zero counted dice, requiring a full selection or Shuffle. | The eight ready starter dice allow direct play and remain editable. |
+| Damage gem resolution | The regular grade method coexists with an early UI pulse that can apply a separate 30-HP strike if a newly entered segment already has a control entry. This is not a generally observed extra payout in ordinary Exhibition starts. | Resolve once at the standard sample boundary and use grade damage. |
+| Die expiry | The original uses a countdown of whole ticks with dying animations and resolves ties through sampled control. | Each die has a ten-second clock from landing. The board before simultaneous landing or expiry supplies the boundary sample. |
+| Void clearing | Queues a special die, stages approximately one second of dissolution, and can consume the item on queue-full or discard it on full-board placement. | Clear logically at Void landing, keep the item when the queue refuses it, and permit Void to clear a full board. Later queue entries survive. |
+| Wager safe path | Copy offers a guaranteed strike, but the result handler applies no damage. | Preserve the observed no-damage behavior and describe it as a pass. |
+| CPU policy | One behavior set, including more situational item decisions. For example Potion considers ≤50% HP, the upcoming heal, and a probability gate. | Three difficulties assess the same public board and use the same legal combat actions. |
+| Online | Exhibition flow is local human versus CPU. | Server-authoritative private two-human room with synchronized engine, same configured trays every round, and explicit room lifetime. |
+
+The rules and parity tests cover finite inventory and queue timing, all attainable control splits, all adjacent elemental pairings, knockouts, all wager branches, and an independently adjudicated room. The original trace is summarized in the [reference notes](docs/REFERENCE.md).

@@ -51,19 +51,19 @@ test('campaign trains against all three rivals and then the chosen duelist', () 
   assert.notDeepEqual(createCampaign(0, first).opponents, createCampaign(0, last).opponents)
 })
 
-test('Endless allows repeat rivals, draws two CPU items with replacement and preserves remaining player items', () => {
+test('Endless allows repeat rivals, draws two distinct CPU items on confirmation and preserves remaining player items', () => {
   const endless = clearCampaign()
   const next = advanceCampaign(endless, win(33.6, [['feather'], []]), first)
   assert.deepEqual(campaignMatch(endless), {
-    phase: 'endless', opponent: 1, number: 5, inventory: [[], ['void', 'void']],
+    phase: 'endless', opponent: 1, number: 5, inventory: [[], ['potion', 'feather']],
   })
   assert.deepEqual(campaignMatch(next), {
-    phase: 'endless', opponent: 1, number: 6, inventory: [['feather'], ['void', 'void']],
+    phase: 'endless', opponent: 1, number: 6, inventory: [['feather'], ['potion', 'feather']],
   })
   assert.equal(next.endlessWins, 1)
   assert.equal(campaignScore(next), 76 + 80 + 52 + 94 + 34)
   assert.deepEqual(parseCampaign(JSON.parse(JSON.stringify(next))), next)
-  assert.deepEqual(campaignMatch(advanceCampaign(next, win(99), last)).inventory[1], ['feather', 'feather'])
+  assert.deepEqual(campaignMatch(advanceCampaign(next, win(99), last)).inventory[1], ['void', 'charm'])
 })
 
 test('loss ends the run without adding points and leaderboard eligibility requires reaching Endless', () => {
@@ -98,7 +98,7 @@ test('campaign validation rejects impossible stages, rival orders, items and sco
   const endless = clearCampaign()
   for (const patch of [
     { opponent: 0 }, { stage: 3 }, { endlessWins: 1.5 }, { score: 401 }, { score: Infinity },
-    { cpuItems: ['charm', 'potion'] }, { cpuItems: ['potion'] }, { playerItems: ['fake'] },
+    { cpuItems: ['charm', 'charm'] }, { cpuItems: ['potion'] }, { playerItems: ['fake'] },
   ]) assert.equal(parseCampaign({ ...endless, ...patch }), null, JSON.stringify(patch))
 
   assert.equal(parseCampaign(null), null)

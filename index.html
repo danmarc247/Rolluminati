@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100d0b">
+  <meta name="description" content="A duel of elemental dice in a Parisian salon. Play against the house or challenge a friend to a private table.">
+  <link rel="icon" type="image/svg+xml" href="/mark.svg">
+  <script>
+    const firstCover = document.createElement('link')
+    firstCover.rel = 'preload'
+    firstCover.as = 'image'
+    firstCover.fetchPriority = 'high'
+    firstCover.href = matchMedia('(max-aspect-ratio: 1/1)').matches ? '/art/opening-mobile.webp' : '/art/opening.webp'
+    document.head.append(firstCover)
+  </script>
+  <style>
+    body{margin:0;background:#100d0b;color:#f1ddba}
+    .prelude{min-height:100vh;min-height:100dvh;display:grid;place-items:center;text-align:center}
+  </style>
+  <title>Rolluminati · A Parisian Dice Duel</title>
+</head>
+<body>
+  <main id="stage">
+    <section class="prelude" aria-labelledby="prelude-title">
+      <div class="prelude-content">
+        <img src="/mark.svg" width="56" height="56" alt="">
+        <h1 id="prelude-title">Rolluminati</h1>
+        <div class="prelude-rail">
+          <progress id="prelude-progress" value="0" max="100" aria-label="Preparing the salon"></progress>
+        </div>
+        <p>Preparing the salon</p>
+        <noscript><p>Enable JavaScript to enter the salon.</p></noscript>
+      </div>
+    </section>
+  </main>
+  <dialog id="panel" aria-labelledby="heading"></dialog>
+  <div id="notice" role="status"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

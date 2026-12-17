@@ -1,0 +1,536 @@
+import './portrait.css'
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+let installed = false
+let hovered: HTMLElement | null = null
+let focused: HTMLElement | null = null
+let touch: HTMLElement | null = null
+let touchTimer = 0
+let pendingFrame = 0
+let point = { x: 0, y: 0 }
+
+type Stroke = readonly [
+  slide: number,
+  nod: number,
+  tilt: number,
+  crest: number,
+  muzzle: number,
+  gaze: number,
+  lookUp: number,
+]
+
+// Components are deliberately small. The crest and muzzle values move
+// feathered copies of the original paint while the pupil follows the head.
+const strokes = {
+  listen: [0.03, -0.09, -0.34, -0.63, -0.02, -0.09, -0.16],
+  glance: [0.28, -0.02, 0.1, 0.1, 0, 0.74, -0.12],
+  lookBack: [-0.27, 0.03, -0.22, 0.21, -0.08, -0.71, 0.06],
+  nod: [0.06, 0.48, 0.26, -0.21, 0.29, 0.2, 0.33],
+  lift: [0.1, -0.45, -0.21, 0.29, 0.1, 0.28, -0.44],
+  scent: [0.16, -0.09, 0.09, 0.15, -0.62, 0.41, -0.21],
+  plume: [-0.05, -0.13, -0.3, 0.65, 0.04, -0.27, -0.2],
+  tuck: [-0.24, 0.26, -0.29, 0.41, -0.3, -0.31, 0.3],
+  ask: [0.13, -0.18, 0.46, -0.28, 0.22, 0.54, -0.28],
+  weigh: [-0.16, 0.09, 0.35, -0.15, -0.09, -0.4, 0.12],
+  brace: [-0.34, 0.18, -0.35, -0.24, -0.25, -0.17, 0.27],
+  yield: [-0.1, 0.53, 0.23, 0.49, 0.19, -0.36, 0.44],
+  exhale: [0.14, 0.14, 0.1, 0.21, 0.59, 0.08, 0.28],
+  hush: [-0.07, 0.21, -0.07, -0.15, -0.12, 0.03, 0.17],
+  sharpen: [0.33, -0.24, 0.38, -0.41, -0.33, 0.77, -0.33],
+  recover: [0.16, -0.19, -0.17, -0.28, -0.23, 0.32, -0.05],
+  invite: [0.37, -0.22, 0.58, -0.35, -0.31, 0.49, -0.21],
+  bow: [0.13, 0.57, -0.31, 0.25, 0.16, -0.19, 0.45],
+  present: [0.34, -0.39, -0.36, 0.44, 0.27, 0.32, -0.38],
+  preen: [-0.27, 0.24, 0.38, -0.43, 0.38, -0.42, 0.19],
+} satisfies Record<string, Stroke>
+
+type Motion = keyof typeof strokes
+type Score = readonly [Motion, Motion, number]
+type Repertoire = [Score[], Score[], Score[], Score[]]
+
+function phrase(lead: Motion, first: Motion, second: Motion, third: Motion): Score[] {
+  return [
+    [lead, first, 0],
+    [lead, second, 1],
+    [lead, third, 2],
+  ]
+}
+
+// Each mood has eight opening ideas and three different answers to each.
+const scores: Repertoire = [
+  [
+    ...phrase('listen', 'glance', 'nod', 'scent'),
+    ...phrase('glance', 'listen', 'weigh', 'lookBack'),
+    ...phrase('lookBack', 'recover', 'tuck', 'lift'),
+    ...phrase('nod', 'exhale', 'listen', 'ask'),
+    ...phrase('lift', 'plume', 'lookBack', 'hush'),
+    ...phrase('scent', 'lookBack', 'nod', 'listen'),
+    ...phrase('plume', 'hush', 'glance', 'weigh'),
+    ...phrase('ask', 'weigh', 'hush', 'lift'),
+  ],
+  [
+    ...phrase('sharpen', 'glance', 'weigh', 'plume'),
+    ...phrase('glance', 'brace', 'sharpen', 'nod'),
+    ...phrase('lift', 'scent', 'lookBack', 'brace'),
+    ...phrase('scent', 'sharpen', 'lift', 'nod'),
+    ...phrase('plume', 'weigh', 'sharpen', 'ask'),
+    ...phrase('nod', 'exhale', 'lift', 'brace'),
+    ...phrase('brace', 'sharpen', 'recover', 'exhale'),
+    ...phrase('ask', 'glance', 'plume', 'sharpen'),
+  ],
+  [
+    ...phrase('brace', 'tuck', 'recover', 'hush'),
+    ...phrase('tuck', 'listen', 'hush', 'lookBack'),
+    ...phrase('yield', 'exhale', 'brace', 'recover'),
+    ...phrase('lookBack', 'tuck', 'recover', 'hush'),
+    ...phrase('recover', 'brace', 'listen', 'weigh'),
+    ...phrase('hush', 'weigh', 'exhale', 'tuck'),
+    ...phrase('exhale', 'brace', 'hush', 'recover'),
+    ...phrase('weigh', 'tuck', 'yield', 'listen'),
+  ],
+  [
+    ...phrase('yield', 'hush', 'tuck', 'exhale'),
+    ...phrase('hush', 'exhale', 'listen', 'yield'),
+    ...phrase('exhale', 'tuck', 'yield', 'recover'),
+    ...phrase('tuck', 'hush', 'yield', 'weigh'),
+    ...phrase('listen', 'tuck', 'weigh', 'hush'),
+    ...phrase('weigh', 'yield', 'recover', 'exhale'),
+    ...phrase('recover', 'yield', 'hush', 'lookBack'),
+    ...phrase('lookBack', 'tuck', 'hush', 'exhale'),
+  ],
+]
+
+const castingIdle: Score[] = [
+  ['preen', 'scent', 1],
+  ['ask', 'bow', 0],
+  ['lookBack', 'preen', 2],
+  ['weigh', 'present', 1],
+  ['tuck', 'present', 0],
+]
+const castingAttention: Score[] = [
+  ['invite', 'bow', 0],
+  ['present', 'plume', 1],
+  ['glance', 'invite', 2],
+]
+type Scene = 'match' | 'casting' | 'attention'
+const castingDecks = new Map<number, number[]>()
+const lastCastingGesture = new Map<number, number>()
+
+function chooseCasting(key: number, collection: Score[]) {
+  let deck = castingDecks.get(key)
+  if (!deck?.length) {
+    deck = collection.map((_, index) => index)
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const next = deck[i]
+      deck[i] = deck[j]
+      deck[j] = next
+    }
+    if (deck[deck.length - 1] === lastCastingGesture.get(key)) deck.unshift(deck.pop()!)
+    castingDecks.set(key, deck)
+  }
+  const picked = deck.pop()!
+  lastCastingGesture.set(key, picked)
+  return collection[picked]
+}
+
+const cast = [
+  { facing: 1, pace: 1, nod: 0.92, crest: 1.03, muzzle: 1.16, lag: 0.035 },
+  { facing: -1, pace: 1.11, nod: 1.15, crest: 0.78, muzzle: 1.3, lag: 0.09 },
+  { facing: 1, pace: 0.87, nod: 0.74, crest: 1.42, muzzle: 0.9, lag: 0.015 },
+  { facing: -1, pace: 1.22, nod: 1.08, crest: 0.62, muzzle: 0.91, lag: 0.12 },
+] as const
+const moods = [
+  { pace: 1, strength: 1, drop: 0 },
+  { pace: 0.83, strength: 1.17, drop: -0.08 },
+  { pace: 1.18, strength: 0.84, drop: 0.17 },
+  { pace: 1.42, strength: 0.61, drop: 0.29 },
+] as const
+const ease = 'cubic-bezier(.36, 0, .22, 1)'
+const cursors = new Map<number, number>()
+type Performance = { mood: number; light: number; scene: Scene; at: number; animations: Animation[] }
+const visibleActors = new Set<HTMLElement>()
+const performing = new Map<HTMLElement, Performance>()
+let nextGesture = 0
+
+function currentMood(portrait: HTMLElement) {
+  return Number(portrait.dataset.face ?? (portrait.closest('.outcome') ? 1 : 0)) & 3
+}
+
+function foreground(portrait: HTMLElement) {
+  const parent = portrait.parentElement
+  if (parent?.matches('.faces, .atelier-portrait-image')) {
+    const top = parent.matches('.top .faces, [data-top="true"] .atelier-portrait-image')
+    const layers = parent.querySelectorAll('.portrait')
+    return layers[Number(top)] === portrait
+  }
+  return true
+}
+
+function playGesture(portrait: HTMLElement, state: Performance, animal: number) {
+  const { mood, light, scene } = state
+  const key = animal * 8 + mood * 2 + light
+  const count = cursors.get(key) ?? 0
+  let score: Score
+  if (scene === 'match') {
+    cursors.set(key, count + 1)
+    const collection = scores[mood]
+    score = collection[(count * (light ? 5 : 7) + animal * 3 + light) % collection.length]
+  } else {
+    score = chooseCasting(
+      100 + animal * 4 + light * 2 + Number(scene === 'attention'),
+      scene === 'attention' ? castingAttention : castingIdle,
+    )
+  }
+  const [lead, answer, rhythm] = score
+  portrait.dataset.gesture = `${scene}-${lead}-${answer}`
+  const a = strokes[lead]
+  const b = strokes[answer]
+  const actor = cast[animal]
+  const style = moods[mood]
+  const duration = Math.round(
+    (2520 + rhythm * 325) *
+      actor.pace *
+      style.pace *
+      (light ? 0.88 : 1.15) *
+      (scene === 'attention' ? 0.74 : 1),
+  )
+  const strength = style.strength * (light ? 0.99 : 0.88) * (scene === 'attention' ? 1.1 : 1)
+  const bias = actor.facing * (light ? 1 : -0.84)
+  const space = rhythm === 0 ? [0.29, 0.62] : rhythm === 1 ? [0.23, 0.72] : [0.39, 0.6]
+  const print = (name: string) =>
+    portrait.querySelector<HTMLElement>(`.${light ? 'portrait-day' : 'portrait-night'} .${name}`)
+  const pose = portrait.querySelector<HTMLElement>('.portrait-gesture')
+
+  function layer(
+    node: HTMLElement | null,
+    property: string,
+    neutral: string,
+    first: string,
+    second: string,
+    offset = 0,
+  ) {
+    if (!node) return
+    const frames: Keyframe[] = [
+      { [property]: neutral, offset: 0, easing: ease },
+      { [property]: first, offset: space[0] + offset, easing: ease },
+      { [property]: second, offset: space[1] + offset, easing: ease },
+      { [property]: neutral, offset: 1 },
+    ]
+    state.animations.push(node.animate(frames, duration))
+  }
+
+  const head = ([slide, nod, tilt]: Stroke) =>
+    `translate(${slide * bias * strength}%, ${(nod * actor.nod + style.drop) * strength}%) rotate(${tilt * bias * strength * 1.12}deg)`
+  const crest = (stroke: Stroke) =>
+    `translateY(${stroke[3] * actor.crest * strength}%) rotate(${stroke[3] * bias * actor.crest * 0.94}deg)`
+  const muzzle = (stroke: Stroke) =>
+    `translate(${stroke[4] * bias * actor.muzzle * strength * 0.7}%, ${stroke[4] * actor.muzzle * strength * 0.43}%) rotate(${stroke[4] * bias * actor.muzzle * 0.75}deg)`
+  const iris = (stroke: Stroke) => `translate(${stroke[5] * bias * 27}%, ${stroke[6] * 19}%)`
+  layer(pose, 'transform', 'none', head(a), head(b))
+  layer(print('portrait-crest'), 'transform', 'none', crest(a), crest(b), actor.lag / 2)
+  layer(print('portrait-muzzle'), 'transform', 'none', muzzle(a), muzzle(b), actor.lag)
+  if (!portrait.hasAttribute('data-attentive')) {
+    layer(print('portrait-iris'), 'transform', 'none', iris(a), iris(b), -0.13)
+  }
+  if (animal === 3 && mood < 2) {
+    layer(print('portrait-lens'), 'opacity', '0', light ? '.26' : '.33', '.06', 0.01)
+  }
+  return duration
+}
+
+function stopGesture(portrait: HTMLElement, state: Performance) {
+  for (const animation of state.animations) animation.cancel()
+  state.animations.length = 0
+  delete portrait.dataset.gesture
+}
+
+function easeToRest(portrait: HTMLElement, state: Performance) {
+  const transforms = state.animations.flatMap((animation) => {
+    const node = animation.effect instanceof KeyframeEffect ? animation.effect.target : null
+    if (!(node instanceof HTMLElement)) return []
+    const property = node.matches('.portrait-lens') ? 'opacity' : 'transform'
+    return [
+      { node, property, from: getComputedStyle(node)[property], to: property === 'opacity' ? '0' : 'none' },
+    ]
+  })
+  stopGesture(portrait, state)
+  return transforms.map(({ node, property, from, to }) =>
+    node.animate([{ [property]: from }, { [property]: to }], { duration: 250, easing: ease }),
+  )
+}
+
+function tickGestures() {
+  nextGesture = 0
+  if (!motionAllowed() || document.hidden) return
+  const now = performance.now()
+  let next = Infinity
+  for (const [portrait, state] of performing) {
+    if (!portrait.isConnected) continue
+    if (state.at <= now) {
+      stopGesture(portrait, state)
+      const animal = Number(portrait.dataset.animal) & 3
+      state.at =
+        now +
+        playGesture(portrait, state, animal) +
+        (state.scene === 'attention' ? 310 : 620) +
+        ((animal * 317 + state.mood * 131) % 950)
+    }
+    next = Math.min(next, state.at)
+  }
+  if (Number.isFinite(next)) nextGesture = window.setTimeout(tickGestures, Math.max(50, next - now))
+}
+
+function reconcileGestures() {
+  window.clearTimeout(nextGesture)
+  nextGesture = 0
+  const allowed = motionAllowed() && !document.hidden
+  const light = Number(document.documentElement.classList.contains('daylight'))
+  const modal = document.querySelector<HTMLDialogElement>('#panel[open]')
+  const now = performance.now()
+  for (const [portrait, state] of performing) {
+    if (
+      !visibleActors.has(portrait) ||
+      !portrait.isConnected ||
+      !allowed ||
+      !foreground(portrait) ||
+      (modal && !modal.contains(portrait))
+    ) {
+      stopGesture(portrait, state)
+      portrait.removeAttribute('data-moving')
+      performing.delete(portrait)
+    }
+  }
+  if (!allowed) return
+  for (const portrait of visibleActors) {
+    if (!portrait.isConnected || !foreground(portrait) || (modal && !modal.contains(portrait))) continue
+    const mood = currentMood(portrait)
+    const scene: Scene = !portrait.closest('.casting')
+      ? 'match'
+      : portrait.hasAttribute('data-attentive')
+        ? 'attention'
+        : 'casting'
+    const previous = performing.get(portrait)
+    if (previous?.scene === scene) {
+      // Let the current movement settle naturally before taking the next
+      // mood/theme cue. This also keeps the day/night dissolution seamless.
+      previous.mood = mood
+      previous.light = light
+      continue
+    }
+    const animations = previous ? easeToRest(portrait, previous) : []
+    portrait.toggleAttribute('data-moving', true)
+    const animal = Number(portrait.dataset.animal)
+    const wait = scene === 'attention' ? 255 : 390 + animal * 160
+    performing.set(portrait, { mood, light, scene, animations, at: now + wait })
+  }
+  tickGestures()
+}
+
+function observePortraits() {
+  const intersection = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const portrait = entry.target as HTMLElement
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.12) visibleActors.add(portrait)
+        else visibleActors.delete(portrait)
+      }
+      reconcileGestures()
+    },
+    { threshold: 0.12 },
+  )
+
+  function visit(node: Node, action: (portrait: HTMLElement) => void) {
+    if (!(node instanceof HTMLElement)) return
+    if (node.matches('.portrait')) action(node)
+    else node.querySelectorAll<HTMLElement>('.portrait').forEach(action)
+  }
+
+  const tree = new MutationObserver((changes) => {
+    let refresh = false
+    for (const change of changes) {
+      if (change.type === 'attributes') {
+        if (
+          change.target instanceof HTMLElement &&
+          change.target.matches('.portrait, .fighter, .atelier-portrait, #panel')
+        )
+          refresh = true
+        continue
+      }
+      change.removedNodes.forEach((node) =>
+        visit(node, (portrait) => {
+          if (portrait.isConnected) return
+          intersection.unobserve(portrait)
+          visibleActors.delete(portrait)
+          refresh = true
+        }),
+      )
+      change.addedNodes.forEach((node) => visit(node, (portrait) => intersection.observe(portrait)))
+    }
+    if (refresh) reconcileGestures()
+  })
+  const structure = {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class', 'data-face', 'data-top', 'open'],
+  }
+  for (const root of document.querySelectorAll('#stage, #panel')) {
+    tree.observe(root, structure)
+    visit(root, (portrait) => intersection.observe(portrait))
+  }
+  const preferences = new MutationObserver(reconcileGestures)
+  preferences.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  document.addEventListener('visibilitychange', reconcileGestures)
+  reducedMotion.addEventListener('change', reconcileGestures)
+}
+
+function host(target: EventTarget | null): HTMLElement | null {
+  if (!(target instanceof Element)) return null
+  const candidate = target.closest<HTMLElement>('button, .faces, .portrait, .outcome')
+  if (!candidate) return null
+  if (candidate.matches('.portrait')) return candidate.closest('button, .faces, .outcome') ?? candidate
+  return candidate.querySelector('.portrait') ? candidate : null
+}
+
+function portraits(element: HTMLElement | null): HTMLElement[] {
+  if (!element) return []
+  if (element.matches('.portrait')) return [element]
+  return [...element.querySelectorAll<HTMLElement>('.portrait')]
+}
+
+function motionAllowed(): boolean {
+  return !reducedMotion.matches && !document.documentElement.classList.contains('still')
+}
+
+function attend(element: HTMLElement | null) {
+  const attentive = element === focused || element === hovered || element === touch
+  let changed = false
+  for (const portrait of portraits(element)) {
+    if (portrait.hasAttribute('data-attentive') === attentive) continue
+    portrait.toggleAttribute('data-attentive', attentive)
+    if (portrait.closest('.casting')) changed = true
+  }
+  if (changed) reconcileGestures()
+}
+
+function settle(element: HTMLElement | null) {
+  for (const portrait of portraits(element)) {
+    portrait.style.removeProperty('--look-x')
+    portrait.style.removeProperty('--look-y')
+  }
+  attend(element)
+}
+
+function glance(element: HTMLElement | null) {
+  if (!element?.isConnected || !motionAllowed()) return
+  const layers = portraits(element)
+  const rect = layers[0]?.getBoundingClientRect()
+  if (!rect?.width || !rect.height) return
+  const x = Math.max(-1, Math.min(1, ((point.x - rect.left) * 2) / rect.width - 1))
+  const y = Math.max(-1, Math.min(1, ((point.y - rect.top) * 2) / rect.height - 1))
+  for (const portrait of layers) {
+    portrait.style.setProperty('--look-x', x.toFixed(2))
+    portrait.style.setProperty('--look-y', y.toFixed(2))
+  }
+}
+
+function install() {
+  installed = true
+  observePortraits()
+  document.addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.pointerType === 'touch' || !motionAllowed()) return
+      const next = host(event.target)
+      const previousHover = hovered
+      hovered = next
+      if (focused && next) {
+        const previousFocus = focused
+        focused = null
+        if (previousFocus !== previousHover && previousFocus !== next) attend(previousFocus)
+      }
+      if (next !== previousHover) {
+        settle(previousHover)
+        attend(next)
+      }
+      if (!hovered) return
+      point = { x: event.clientX, y: event.clientY }
+      if (!pendingFrame) {
+        pendingFrame = requestAnimationFrame(() => {
+          pendingFrame = 0
+          glance(hovered)
+        })
+      }
+    },
+    { passive: true },
+  )
+
+  document.addEventListener(
+    'pointerout',
+    (event) => {
+      if (!hovered || host(event.relatedTarget) === hovered) return
+      const previous = hovered
+      hovered = null
+      settle(previous)
+    },
+    { passive: true },
+  )
+
+  document.addEventListener('focusin', (event) => {
+    if (!(event.target instanceof HTMLElement) || !event.target.matches(':focus-visible')) return
+    focused = host(event.target)
+    attend(focused)
+  })
+
+  document.addEventListener('focusout', () => {
+    const previous = focused
+    focused = null
+    attend(previous)
+  })
+
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.pointerType === 'mouse' || !motionAllowed()) return
+      const next = host(event.target)
+      if (!next) return
+      const previous = touch
+      touch = next
+      if (previous !== next) settle(previous)
+      point = { x: event.clientX, y: event.clientY }
+      attend(touch)
+      glance(touch)
+      window.clearTimeout(touchTimer)
+      touchTimer = window.setTimeout(() => {
+        const last = touch
+        touch = null
+        settle(last)
+      }, 1700)
+    },
+    { passive: true },
+  )
+
+  function clearAttention() {
+    const previous = [hovered, focused, touch]
+    hovered = focused = touch = null
+    window.clearTimeout(touchTimer)
+    cancelAnimationFrame(pendingFrame)
+    pendingFrame = 0
+    previous.forEach(settle)
+  }
+  reducedMotion.addEventListener('change', clearAttention)
+  window.addEventListener('blur', clearAttention)
+}
+
+export function portraitArtwork(): string {
+  if (!installed) install()
+  const print = (theme: string) => `<span class="portrait-print portrait-${theme}">
+      <span class="portrait-patch portrait-crest"></span><span class="portrait-patch portrait-muzzle"></span>
+      <span class="portrait-eye"><i class="portrait-iris"></i></span>
+      <span class="portrait-lens"></span>
+    </span>`
+  return `<span class="portrait-pose" aria-hidden="true">
+    <span class="portrait-breath"><span class="portrait-gesture">${print('night')}${print('day')}</span></span>
+  </span>`
+}

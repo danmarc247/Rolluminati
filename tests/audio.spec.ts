@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-type ControlPlayback = { file: string, offset: number, duration: number }
-type AudioProbe = { decoded: string[], plays: ControlPlayback[] }
+type ControlPlayback = { file: string; offset: number; duration: number }
+type AudioProbe = { decoded: string[]; plays: ControlPlayback[] }
 
 declare global {
-  interface Window { audioProbe: AudioProbe }
+  interface Window {
+    audioProbe: AudioProbe
+  }
 }
 
 async function probeControls(page: Page) {
@@ -53,7 +55,7 @@ async function probeControls(page: Page) {
     const decode = AudioContext.prototype.decodeAudioData
     AudioContext.prototype.decodeAudioData = function (...args) {
       const file = encoded.get(args[0])
-      return decode.apply(this, args).then(sample => {
+      return decode.apply(this, args).then((sample) => {
         if (file) {
           decoded.set(sample, file)
           window.audioProbe.decoded.push(file)
@@ -72,28 +74,37 @@ async function probeControls(page: Page) {
   await page.goto('/')
 }
 
-const controls = (page: Page) => page.evaluate(() => window.audioProbe.plays.filter(play => play.file.startsWith('controls-')))
+const controls = (page: Page) =>
+  page.evaluate(() => window.audioProbe.plays.filter((play) => play.file.startsWith('controls-')))
 const ready = (page: Page, theme: 'day' | 'night') =>
-  expect.poll(() => page.evaluate(day => window.audioProbe.decoded.some(file => file.startsWith(`controls-${day}.`)), theme))
+  expect
+    .poll(() =>
+      page.evaluate(
+        (day) => window.audioProbe.decoded.some((file) => file.startsWith(`controls-${day}.`)),
+        theme,
+      ),
+    )
     .toBe(true)
 const beat = (page: Page) => page.clock.fastForward(260)
-const slot = .64
+const slot = 0.64
 
 async function expectTake(page: Page, theme: 'day' | 'night', family: number) {
-  await expect.poll(async () => {
-    const current = (await controls(page)).at(-1)
-    if (!current) return undefined
-    return {
-      theme: current.file.split('.')[0],
-      family: Math.floor(Math.round(current.offset / slot) / 4),
-      duration: current.duration,
-    }
-  }).toEqual({ theme: `controls-${theme}`, family, duration: slot })
+  await expect
+    .poll(async () => {
+      const current = (await controls(page)).at(-1)
+      if (!current) return undefined
+      return {
+        theme: current.file.split('.')[0],
+        family: Math.floor(Math.round(current.offset / slot) / 4),
+        duration: current.duration,
+      }
+    })
+    .toEqual({ theme: `controls-${theme}`, family, duration: slot })
 }
 
 test('real controls select the correct foley and switch to the other lazy bank', async ({ page }) => {
   const transfers: string[] = []
-  page.on('request', request => {
+  page.on('request', (request) => {
     const path = new URL(request.url()).pathname
     if (path.includes('/audio/controls-')) transfers.push(path)
   })
@@ -103,7 +114,7 @@ test('real controls select the correct foley and switch to the other lazy bank',
 
   await page.locator('#settings').click()
   await ready(page, 'night')
-  expect(transfers.every(path => path.includes('controls-night.'))).toBe(true)
+  expect(transfers.every((path) => path.includes('controls-night.'))).toBe(true)
   await beat(page)
 
   await page.getByRole('button', { name: 'Music & credits' }).click()
@@ -130,7 +141,7 @@ test('real controls select the correct foley and switch to the other lazy bank',
   await toggle.click()
   await expect(toggle).toHaveAccessibleName('Switch to night')
   await page.clock.fastForward(3700)
-  expect(transfers.some(path => path.includes('controls-day.'))).toBe(false)
+  expect(transfers.some((path) => path.includes('controls-day.'))).toBe(false)
   await page.locator('#settings').click()
   await ready(page, 'day')
   await beat(page)
@@ -210,7 +221,7 @@ test('hover audio respects dwell and its shared cooldown, keyboard focus stays q
   await page.keyboard.press('Tab')
   await done.focus()
   await expect(done).toBeFocused()
-  await expect.poll(() => done.evaluate(button => button.matches(':focus-visible'))).toBe(true)
+  await expect.poll(() => done.evaluate((button) => button.matches(':focus-visible'))).toBe(true)
   await page.clock.runFor(220)
   expect(await controls(page)).toHaveLength(before + 2)
   await page.keyboard.press('Space')
@@ -219,7 +230,7 @@ test('hover audio respects dwell and its shared cooldown, keyboard focus stays q
 
 test('dice throws lazy-load the matching sampled bank and play a sprite take', async ({ page }) => {
   const requests: string[] = []
-  page.on('request', request => {
+  page.on('request', (request) => {
     const path = new URL(request.url()).pathname
     if (path.includes('/audio/dice-')) requests.push(path)
   })
@@ -233,16 +244,22 @@ test('dice throws lazy-load the matching sampled bank and play a sprite take', a
   const die = page.locator('.board .tray button.slot:not([disabled])').first()
   await expect(die).toBeEnabled()
   await die.click()
-  await expect.poll(() => page.evaluate(() => window.audioProbe.decoded.some(file => file.startsWith('dice-night-'))))
+  await expect
+    .poll(() => page.evaluate(() => window.audioProbe.decoded.some((file) => file.startsWith('dice-night-'))))
     .toBe(true)
-  expect(requests.every(path => path.includes('/audio/dice-night-'))).toBe(true)
+  expect(requests.every((path) => path.includes('/audio/dice-night-'))).toBe(true)
 
   await page.clock.fastForward(540)
   await expect(die).toBeEnabled()
   await die.click()
-  await expect.poll(() => page.evaluate(() => window.audioProbe.plays.filter(play => play.file.startsWith('dice-night-'))))
-    .toEqual([expect.objectContaining({ duration: .92 })])
-  const [take] = await page.evaluate(() => window.audioProbe.plays.filter(play => play.file.startsWith('dice-night-')))
-  expect(take.offset).toBeCloseTo(Math.round(take.offset / .92) * .92, 4)
-  expect(take.offset).toBeLessThan(7 * .92)
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.audioProbe.plays.filter((play) => play.file.startsWith('dice-night-'))),
+    )
+    .toEqual([expect.objectContaining({ duration: 0.92 })])
+  const [take] = await page.evaluate(() =>
+    window.audioProbe.plays.filter((play) => play.file.startsWith('dice-night-')),
+  )
+  expect(take.offset).toBeCloseTo(Math.round(take.offset / 0.92) * 0.92, 4)
+  expect(take.offset).toBeLessThan(7 * 0.92)
 })

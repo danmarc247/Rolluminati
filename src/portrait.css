@@ -1,0 +1,563 @@
+.portrait {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: clamp(72px, 23vw, 112px);
+  aspect-ratio: 1;
+  border: 1px solid var(--brass);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #201812,
+    0 0 0 4px #af905578;
+  overflow: hidden;
+  isolation: isolate;
+  --frame: 0;
+  --night-art: url('/art/fox.webp');
+  --day-art: url('/art/light-fox.webp');
+  --breath-time: 6.4s;
+  --breath-delay: -1s;
+  --turn: 0.51deg;
+  --lift: -0.75%;
+  --scan-time: 12.6s;
+  --eye-width: 4.7%;
+  --eye-height: 2.9%;
+  --eye-angle: 8deg;
+  --night-eye-x: 59.4%;
+  --night-eye-y: 43.6%;
+  --day-eye-x: 57.1%;
+  --day-eye-y: 41.5%;
+  --eye-opacity: 0.68;
+  --sense: 1;
+}
+
+.portrait[data-animal='1'] {
+  --breath-time: 7.3s;
+  --breath-delay: -3.1s;
+  --turn: -0.64deg;
+  --lift: -0.53%;
+  --scan-time: 9.7s;
+  --eye-width: 4%;
+  --eye-height: 3.25%;
+  --eye-angle: -12deg;
+  --night-eye-x: 43.5%;
+  --night-eye-y: 36.6%;
+  --day-eye-x: 39.9%;
+  --day-eye-y: 38.2%;
+  --sense: -1;
+}
+
+.portrait:is([data-animal='2'], [data-animal='3']) {
+  --night-art: url('/art/rivals.webp');
+  --day-art: url('/art/light-rivals.webp');
+}
+
+.portrait[data-animal='2'] {
+  --breath-time: 4.9s;
+  --breath-delay: -1.7s;
+  --turn: 0.77deg;
+  --lift: -0.86%;
+  --scan-time: 8.6s;
+  --eye-width: 5.25%;
+  --eye-height: 3.4%;
+  --eye-angle: 24deg;
+  --night-eye-x: 56.9%;
+  --night-eye-y: 37.7%;
+  --day-eye-x: 54.4%;
+  --day-eye-y: 35.6%;
+}
+
+.portrait[data-animal='3'] {
+  --breath-time: 8.4s;
+  --breath-delay: -4.5s;
+  --turn: -0.4deg;
+  --lift: -0.64%;
+  --scan-time: 16.2s;
+  --eye-width: 3.55%;
+  --eye-height: 2.7%;
+  --eye-angle: -15deg;
+  --night-eye-x: 45.7%;
+  --night-eye-y: 36.6%;
+  --day-eye-x: 43.6%;
+  --day-eye-y: 35.8%;
+  --eye-opacity: 0.49;
+  --sense: -1;
+}
+
+.portrait:is([data-face='1'], .outcome .portrait) {
+  --frame: 1;
+  --breath-time: 3.45s;
+  --scan-time: 5.7s;
+  --eye-opacity: 0.88;
+}
+
+.portrait[data-animal='0']:is([data-face='1'], .outcome .portrait) {
+  --night-eye-x: 58.2%;
+  --night-eye-y: 32.2%;
+  --day-eye-x: 58.8%;
+  --day-eye-y: 30.9%;
+  --eye-width: 5.5%;
+  --eye-height: 4.55%;
+}
+
+.portrait[data-animal='1']:is([data-face='1'], .outcome .portrait) {
+  --night-eye-x: 40.1%;
+  --night-eye-y: 26.4%;
+  --day-eye-x: 38.8%;
+  --day-eye-y: 26.6%;
+  --eye-width: 5.05%;
+  --eye-height: 4.55%;
+}
+
+.portrait[data-animal='2']:is([data-face='1'], .outcome .portrait) {
+  --night-eye-x: 45.5%;
+  --night-eye-y: 26.8%;
+  --day-eye-x: 46.3%;
+  --day-eye-y: 25.1%;
+  --eye-width: 6.4%;
+  --eye-height: 4.45%;
+}
+
+.portrait[data-animal='3']:is([data-face='1'], .outcome .portrait) {
+  --night-eye-x: 56.4%;
+  --night-eye-y: 18.5%;
+  --day-eye-x: 55.8%;
+  --day-eye-y: 19.3%;
+  --eye-width: 4%;
+  --eye-height: 3.05%;
+  --eye-opacity: 0.54;
+}
+
+.portrait[data-face='2'] {
+  --frame: 2;
+  --eye-opacity: 0;
+  --breath-time: 4.3s;
+  --lift: 0.5%;
+}
+
+.portrait[data-face='3'] {
+  --frame: 3;
+  --eye-opacity: 0;
+  --breath-time: 8.8s;
+  --lift: 0.9%;
+}
+
+.portrait[data-animal='1'][data-face='3'] {
+  --night-eye-x: 42.6%;
+  --night-eye-y: 46.5%;
+  --day-eye-x: 44.6%;
+  --day-eye-y: 47.1%;
+  --eye-opacity: 0.23;
+  --eye-height: 1.8%;
+  --eye-angle: -23deg;
+}
+
+.portrait[data-animal='2'][data-face='3'] {
+  --night-eye-x: 60.5%;
+  --night-eye-y: 42.8%;
+  --day-eye-x: 60.3%;
+  --day-eye-y: 44%;
+  --eye-opacity: 0.26;
+  --eye-height: 1.95%;
+}
+
+.portrait[data-animal='3'][data-face='2'] {
+  --night-eye-x: 40.4%;
+  --night-eye-y: 36.9%;
+  --day-eye-x: 43.1%;
+  --day-eye-y: 37.3%;
+}
+
+.portrait[data-animal='3'][data-face='3'] {
+  --night-eye-x: 39.9%;
+  --night-eye-y: 44.9%;
+  --day-eye-x: 38.1%;
+  --day-eye-y: 43%;
+}
+
+.portrait .portrait-pose,
+.portrait .portrait-breath,
+.portrait .portrait-print {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.portrait .portrait-pose {
+  transform: translate(calc(var(--look-x, 0) * 0.55%), calc(var(--look-y, 0) * 0.4%))
+    rotate(calc(var(--look-x, 0) * 0.88deg)) scale(1.015);
+  transform-origin: 50% 70%;
+  transition: transform 650ms cubic-bezier(0.15, 0.55, 0.31, 1);
+}
+
+.portrait .portrait-breath {
+  transform-origin: 50% 83%;
+  animation: portrait-breath var(--breath-time) ease-in-out var(--breath-delay) infinite;
+}
+
+.portrait:is([data-face='1'], .outcome .portrait) .portrait-breath {
+  animation-name: portrait-fierce;
+}
+
+.portrait[data-face='2'] .portrait-pose {
+  animation: portrait-recoil 1s ease-in-out both;
+}
+
+.portrait[data-face='3'] .portrait-breath {
+  animation-name: portrait-weary;
+}
+
+.portrait .portrait-print {
+  background-size: 400% 200%;
+  background-position: calc(var(--frame) * 100% / 3) calc(var(--row) * 100%);
+}
+
+.portrait .portrait-night {
+  background-image: var(--night-art);
+  --eye-x: var(--night-eye-x);
+  --eye-y: var(--night-eye-y);
+  --iris-light: #ffe3a3;
+  --iris-color: #b57e41;
+  --glass-light: #ffc98b;
+}
+
+.portrait .portrait-day {
+  background-image: var(--day-art);
+  --eye-x: var(--day-eye-x);
+  --eye-y: var(--day-eye-y);
+  --iris-light: #ffefb0;
+  --iris-color: #bf882b;
+  --glass-light: #d7eff0;
+  opacity: 0;
+  transition: opacity 2.4s ease;
+}
+
+.daylight .portrait-day {
+  opacity: 1;
+}
+
+.portrait .portrait-print::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at calc(46% + var(--look-x, 0) * 12%) 29%, #ffc78713, transparent 63%);
+  opacity: 0.24;
+  transition: opacity 880ms ease;
+}
+
+.portrait .portrait-day::after {
+  background: radial-gradient(ellipse at calc(49% + var(--look-x, 0) * 10%) 27%, #ffefbf20, transparent 71%);
+}
+
+.portrait[data-attentive] .portrait-print::after {
+  opacity: 0.8;
+}
+
+.portrait:is([data-face='1'], .outcome .portrait) .portrait-night::after {
+  background: radial-gradient(ellipse at 47% 39%, #dc783030, transparent 65%);
+  animation: portrait-catchlight 3.45s ease-in-out var(--breath-delay) infinite;
+}
+
+.portrait .portrait-eye,
+.portrait .portrait-lens {
+  position: absolute;
+  left: var(--eye-x);
+  top: var(--eye-y);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.portrait .portrait-eye {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--eye-width);
+  height: var(--eye-height);
+  background: radial-gradient(
+    ellipse at 51% 47%,
+    var(--iris-light) 0%,
+    var(--iris-color) 36%,
+    transparent 73%
+  );
+  opacity: var(--eye-opacity);
+  overflow: hidden;
+  transform: translate(-50%, -50%) rotate(var(--eye-angle));
+  animation: portrait-blink var(--scan-time) linear var(--breath-delay) infinite;
+}
+
+.portrait .portrait-iris {
+  display: block;
+  width: 43%;
+  height: 88%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 40% 29%, #ffedc5 0 10%, #130b04 24% 64%, #4b2d16 85%);
+  box-shadow: 0 0 0 0.11em #e98d2814;
+  font-size: clamp(3px, 1vw, 8px);
+  translate: calc(var(--look-x, 0) * 25%) calc(var(--look-y, 0) * 17%);
+  transition: translate 420ms ease-out;
+}
+
+.portrait[data-animal='0'] .portrait-iris {
+  width: 32%;
+}
+
+.portrait:is([data-face='1'], .outcome .portrait) .portrait-iris {
+  width: 38%;
+  height: 78%;
+}
+
+.portrait[data-attentive] .portrait-iris {
+  translate: calc(var(--look-x, 0) * 25% - var(--sense) * 13%) calc(var(--look-y, 0) * 17% - 4%);
+}
+
+.portrait .portrait-lens {
+  display: none;
+}
+
+.portrait[data-animal='3'] .portrait-lens {
+  display: block;
+  width: 12%;
+  height: 12%;
+  rotate: -26deg;
+  transform: translate(-50%, -47%);
+  background:
+    radial-gradient(ellipse at 31% 29%, var(--glass-light), transparent 23%),
+    radial-gradient(ellipse at 52% 26%, #ffe1a966, transparent 44%);
+  opacity: 0;
+  z-index: 2;
+}
+
+@keyframes portrait-breath {
+  0%,
+  100% {
+    transform: scale(1.003) rotate(calc(var(--turn) * -0.32));
+  }
+  31% {
+    transform: translateY(calc(var(--lift) * 0.68)) scale(1.013, 1.019) rotate(var(--turn));
+  }
+  46% {
+    transform: translateY(var(--lift)) scale(1.016, 1.023) rotate(calc(var(--turn) * 0.77));
+  }
+  67% {
+    transform: translateY(calc(var(--lift) * 0.44)) scale(1.009, 1.012);
+  }
+}
+
+@keyframes portrait-fierce {
+  0%,
+  100% {
+    transform: scale(1.014) rotate(calc(var(--turn) * -0.6));
+  }
+  29% {
+    transform: translate(calc(var(--sense) * 0.55%), -0.82%) scale(1.034, 1.031) rotate(var(--turn));
+  }
+  44% {
+    transform: translateY(-0.28%) scale(1.021, 1.023) rotate(calc(var(--turn) * 0.23));
+  }
+  63% {
+    transform: translateY(-0.68%) scale(1.029, 1.035) rotate(calc(var(--turn) * 0.78));
+  }
+  77% {
+    transform: scale(1.018, 1.025);
+  }
+}
+
+@keyframes portrait-recoil {
+  0% {
+    translate: 0;
+    scale: 1;
+  }
+  31% {
+    translate: calc(var(--sense) * -0.84%) 0.66%;
+    scale: 1.022;
+  }
+  60% {
+    translate: calc(var(--sense) * 0.23%) 0.34%;
+    scale: 1.013;
+  }
+  100% {
+    translate: 0;
+    scale: 1;
+  }
+}
+
+@keyframes portrait-weary {
+  0%,
+  100% {
+    transform: scale(1.01);
+  }
+  56% {
+    transform: translateY(1.17%) scale(1.025, 1.019) rotate(calc(var(--turn) * 0.65));
+  }
+}
+
+@keyframes portrait-blink {
+  0%,
+  36%,
+  39%,
+  70%,
+  73%,
+  100% {
+    scale: 1 1;
+  }
+  37.4%,
+  71.4% {
+    scale: 1 0.12;
+  }
+}
+
+@keyframes portrait-catchlight {
+  0%,
+  100% {
+    opacity: 0.27;
+  }
+  32% {
+    opacity: 0.87;
+  }
+  42% {
+    opacity: 0.48;
+  }
+  61% {
+    opacity: 0.71;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait .portrait-pose,
+  .portrait .portrait-breath,
+  .portrait .portrait-print,
+  .portrait .portrait-print::after,
+  .portrait .portrait-eye,
+  .portrait .portrait-iris,
+  .portrait .portrait-lens {
+    animation: none !important;
+    transition: none !important;
+  }
+  .portrait .portrait-pose {
+    transform: none;
+  }
+}
+
+.still .portrait .portrait-pose,
+.still .portrait .portrait-breath,
+.still .portrait .portrait-print,
+.still .portrait .portrait-print::after,
+.still .portrait .portrait-eye,
+.still .portrait .portrait-iris,
+.still .portrait .portrait-lens {
+  animation: none !important;
+  transition: none !important;
+}
+
+.still .portrait .portrait-pose {
+  transform: none;
+}
+
+.portrait .portrait-gesture,
+.portrait .portrait-patch {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.portrait .portrait-gesture {
+  transform-origin: 50% 68%;
+}
+
+.portrait .portrait-patch {
+  background-image: inherit;
+  background-size: inherit;
+  background-position: inherit;
+  -webkit-mask-image: radial-gradient(
+    ellipse var(--rx) var(--ry) at var(--x) var(--y),
+    #000 25%,
+    #000b 49%,
+    transparent 83%
+  );
+  mask-image: radial-gradient(
+    ellipse var(--rx) var(--ry) at var(--x) var(--y),
+    #000 25%,
+    #000b 49%,
+    transparent 83%
+  );
+  transform-origin: var(--x) calc(var(--y) + 8%);
+}
+
+.portrait {
+  --crest-x: 36%;
+  --crest-y: 26%;
+  --crest-width: 24%;
+  --crest-height: 23%;
+  --muzzle-x: 70%;
+  --muzzle-y: 54%;
+  --muzzle-width: 20%;
+  --muzzle-height: 12%;
+}
+.portrait[data-animal='1'] {
+  --crest-x: 53%;
+  --crest-y: 25%;
+  --crest-width: 18%;
+  --crest-height: 16%;
+  --muzzle-x: 26%;
+  --muzzle-y: 53%;
+  --muzzle-width: 22%;
+  --muzzle-height: 12%;
+}
+.portrait[data-animal='2'] {
+  --crest-x: 34%;
+  --crest-y: 23%;
+  --crest-width: 26%;
+  --crest-height: 26%;
+  --muzzle-x: 66%;
+  --muzzle-y: 50%;
+  --muzzle-width: 22%;
+  --muzzle-height: 13%;
+}
+.portrait[data-animal='3'] {
+  --crest-x: 53%;
+  --crest-y: 23%;
+  --crest-width: 22%;
+  --crest-height: 16%;
+  --muzzle-x: 29%;
+  --muzzle-y: 51%;
+  --muzzle-width: 21%;
+  --muzzle-height: 13%;
+}
+.portrait:is([data-face='1'], .outcome .portrait) {
+  --crest-y: 21%;
+  --muzzle-y: 43%;
+}
+.portrait[data-face='2'] {
+  --muzzle-y: 55%;
+}
+.portrait[data-face='3'] {
+  --crest-y: 29%;
+  --muzzle-y: 58%;
+}
+
+.portrait .portrait-crest {
+  --x: var(--crest-x);
+  --y: var(--crest-y);
+  --rx: var(--crest-width);
+  --ry: var(--crest-height);
+}
+.portrait .portrait-muzzle {
+  --x: var(--muzzle-x);
+  --y: var(--muzzle-y);
+  --rx: var(--muzzle-width);
+  --ry: var(--muzzle-height);
+}
+
+.portrait[data-attentive] .portrait-iris {
+  transform: none !important;
+}
+.portrait:not([data-moving]) :is(.portrait-pose, .portrait-breath, .portrait-eye),
+.portrait:not([data-moving]) .portrait-print::after {
+  animation-play-state: paused;
+}
+
+html:not(.daylight) .portrait-day .portrait-eye,
+.daylight .portrait-night .portrait-eye {
+  animation-play-state: paused;
+}

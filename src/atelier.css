@@ -1,0 +1,531 @@
+.atelier {
+  --ink: #171412;
+  --ivory: #eee1cb;
+  --brass: #ac935e;
+  --muted: #c6b598;
+  --rule: #725e43;
+  --oxblood: #582725;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 0, #30201a, transparent 38rem), var(--ink);
+  color: var(--ivory);
+  text-align: left;
+  font:
+    500 1rem 'Alegreya Sans',
+    sans-serif;
+  scrollbar-color: var(--rule) var(--ink);
+}
+
+.atelier .atelier-inner {
+  max-width: 1160px;
+  margin-inline: auto;
+}
+
+.atelier .atelier-masthead {
+  position: relative;
+  text-align: center;
+  border-bottom: 1px solid var(--rule);
+  padding-block: 0 24px;
+}
+
+.atelier .atelier-title h1 {
+  margin: 0;
+  color: var(--ivory);
+  font:
+    italic 700 clamp(3.2rem, 8vw, 6.4rem) / 1 'Cormorant Garamond',
+    Georgia,
+    serif;
+}
+
+.atelier .fleuron {
+  display: block;
+  width: 156px;
+  height: 20px;
+  color: var(--brass);
+  margin: 6px auto 0;
+}
+
+.atelier button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: #231916;
+  color: var(--ivory);
+  font:
+    700 1rem 'Alegreya Sans',
+    sans-serif;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.atelier button:hover:not(:disabled) {
+  border-color: var(--brass);
+  background: var(--oxblood);
+}
+
+.atelier button:focus-visible {
+  outline: 2px solid var(--ivory);
+  outline-offset: 3px;
+}
+
+.atelier button:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+
+.atelier .icon {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+}
+
+.atelier .atelier-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.atelier h2 {
+  margin: 0 0 14px;
+  color: var(--ivory);
+  font:
+    italic 700 clamp(2rem, 4vw, 3.2rem) / 1 'Cormorant Garamond',
+    Georgia,
+    serif;
+}
+
+.atelier .atelier-folio,
+.atelier .atelier-tables,
+.atelier .atelier-type {
+  margin-top: clamp(26px, 5vw, 53px);
+}
+
+.atelier figure {
+  margin: 0;
+}
+
+.atelier .atelier-art {
+  padding: clamp(4px, 1vw, 12px);
+  border: 1px solid var(--rule);
+  background: #211a15;
+}
+
+.atelier .atelier-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 60dvh;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  background: var(--ink);
+}
+
+.atelier .atelier-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 79px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.atelier .atelier-caption-title strong,
+.atelier .atelier-caption-title span {
+  display: block;
+}
+
+.atelier .atelier-plate {
+  font:
+    700 clamp(1.35rem, 3vw, 2rem) / 1 'Cormorant Garamond',
+    Georgia,
+    serif;
+}
+
+.atelier .atelier-style {
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.atelier .atelier-pagination {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+
+.atelier .atelier-pagination button {
+  width: 44px;
+  padding: 0;
+}
+
+.atelier .atelier-page {
+  min-width: 43px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.atelier .atelier-select-cover,
+.atelier .atelier-roll {
+  justify-self: end;
+  background: var(--oxblood);
+}
+
+.atelier .atelier-select-cover:disabled {
+  background: transparent;
+}
+
+.atelier .atelier-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.atelier .atelier-table-heading h2 {
+  margin: 0;
+}
+
+.atelier .atelier-table {
+  min-height: 184px;
+  height: clamp(184px, 38vw, 370px);
+  background-color: #352b23;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--rule);
+}
+
+.atelier .atelier-dice {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 3px;
+  position: relative;
+  height: 100%;
+  isolation: isolate;
+}
+
+.atelier .atelier-die {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: clamp(36px, 10vw, 72px);
+  height: clamp(36px, 10vw, 72px);
+  border: 2px solid var(--brass);
+  border-radius: 12%;
+  background: #2a2520;
+  color: var(--ivory);
+  font:
+    700 clamp(1.2rem, 4vw, 2.4rem) / 1 'Cormorant Garamond',
+    Georgia,
+    serif;
+  animation: atelier-sample-roll 400ms ease-out both;
+}
+
+.atelier .atelier-die[data-element='water'] {
+  background: #25414b;
+}
+.atelier .atelier-die[data-element='fire'] {
+  background: #702b2b;
+}
+.atelier .atelier-die[data-element='grass'] {
+  background: #36482e;
+}
+.atelier .atelier-die[data-element='ground'] {
+  background: #523929;
+}
+.atelier .atelier-die[data-element='electric'] {
+  background: #65532b;
+}
+
+.atelier .webgl .landing,
+.atelier .webgl .atelier-die[data-element] {
+  border-color: transparent;
+  background: transparent;
+  color: transparent;
+  animation: none;
+}
+
+@keyframes atelier-sample-roll {
+  from {
+    transform: translateY(-38px) rotate(-35deg);
+    opacity: 0.2;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.atelier .atelier-finishes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 2vw, 18px);
+  margin-top: 12px;
+}
+
+.atelier .atelier-finishes button {
+  display: block;
+  padding: 3px 3px 7px;
+  text-align: center;
+  width: 100%;
+}
+
+.atelier .atelier-finishes button[aria-pressed='true'] {
+  border-color: var(--brass);
+  background: var(--oxblood);
+}
+
+.atelier .atelier-finishes img {
+  display: block;
+  width: 100%;
+  height: clamp(42px, 11vw, 98px);
+  object-fit: cover;
+  margin-bottom: 5px;
+  background: #352b23;
+}
+
+.atelier .atelier-dice-result {
+  margin: 10px 0 0;
+  min-height: 1.25em;
+  color: var(--muted);
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.atelier .atelier-specimen {
+  display: grid;
+  grid-template-columns: minmax(128px, 1fr) 4fr;
+  align-items: baseline;
+  gap: 14px 28px;
+  border-top: 1px solid var(--rule);
+  margin: 0;
+  padding: 14px 0;
+}
+
+.atelier .atelier-specimen h3 {
+  color: var(--muted);
+  font:
+    700 1rem 'Alegreya Sans',
+    sans-serif;
+  margin: 0;
+}
+
+.atelier .atelier-specimen p {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 3.6rem);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.atelier .atelier-specimen small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+  font-size: clamp(0.85rem, 2vw, 1.15rem);
+  overflow-wrap: anywhere;
+}
+
+.atelier [data-specimen='0'] {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 700;
+  font-style: italic;
+}
+.atelier [data-specimen='1'] {
+  font-family: 'Alegreya Sans', sans-serif;
+  font-weight: 700;
+}
+.atelier [data-specimen='2'] {
+  font-family: 'Grenze Gotisch', Georgia, serif;
+  font-weight: 500;
+}
+.atelier [data-specimen='3'] {
+  font-family: 'Almendra', Georgia, serif;
+  font-weight: 400;
+}
+
+.atelier .atelier-end {
+  padding-top: 17px;
+  border-top: 1px solid var(--rule);
+}
+
+@media (max-width: 600px) {
+  .atelier .atelier-back {
+    position: static;
+    display: flex;
+    margin-bottom: 16px;
+  }
+
+  .atelier .atelier-caption {
+    grid-template-columns: 1fr auto;
+    row-gap: 10px;
+  }
+
+  .atelier .atelier-select-cover {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .atelier .atelier-specimen {
+    grid-template-columns: 1fr;
+    row-gap: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier .atelier-die {
+    animation: none;
+  }
+}
+
+.still .atelier .atelier-die {
+  animation: none;
+}
+
+.atelier .atelier-portraits {
+  margin-top: clamp(26px, 5vw, 53px);
+}
+
+.atelier .atelier-portrait-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1.8vw, 18px);
+}
+
+.atelier .atelier-portrait {
+  display: block;
+  width: 100%;
+  padding: clamp(4px, 1vw, 10px);
+  text-align: left;
+}
+
+.atelier .atelier-portrait-image {
+  display: block;
+  width: 100%;
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #231916;
+}
+
+.atelier .atelier-portrait-image .portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 0;
+  border: 0;
+  margin: 0;
+}
+
+.atelier .atelier-portrait-image .portrait + .portrait {
+  opacity: 0;
+  transition: opacity 270ms ease;
+}
+
+.atelier .atelier-portrait[data-top='true'] .portrait + .portrait {
+  opacity: 1;
+}
+
+.atelier .atelier-portrait-label {
+  display: block;
+  margin: 7px 2px 2px;
+  color: var(--ivory);
+  font:
+    700 clamp(1.05rem, 3vw, 1.9rem) / 1 'Cormorant Garamond',
+    Georgia,
+    serif;
+}
+
+.atelier .atelier-portrait-label small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font:
+    500 0.9rem/1.1 'Alegreya Sans',
+    sans-serif;
+}
+
+.atelier .atelier-art picture {
+  display: block;
+}
+
+@media (orientation: portrait) {
+  .atelier .atelier-art img {
+    width: auto;
+    max-width: 100%;
+    max-height: 51dvh;
+    margin-inline: auto;
+    aspect-ratio: 864 / 1821;
+  }
+}
+
+@media (max-width: 500px) {
+  .atelier .atelier-portrait-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier .atelier-portrait-image .portrait + .portrait {
+    transition: none;
+  }
+}
+
+.still .atelier .atelier-portrait-image .portrait + .portrait {
+  transition: none;
+}
+
+.atelier .atelier-art {
+  max-height: 53dvh;
+}
+.atelier .atelier-art picture,
+.atelier .atelier-art img {
+  height: 100%;
+  max-height: 53dvh;
+  object-fit: contain;
+}
+
+@media (max-width: 425px) {
+  .atelier .atelier-caption {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  .atelier .atelier-caption-title {
+    grid-column: 1/-1;
+  }
+  .atelier .atelier-select-cover {
+    grid-column: 2;
+    justify-self: end;
+    padding-inline: 11px;
+    font-size: 16px;
+  }
+  .atelier .atelier-caption-title span {
+    font-size: 15px;
+  }
+  .atelier .atelier-pagination {
+    gap: 3px;
+  }
+  .atelier .atelier-pagination .atelier-page {
+    min-width: 31px;
+  }
+  .atelier .atelier-plate {
+    font-size: 22px;
+  }
+}
+.options .playlist #track {
+  white-space: nowrap;
+}

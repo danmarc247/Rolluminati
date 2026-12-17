@@ -1,0 +1,133 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { act, advance, createGame } from '../src/engine'
+import { parseSoloSnapshot, soloSaveKey } from '../src/snapshot'
+import { defaultTray } from '../src/types'
+import type { State } from '../src/types'
+
+const six = () => 0.99
+const click = (page: Page, id: string) => page.locator('#' + id).click({ force: true })
+const snapshot = (page: Page) =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state as State, soloSaveKey)
+
+async function enter(page: Page, state?: State) {
+  const epoch = new Date('2026-01-03T00:00:00Z')
+  await page.clock.install({ time: epoch })
+  await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
+  const save = state ? JSON.stringify({ state, cast: [0, 1], level: 'easy' }) : ''
+  if (save) expect(parseSoloSnapshot(save, 4)).toBeTruthy()
+  await page.addInitScript(
+    ({ key, save }) => {
+      if (save) localStorage.setItem(key, save)
+      Math.random = () => 0.99
+    },
+    { key: soloSaveKey, save },
+  )
+  await page.goto('/')
+  await click(page, 'solo')
+  await click(page, state ? 'continue' : 'begin')
+  await expect(page.locator('.board')).toBeVisible()
+}
+
+test('countdown queues three dice without revealing a face or advancing control', async ({ page }) => {
+  await enter(page)
+  for (const key of ['1', '2', '3', '4']) await page.keyboard.press(key)
+  await page.clock.fastForward(2500)
+  const before = await snapshot(page)
+  expect(before.elapsed).toBe(0)
+  expect(before.spent[0]).toEqual([0, 1, 2])
+  expect(before.rolling?.rolled).toBeNull()
+  expect(before.gems[0].control).toEqual([0, 0])
+  await expect(page.locator('.queued')).toHaveCount(3)
+  await expect(page.locator('.tray button:enabled')).toHaveCount(0)
+  await page.clock.fastForward(600)
+  await page.clock.fastForward(180)
+  await expect(page.locator('.tray button:enabled')).toHaveCount(5)
+  await expect(page.locator('.spot.in-air')).toHaveCount(1)
+  await page.clock.fastForward(500)
+  await expect(page.locator('.total.mine b')).toHaveText('6')
+})
+
+for (const draft of [true, false]) {
+  test(
+    'round end freezes for a recap and ' + (draft ? 'a new hand' : 'the original hand'),
+    async ({ page }) => {
+      const game = createGame([defaultTray, defaultTray], six, [['potion'], ['feather']])
+      advance(game, 59800, six)
+      game.hp = [52, 85]
+      await enter(page, game)
+      await page.clock.fastForward(3100)
+      await page.clock.fastForward(250)
+      await expect(page.locator('#heading')).toHaveText('End of round 1')
+      await page.clock.fastForward(5000)
+      const saved = await snapshot(page)
+      expect(saved.elapsed).toBe(0)
+      expect(saved.round).toBe(2)
+      expect(saved.hp).toEqual([52, 85])
+      expect(saved.inventory).toEqual([['potion'], ['feather']])
+      expect(saved.trays[1]).toEqual(Array(8).fill('generic'))
+      if (draft) {
+        await click(page, 'new-dice')
+        await click(page, 'shuffle')
+        await click(page, 'close')
+        await expect(page.locator('#heading')).toHaveText('End of round 1')
+        await click(page, 'new-dice')
+        await page.locator('[data-pick="generic"]').click({ force: true })
+        await click(page, 'save')
+      } else await click(page, 'keep-dice')
+      await expect(page.locator('#round')).toHaveText('Round 2')
+      await expect(page.locator('#curtain')).toBeVisible()
+      await page.clock.fastForward(3100)
+      expect((await snapshot(page)).trays[0][0]).toBe(draft ? 'generic' : 'water')
+      await expect(page.locator('.fighter.mine > b')).toHaveText('52 HP')
+      await expect(page.locator('.carry.theirs [data-item=feather]')).toHaveCount(1)
+      await expect(page.locator('.carry.mine [data-item=potion]')).toHaveCount(1)
+    },
+  )
+}
+
+test('a sixth-gem wager and palette switch wait for the owner before the recap', async ({ page }) => {
+  const game = createGame([defaultTray, defaultTray], six)
+  advance(game, 50000, six)
+  expect(game.gems[5].reward).toBe('wager')
+  act(game, 0, { type: 'throw', slot: 0 }, six)
+  advance(game, 10000, six)
+  await enter(page, game)
+  await page.clock.fastForward(3100)
+  await expect(page.locator('#accept')).toBeVisible()
+  await click(page, 'light')
+  await expect(page.locator('.board')).toHaveAttribute('data-light', 'day')
+  await page.clock.fastForward(35000)
+  expect((await snapshot(page)).phase).toBe('wager')
+  await click(page, 'cash')
+  await expect(page.locator('#keep-dice')).toBeVisible()
+  await click(page, 'round-save')
+  await expect(page.locator('#solo')).toHaveText('Resume duel')
+  await click(page, 'solo')
+  await click(page, 'continue')
+  await expect(page.locator('#round')).toHaveText('Round 2')
+  await expect(page.locator('#wager')).toBeHidden()
+})
+
+test('dialog lighting preserves the current settings page and the paused solo state', async ({ page }) => {
+  await page.goto('/')
+  await click(page, 'settings')
+  await click(page, 'panel-sky')
+  await expect(page.locator('html')).toHaveClass(/daylight/)
+  await expect(page.locator('#heading')).toHaveText('Settings')
+  await expect(page.locator('#panel-sky')).toHaveAccessibleName('Switch to night')
+  await expect(page.locator('#track')).toHaveText('Vesper Waltz')
+  await click(page, 'done')
+  await click(page, 'solo')
+  await click(page, 'begin')
+  await click(page, 'pause')
+  await click(page, 'options')
+  const before = await snapshot(page)
+  await click(page, 'panel-sky')
+  await expect(page.locator('.board')).toHaveAttribute('data-light', 'night')
+  await click(page, 'done')
+  await expect(page.locator('#heading')).toHaveText('Duel paused')
+  expect(await snapshot(page)).toEqual(before)
+  await click(page, 'resume')
+  await expect(page.locator('#panel')).toBeHidden()
+})

@@ -6,12 +6,12 @@ import { test } from 'node:test'
 import { WebSocket } from 'ws'
 import { attachRooms } from '../server/rooms'
 import { defaultTray, openingRollDuration, trayLimit } from '../src/types'
-import type { State } from '../src/types'
+import type { Item, Pair, State } from '../src/types'
 
 type Message =
   | { type: 'room', side: number, code: string }
   | { type: 'start', cast: [number, number] }
-  | { type: 'state', state: State }
+  | { type: 'state', state: State, guards: { items: Pair<number>, wager: string | null } }
 
 test('private rooms pair two players and apply only valid actions on the assigned side', { timeout: 10_000 }, async t => {
   let now = 0
@@ -30,7 +30,7 @@ test('private rooms pair two players and apply only valid actions on the assigne
   assert.ok(address && typeof address !== 'string')
   const url = `ws://127.0.0.1:${address.port}/rolluminati-room`
 
-  async function connect(code?: string, animal?: unknown) {
+  async function connect(code?: string, animal?: unknown, inventory?: Item[]) {
     const ws = new WebSocket(url)
     const messages: Message[] = []
     ws.on('message', data => messages.push(JSON.parse(data.toString()) as Message))
@@ -38,7 +38,7 @@ test('private rooms pair two players and apply only valid actions on the assigne
     void closed.catch(() => {})
     await once(ws, 'open')
     ws.send(JSON.stringify({
-      type: 'join', tray: defaultTray, items: code === undefined ? ['potion'] : ['void'], code, animal,
+      type: 'join', tray: defaultTray, items: inventory ?? (code === undefined ? ['potion'] : ['void']), code, animal,
     }))
     async function waitFor<T extends Message>(predicate: (message: Message) => message is T): Promise<T> {
       for (let attempt = 0; attempt < 400; attempt++) {
@@ -95,15 +95,27 @@ test('private rooms pair two players and apply only valid actions on the assigne
   assert.deepEqual(initial.state.spent, [[], []])
   assert.deepEqual(initial.state.inventory, [['potion'], ['void']])
 
-  function action(peer: typeof guest, input: object, claimedSide: number) {
-    peer.ws.send(JSON.stringify({ type: 'action', side: claimedSide, action: input }))
+  function action(peer: typeof guest, input: object, claimedSide: number, ifCurrent?: string | number | null) {
+    peer.ws.send(JSON.stringify({ type: 'action', side: claimedSide, action: input, ifCurrent }))
   }
+  async function expectStale(peer: typeof guest, input: object, guard: number | string | null, same: (state: State) => boolean) {
+    const start = peer.messages.length
+    const pong = once(peer.ws, 'pong')
+    action(peer, input, 0, guard)
+    peer.ws.ping()
+    await pong
+    const replies = peer.messages.slice(start).filter(message => message.type === 'state')
+    assert.ok(replies.length > 0, 'a stale request resynchronizes the player')
+    assert.ok(replies.every(message => same(message.state)), 'a stale request cannot mutate the wager')
+  }
+  let guards = initial.guards
   async function both(check: (state: State) => boolean) {
     function matches(message: Message): message is Extract<Message, { type: 'state' }> {
       return message.type === 'state' && check(message.state)
     }
     const [hostUpdate, guestUpdate] = await Promise.all([host.waitFor(matches), guest.waitFor(matches)])
     assert.deepEqual(hostUpdate, guestUpdate)
+    guards = hostUpdate.guards
     return hostUpdate.state
   }
 
@@ -125,21 +137,32 @@ test('private rooms pair two players and apply only valid actions on the assigne
   const landed = await both(state => state.dice.length > 0)
   assert.deepEqual(landed.dice.map(die => [die.side, die.slot]), [[1, 7]])
   now = 13000
-  nextRandom = [.99, 0, 0]
+  nextRandom = [.99, .4, 0]
   const offer = await both(state => state.wager?.phase === 'offer')
   assert.equal(offer.wager?.owner, 1)
-  assert.equal(offer.wager?.target, 6)
+  assert.equal(offer.wager?.target, 10)
+  const offerGuard = guards.wager
+  assert.ok(offerGuard)
 
   action(host, { type: 'wager' }, 1)
   action(host, { type: 'cash-out' }, 1)
-  action(guest, { type: 'wager' }, 0)
+  action(guest, { type: 'wager' }, 0, offerGuard)
   const staked = await both(state => state.wager?.phase === 'winner-turn')
   assert.equal(staked.wager?.turn, 1)
-  action(host, { type: 'roll' }, 1)
-  action(guest, { type: 'roll' }, 0)
+  const firstRollGuard = guards.wager
+  assert.ok(firstRollGuard)
+  nextRandom = [.55, .99]
+  action(host, { type: 'roll' }, 1, firstRollGuard)
+  await expectStale(guest, { type: 'roll' }, offerGuard, state => state.wager?.rolls.length === 0)
+  action(guest, { type: 'roll' }, 0, firstRollGuard)
+  const rolled = await both(state => state.wager?.rolls.length === 1)
+  assert.deepEqual(rolled.wager?.rolls, [4])
+  assert.notEqual(guards.wager, firstRollGuard)
+  await expectStale(guest, { type: 'roll' }, firstRollGuard, state => state.wager?.rolls.length === 1)
+  action(guest, { type: 'roll' }, 0, guards.wager)
   const result = await both(state => state.segment === 1 && state.phase === 'play')
   assert.deepEqual(result.inventory[1], ['void', 'potion'])
-  assert.deepEqual(result.events.filter(event => event.kind === 'roll').map(event => event.side), [1])
+  assert.deepEqual(result.events.filter(event => event.kind === 'roll').map(event => event.side), [1, 1])
   assert.deepEqual(result.hp, [77, 100])
 
   now = 22300
@@ -163,8 +186,10 @@ test('private rooms pair two players and apply only valid actions on the assigne
   await both(state => state.round === 2 && state.rolling?.slot === 0)
   now = 73000
   await both(state => state.round === 2 && state.wager?.phase === 'offer')
-  action(host, { type: 'cash-out' }, 1)
-  action(guest, { type: 'cash-out' }, 0)
+  assert.notEqual(guards.wager, offerGuard)
+  action(host, { type: 'cash-out' }, 1, guards.wager)
+  await expectStale(guest, { type: 'cash-out' }, offerGuard, state => state.wager?.phase === 'offer')
+  action(guest, { type: 'cash-out' }, 0, guards.wager)
   const cashed = await both(state => state.round === 2 && state.wager === null && state.segment === 1)
   assert.deepEqual(cashed.inventory[1], ['void', 'potion'])
   assert.equal(cashed.events.filter(event => event.kind === 'pass').at(-1)?.side, 1)
@@ -196,4 +221,28 @@ test('private rooms pair two players and apply only valid actions on the assigne
     nextGuest.ws.close()
     await nextHost.closed
   }
+
+  // Both slots contain the same item. Type matching alone could let a stale
+  // request consume the other copy after the first Void compacts the tray.
+  const itemHost = await connect(undefined, 0, ['void', 'void'])
+  const itemRoom = await itemHost.waitFor(msg => msg.type === 'room')
+  const itemGuest = await connect(itemRoom.code, 1)
+  await itemGuest.waitFor(msg => msg.type === 'start')
+  now += 3000
+  const itemsInitial = await itemHost.waitFor(msg => msg.type === 'state')
+  const itemGuard = itemsInitial.guards.items[0]
+  action(itemHost, { type: 'use', slot: 0 }, 1, itemGuard)
+  action(itemHost, { type: 'use', slot: 0 }, 1, itemGuard)
+  action(itemHost, { type: 'throw', slot: 0 }, 1)
+  const firstItem = await itemHost.waitFor((msg): msg is Extract<Message, { type: 'state' }> =>
+    msg.type === 'state' && msg.state.spent[0].includes(0))
+  assert.deepEqual(firstItem.state.inventory[0], ['void'])
+  assert.notEqual(firstItem.guards.items[0], itemGuard)
+  assert.equal(firstItem.guards.items[1], itemsInitial.guards.items[1])
+  action(itemHost, { type: 'use', slot: 0 }, 1, firstItem.guards.items[0])
+  const bothItems = await itemHost.waitFor((msg): msg is Extract<Message, { type: 'state' }> =>
+    msg.type === 'state' && msg.state.inventory[0].length === 0)
+  assert.equal(bothItems.state.queue.filter(entry => entry.element === 'void').length, 1)
+  itemGuest.ws.close()
+  await itemHost.closed
 })

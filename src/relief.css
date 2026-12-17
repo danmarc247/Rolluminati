@@ -1,0 +1,27 @@
+/* One small rendered atlas crop adds the specular component. The existing
+   reflection remains the fallback before its atlas is available. */
+.specular-relief {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  mix-blend-mode: screen;
+  transition: opacity 0.24s var(--out);
+  margin: 0;
+  padding: 0;
+}
+.specular-relief.lit {
+  opacity: 0.9;
+}
+:is(button, [role='button'], [role='switch'], .level, .jewel):has(.specular-relief.lit) > .reflection.lit {
+  opacity: 0.18;
+}
+.still .specular-relief {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .specular-relief {
+    display: none;
+  }
+}

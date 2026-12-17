@@ -1,0 +1,462 @@
+import { act, advance, createCpu, createGame } from './engine'
+import { connectRoom } from './network'
+import { prefs, save } from './preferences'
+import { advanceCampaign, campaignMatch, createCampaign, saveCampaignScore } from './campaign'
+import type { CampaignRun } from './campaign'
+import { settings, itemSelection, loadout, setup, showScores } from './setup'
+import { changeScene, get, on, panel, popup } from './ui'
+import { sound } from './sound'
+import { Board } from './board'
+import { elements, traySize, roundDuration } from './types'
+import type { Action, Item, Pair, Side, State } from './types'
+import { names, portrait } from './art'
+import { parseSoloSnapshot, soloSaveKey as key } from './snapshot'
+import type { Snapshot } from './snapshot'
+
+export function savedDuel(): Snapshot | null {
+  try {
+    return parseSoloSnapshot(localStorage.getItem(key), names.length)
+  } catch {
+    return null
+  }
+}
+
+type Room = ReturnType<typeof connectRoom>
+type Exit = () => void
+function cpuTray() {
+  return Array.from({ length: traySize }, () => elements[Math.floor(Math.random() * elements.length)])
+}
+
+function startChallenger(home: Exit, run: CampaignRun) {
+  const match = campaignMatch(run)
+  play(
+    {
+      campaign: run,
+      state: createGame([prefs.tray, cpuTray()], Math.random, match.inventory),
+      cast: [run.player, match.opponent],
+      level: prefs.difficulty,
+    },
+    home,
+    0,
+  )
+}
+
+export function startSolo(
+  home: Exit,
+  saved?: Snapshot,
+  cpuItems: Item[] = prefs.inventory,
+  campaign = false,
+) {
+  if (saved) return play(saved, home, 0)
+  if (campaign) return startChallenger(home, createCampaign(prefs.animal))
+  play(
+    {
+      state: createGame([prefs.tray, cpuTray()], Math.random, [prefs.inventory, cpuItems]),
+      cast: [prefs.animal, prefs.opponent],
+      level: prefs.difficulty,
+    },
+    home,
+    0,
+  )
+}
+
+export function joinTable(home: Exit, back: Exit, code?: string) {
+  let side: Side = 0
+  let match: ReturnType<typeof play> | undefined
+  const exit = () => {
+    room.close()
+    back()
+  }
+  popup('Private duel', '<p>Connecting to the table…</p>', exit)
+  const room = connectRoom({
+    code,
+    animal: prefs.animal,
+    tray: prefs.tray,
+    items: prefs.inventory,
+    onRoom(id, player) {
+      side = player
+      if (player === 1) return
+      popup(
+        'Your room',
+        `<div class="stack"><p>Share this code with a friend on the same server.</p>
+         <strong class="room-code" id="room-code">${id}</strong>
+         <button id="copy" class="action">Copy code</button><p>Waiting for your rival…</p></div>`,
+        exit,
+        'Private duel',
+      )
+      on('#copy', async () => {
+        try {
+          await navigator.clipboard.writeText(id)
+          get('#copy').textContent = 'Copied'
+        } catch {
+          get('#copy').textContent = 'Select the code above'
+        }
+      })
+    },
+    onStart(cast) {
+      const state = createGame([prefs.tray, prefs.tray])
+      match = play({ state, cast, level: 'normal' }, home, side, room)
+    },
+    onState: (s) => match?.receive(s),
+    onClose(message) {
+      if (match?.finished()) return
+      match?.stop()
+      home()
+      popup(
+        'Room closed',
+        '<p class="dialog-message" id="reason"></p><button class="action" id="retry">Private duel</button>',
+      )
+      get('#reason').textContent = message
+      on('#retry', back)
+    },
+  })
+}
+
+function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
+  panel.close()
+  let s = game.state,
+    ended = false,
+    paused = false,
+    live = false,
+    closed = false
+  sound.stage('table')
+  let cpu = createCpu(game.level)
+  const initialRound = s.round
+  const startingItems = s.inventory[1].slice()
+  const run = game.campaign
+  const mode = run
+    ? run.mode === 'campaign'
+      ? 'Campaign ' + (run.stage + 1) + ' of 4'
+      : 'Endless ' + (run.endlessWins + 1)
+    : ''
+  function launch(next: Exit) {
+    stop()
+    changeScene(next)
+  }
+
+  const board = new Board(me, game.cast, !!room, action, pause)
+  if (mode) get('#count .eyebrow').textContent = mode
+  let frame = 0,
+    last = performance.now(),
+    countdown = 3000,
+    shown = -1,
+    savedAt = 0,
+    painted = 0
+  const listeners = new AbortController()
+  const opts = { signal: listeners.signal }
+  function store() {
+    if (room || ended) return true
+    try {
+      localStorage.setItem(key, JSON.stringify(game))
+      savedAt = performance.now()
+      return true
+    } catch {
+      return false
+    }
+  }
+  function stop() {
+    closed = true
+    listeners.abort()
+    cancelAnimationFrame(frame)
+    board.destroy()
+    room?.close()
+    sound.suspend(false)
+    sound.intensity(0.08)
+    panel.close()
+  }
+  function leave() {
+    stop()
+    home()
+  }
+  function resume() {
+    panel.close()
+    paused = false
+    last = performance.now()
+    sound.suspend(false)
+    if (!room) frame = requestAnimationFrame(loop)
+  }
+  function pause() {
+    if (ended || closed) return
+    if (room) {
+      popup(
+        'Leave this duel?',
+        `<div class="stack"><p>The clock is still running. Leaving ends the duel for both players.</p>
+        <button id="resume" class="action primary">Keep playing</button><button id="leave" class="action">Leave duel</button></div>`,
+        () => panel.close(),
+      )
+      on('#resume', () => panel.close())
+      on('#leave', leave)
+      return
+    }
+    paused = true
+    cancelAnimationFrame(frame)
+    sound.suspend(true)
+    const saved = store()
+    popup(
+      'Duel paused',
+      `<div class="stack">
+       <button class="action primary" id="resume">Resume</button>
+       <button class="action" id="options">Settings</button>
+       ${saved ? '<button class="action" id="save-exit">Save &amp; exit</button>' : '<p>Device storage is unavailable. You can continue playing here.</p>'}
+       <button class="text-btn" id="discard">Abandon duel</button>
+    </div>`,
+      resume,
+      `Round ${s.round} · Gem ${s.segment + 1}`,
+    )
+    on('#resume', resume)
+    on('#options', () => {
+      prefs.difficulty = game.level
+      settings(() => {
+        if (game.level !== prefs.difficulty) {
+          game.level = prefs.difficulty
+          cpu = createCpu(game.level)
+        }
+        pause()
+      })
+    })
+    if (saved) on('#save-exit', leave)
+    on('#discard', () => {
+      popup(
+        'Abandon duel?',
+        '<div class="stack"><p>This removes the current save.</p><button class="action" id="cancel">Keep duel</button><button id="abandon" class="action primary">Abandon</button></div>',
+        pause,
+      )
+      on('#cancel', pause)
+      on('#abandon', () => {
+        try {
+          localStorage.removeItem(key)
+        } catch {}
+        leave()
+      })
+    })
+  }
+  function intermission() {
+    paused = true
+    cancelAnimationFrame(frame)
+    s.trays[1] = cpuTray()
+    if (run?.mode === 'campaign') s.inventory[0] = campaignMatch(run).inventory[0]
+    store()
+    sound.accent('round')
+    sound.intensity(0.18)
+    const next = () => launch(() => play(game, home, me))
+    function recap() {
+      popup(
+        'End of round ' + initialRound,
+        `<div class="stack">
+        <p>You · ${s.hp[me]} HP &nbsp; / &nbsp; ${names[game.cast[1 - me]]} · ${s.hp[1 - me]} HP</p>
+        <button class="action primary" id="keep-dice">Continue with dice</button>
+        <button class="action" id="new-dice">Select new dice</button>
+        <button class="text-btn" id="round-save">Save &amp; exit</button></div>`,
+        null,
+        mode,
+      )
+      on('#keep-dice', next)
+      on('#new-dice', () =>
+        loadout(
+          recap,
+          () => {
+            s.trays[0] = [...prefs.tray]
+            store()
+            next()
+          },
+          s.trays[0],
+        ),
+      )
+      on('#round-save', () => {
+        if (store()) leave()
+        else get('#round-save').textContent = 'Storage unavailable'
+      })
+    }
+    recap()
+  }
+  function finish() {
+    ended = true
+    panel.close()
+    if (!room) {
+      try {
+        localStorage.removeItem(key)
+      } catch {}
+    }
+    const won = s.winner === me
+    if (won) prefs.wins++
+    else prefs.losses++
+    save()
+    sound.stage('result')
+    sound.cue(won ? 'victory' : 'defeat')
+    sound.intensity(won ? 0.88 : 0.2)
+    const winner = game.cast[s.winner!]
+    const next = run ? advanceCampaign(run, s) : null
+    const endlessLoss = next?.mode === 'endless' && !won
+    function outcome() {
+      if (closed) return
+      const label = !next
+        ? 'Rematch'
+        : !won
+          ? 'Restart campaign'
+          : next.mode === 'campaign'
+            ? 'Next challenger'
+            : run?.mode === 'campaign'
+              ? 'Begin Endless'
+              : 'Continue Endless'
+      popup(
+        won ? 'Victory' : 'Defeat',
+        `<div class="stack outcome">${portrait(winner)}
+        <p>${names[winner]} wins in round ${s.round}.</p>
+        <strong>${s.hp[me]} HP &nbsp;·&nbsp; ${s.hp[1 - me]} HP</strong>
+        ${next ? `<p>Score · ${next.score}${next.mode === 'endless' ? ` &nbsp; Endless wins · ${next.endlessWins}` : ''}</p>` : ''}
+        ${
+          endlessLoss
+            ? `<form id="name-entry"><input id="score-name" maxlength="20" required aria-label="Your name" placeholder="Your name" autocomplete="off">
+          <button class="action primary" id="enter-score">Save score</button><small id="score-error" role="status"></small></form>`
+            : ''
+        }
+        ${room ? '' : `<button class="action ${endlessLoss ? '' : 'primary'}" id="again">${label}</button>`}
+        ${won && next ? '<button class="text-btn" id="change-dice">Select new dice</button>' : ''}
+        <button class="action" id="exit">Main menu</button></div>`,
+        leave,
+        mode || 'Knockout',
+      )
+      get('.outcome .portrait').dataset.face = '1'
+      if (endlessLoss && next) {
+        get<HTMLFormElement>('#name-entry').onsubmit = (e) => {
+          e.preventDefault()
+          const name = get<HTMLInputElement>('#score-name').value.trim()
+          if (!name) {
+            get('#score-error').textContent = 'Enter a name.'
+            return
+          }
+          if (!saveCampaignScore(next, name)) {
+            get('#score-error').textContent = 'Storage unavailable.'
+            return
+          }
+          showScores(leave)
+        }
+      }
+      const again = () => {
+        if (!next) return launch(() => startSolo(home, undefined, startingItems))
+        if (!won) return launch(() => setup(false, home, false, true))
+        if (next.mode === 'endless') {
+          itemSelection(
+            outcome,
+            next.playerItems,
+            (items) => launch(() => startChallenger(home, { ...next, playerItems: items })),
+            'Endless items',
+          )
+        } else launch(() => startChallenger(home, next))
+      }
+      if (won && next) on('#change-dice', () => loadout(outcome, again))
+      if (!room) on('#again', again)
+      on('#exit', leave)
+    }
+    setTimeout(outcome, 850)
+  }
+  function render() {
+    if (!room && s.round !== initialRound) {
+      intermission()
+      return
+    }
+    board.paint(s, live)
+    if (!ended && s.phase === 'over') finish()
+  }
+  function action(a: Action) {
+    if (paused || ended || closed || panel.open) return
+    if (
+      !live &&
+      (room || s.phase !== 'play' || a.type !== 'throw' || s.elapsed !== 0 || s.spent[me].length >= 3)
+    )
+      return
+    if (room) {
+      if (a.type === 'throw') sound.cue('click')
+      room.send(a)
+      return
+    }
+    if (act(s, me, a)) {
+      if (a.type === 'throw') sound.cue('click')
+      render()
+      store()
+    }
+  }
+  function loop(now: number) {
+    if (paused || ended || closed) return
+    let dt = Math.max(0, now - last)
+    last = now
+    if (!live) {
+      countdown = Math.max(0, countdown - dt)
+      const n = Math.ceil(countdown / 1000)
+      if (n !== shown) {
+        shown = n
+        board.countdown(n)
+        if (n || !room) sound.cue(n ? 'tick' : 'start')
+      }
+      if (!n && !room) {
+        live = true
+        render()
+        store()
+      }
+    } else if (!room) {
+      while (dt > 0 && s.phase !== 'over') {
+        const step = Math.min(50, dt, s.phase === 'play' ? roundDuration - s.elapsed : dt)
+        advance(s, step)
+        if (s.round !== initialRound) {
+          intermission()
+          return
+        }
+        cpu(s, step)
+        if (s.round !== initialRound) {
+          intermission()
+          return
+        }
+        dt -= step
+      }
+      if (now - painted >= 33 || s.phase === 'over') {
+        painted = now
+        render()
+      }
+      if (now - savedAt >= 1000) store()
+    }
+    if (!paused && !ended && (!live || !room)) frame = requestAnimationFrame(loop)
+  }
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (panel.open || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
+        e.preventDefault()
+        pause()
+        return
+      }
+      if (/^[1-9]$/.test(e.key)) board.throwAt(Number(e.key) - 1)
+      if (e.key.toLowerCase() === 'r') action({ type: s.wager?.phase === 'offer' ? 'wager' : 'roll' })
+      if (e.key.toLowerCase() === 'h') action({ type: s.wager?.phase === 'offer' ? 'cash-out' : 'hold' })
+    },
+    opts,
+  )
+  if (!room) {
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden && !paused) pause()
+      },
+      opts,
+    )
+    window.addEventListener('pagehide', store, opts)
+  }
+  render()
+  store()
+  frame = requestAnimationFrame(loop)
+  return {
+    stop,
+    finished: () => ended,
+    receive(state: State) {
+      if (closed || ended) return
+      s = state
+      if (!live) {
+        live = true
+        board.countdown(0)
+        sound.cue('start')
+        cancelAnimationFrame(frame)
+      }
+      render()
+    },
+  }
+}

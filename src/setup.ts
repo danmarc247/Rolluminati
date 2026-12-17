@@ -1,0 +1,455 @@
+import { cycle, fleuron, icon, names, portrait, tile } from './art'
+import { prefs, save } from './preferences'
+import { defaultTray, elements, items } from './types'
+import type { Difficulty, Item } from './types'
+import { changeScene, get, many, on, panel, popup, stage } from './ui'
+import { joinTable, startSolo } from './match'
+
+import { randomItems, readLeaderboard } from './campaign'
+import { sound } from './sound'
+import './cast.css'
+import './inlay.css'
+import './gauge.css'
+import './table.css'
+
+const itemNames: Record<Item, string> = {
+  potion: 'Healing Potion',
+  charm: 'Lucky Charm',
+  void: 'Void Die',
+  feather: 'Revive Feather',
+}
+const itemsText: Record<Item, string> = {
+  potion: 'Restore up to 20 HP.',
+  charm: 'Your next three throws roll at least 3.',
+  void: 'Clear all active dice from both sides.',
+  feather: 'Automatically revive with 10 HP.',
+}
+const bios = [
+  'The fox trusts his own arithmetic.',
+  'The raven counts your mistakes.',
+  'The hare has outrun death twice.',
+  'The badger keeps a meticulous ledger.',
+]
+const difficulties: Difficulty[] = ['easy', 'normal', 'hard']
+function updateTitle() {
+  const label = document.getElementById('track')
+  if (!label) return
+  label.title = sound.title()
+  label.setAttribute('aria-label', label.title)
+  label.textContent = sound.title(true)
+}
+window.addEventListener('rolluminati-track', updateTitle)
+
+export function settings(back: () => void, gallery?: () => void) {
+  function show() {
+    popup(
+      'Settings',
+      `<div class="stack options">
+      <label class="level" for="cpu-difficulty"><span>CPU difficulty</span><output id="skill"></output><input type="range" min="0" max="2" step="1" id="cpu-difficulty" aria-label="CPU difficulty" value="${difficulties.indexOf(prefs.difficulty)}"></label>
+      ${(['music', 'effects', 'ambience', 'reduce'] as const).map((key, i) => `<button class="row switch" role="switch" aria-checked="${prefs[key]}" id="${key === 'music' ? 'music-switch' : key}">${['Music', 'Sound effects', 'Ambience', 'Reduced motion'][i]}<i></i></button>`).join('')}
+      <button class="row playlist" id="next-track" aria-label="Next track"><span><small>Now playing</small><span id="track"></span></span>${icon('next')}</button>
+      ${
+        gallery
+          ? `<button class="row" id="gallery">Art &amp; playing tables ${icon('next')}</button>
+      <p>${prefs.wins} wins · ${prefs.losses} losses on this device</p>
+      <button class="text-btn" id="credits">Music &amp; credits</button>`
+          : ''
+      }
+      <button id="done" class="action">Done</button></div>`,
+      back,
+    )
+    const level = get<HTMLInputElement>('#cpu-difficulty')
+    const updateLevel = () => {
+      const skill = difficulties[level.valueAsNumber]
+      get('#skill').textContent = skill
+      level.setAttribute('aria-valuetext', skill)
+    }
+    level.oninput = () => {
+      prefs.difficulty = difficulties[level.valueAsNumber]
+      updateLevel()
+      save()
+      sound.unlock()
+      sound.control('notch')
+    }
+    updateLevel()
+    updateTitle()
+    on('#next-track', () => {
+      if (!prefs.music) {
+        prefs.music = true
+        save()
+        get('#music-switch', panel).setAttribute('aria-checked', 'true')
+      }
+      sound.nextTrack()
+      updateTitle()
+    })
+    on('#done', back)
+    for (const key of ['music', 'effects', 'ambience', 'reduce'] as const)
+      on(
+        key === 'music' ? '#music-switch' : '#' + key,
+        () => {
+          prefs[key] = !prefs[key]
+          save()
+          get(key === 'music' ? '#music-switch' : '#' + key, panel).setAttribute(
+            'aria-checked',
+            String(prefs[key]),
+          )
+        },
+        panel,
+      )
+    if (gallery) {
+      on('#gallery', gallery)
+      on('#credits', () => {
+        popup(
+          'The credits',
+          `<div class="stack credits">
+      <dl><dt>Original idea</dt><dd>Dillon</dd><dt>Art direction</dt><dd>Dillon</dd>
+      <dt>Tailor to the raven</dt><dd>Dillon</dd><dt>Understudy for the moon</dt><dd>Dillon</dd>
+      <dt>Everything else</dt><dd>Dillon</dd></dl>
+      <p><em>The fox has requested a recount.</em></p>${fleuron}
+      <p>Ten pieces in each salon, including Erik Satie’s <em>Ogive No. 1</em> and Scott Joplin’s <em>Peacherine Rag</em>.</p>
+      <p>Performances use samples adapted from Alexander Holm’s <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano</a> under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Dice recordings by Kenney, CC0.</p>
+      <p>Illustrations made with OpenAI. Type from Google Fonts.</p>
+      <a href="/credits.txt" target="_blank" rel="noopener">All music, sources and licences</a><button class="action" id="return">Settings</button></div>`,
+          show,
+        )
+        on('#return', show)
+      })
+    }
+  }
+  show()
+}
+
+export function showScores(back: () => void) {
+  const entries = readLeaderboard()
+  popup(
+    'Leaderboard',
+    `<div class="stack"><p>Endless · On this device</p>
+    ${entries.length ? '<ol class="scores"></ol>' : '<p>Defeat the fourth challenger to enter Endless.</p>'}
+    <button class="action" id="done">Done</button></div>`,
+    back,
+  )
+  for (const entry of entries) {
+    const row = document.createElement('li')
+    const name = document.createElement('span')
+    const points = document.createElement('strong')
+    name.textContent = entry.name
+    points.textContent = String(entry.score)
+    row.append(name, points)
+    get('.scores').append(row)
+  }
+  on('#done', back)
+}
+
+export function loadout(back: () => void, accepted = back, previous = prefs.tray) {
+  const draft = [...previous]
+  let selected = 0
+  popup(
+    'Your dice',
+    `<p>Choose a slot, then a die. Generic dice block elemental contact.</p>
+    <div class="edit-grid"></div>
+    <div class="eyebrow" id="slot-label"></div>
+    <div class="palette">${elements.map((e) => `<button data-pick="${e}">${tile(e)}${e}</button>`).join('')}</div>
+    <p>Each element counters the next.</p>${cycle()}
+    <div class="tray-reset"><button class="text-btn" id="reset">Reset tray</button><button class="text-btn" id="shuffle">Shuffle</button></div>
+    <button class="action primary" id="save">Save dice</button>`,
+    back,
+    'Eight dice · Five elements',
+  )
+  function render() {
+    get('.edit-grid').innerHTML = draft
+      .map(
+        (e, i) =>
+          `<button aria-label="Slot ${i + 1}, ${e}" aria-pressed="${i === selected}">${tile(e)}</button>`,
+      )
+      .join('')
+    many('.edit-grid button').forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          selected = i
+          render()
+          many('.edit-grid button')[i].focus()
+        }),
+    )
+    get('#slot-label').textContent = `Slot ${selected + 1} · ${draft[selected]}`
+  }
+  render()
+  elements.forEach((e) =>
+    on('[data-pick="' + e + '"]', () => {
+      draft[selected] = e
+      selected = (selected + 1) % draft.length
+      render()
+    }),
+  )
+  on('#reset', () => {
+    draft.splice(0, draft.length, ...defaultTray)
+    selected = 0
+    render()
+  })
+  on('#shuffle', () => {
+    draft.splice(
+      0,
+      draft.length,
+      ...defaultTray.map(() => elements[Math.floor(Math.random() * elements.length)]),
+    )
+    selected = 0
+    render()
+  })
+  on('#save', () => {
+    prefs.tray = draft
+    save()
+    accepted()
+  })
+}
+
+export function itemSelection(
+  back: () => void,
+  initial = prefs.inventory,
+  apply = (values: Item[]) => {
+    prefs.inventory = values
+    save()
+    back()
+  },
+  title = 'Your items',
+) {
+  const draft = [...initial]
+  popup(
+    title,
+    `<p>Bring up to two. Leave a space to win items in wagers.</p><div class="stack item-list">
+  ${items.map((item) => `<button class="row" data-item="${item}"><i class="token" aria-hidden="true"></i><span><strong>${itemNames[item]}</strong><small>${itemsText[item]}</small></span>${icon('check')}</button>`).join('')}</div>
+  <button class="text-btn" id="random-items">Random items</button>
+  <button class="action primary" id="save">Save items</button>`,
+    back,
+  )
+  function render() {
+    items.forEach((item) => {
+      const b = get<HTMLButtonElement>('[data-item="' + item + '"]')
+      b.disabled = draft.length >= 2 && !draft.includes(item)
+      b.ariaPressed = String(draft.includes(item))
+      b.onclick = () => {
+        if (draft.includes(item)) draft.splice(draft.indexOf(item), 1)
+        else draft.push(item)
+        render()
+      }
+    })
+  }
+  render()
+  on('#random-items', () => {
+    draft.splice(0, draft.length, ...randomItems())
+    render()
+  })
+  on('#save', () => apply(draft))
+}
+
+export function setup(online: boolean, home: () => void, replacing = false, initialCampaign = false) {
+  const kit =
+    () => `<button class="row" id="edit-dice" aria-label="Edit dice"><span>Dice</span><span class="mini-tray">${prefs.tray.map(tile).join('')}</span>${icon('edit')}</button>
+    <button class="row" id="edit-items" aria-label="Edit items">${prefs.inventory.length ? 'Items' : 'Select items'} <span>${prefs.inventory.join(' · ')}</span>${icon('edit')}</button>`
+  if (online) {
+    const again = () => setup(true, home)
+    popup(
+      'Private duel',
+      `<div class="stack"><div role="group" aria-label="Your duelist" class="room-players">${names.map((name, i) => `<button class="animal" aria-pressed="${prefs.animal === i}">${portrait(i)}<strong>${name}</strong></button>`).join('')}</div>${kit()}
+      <button class="action primary" id="create">Create room</button><p>Or enter a friend’s room code.</p>
+      <form class="join"><input aria-label="Room code" type="text" autocomplete="off" placeholder="ABC123" maxlength="6" minlength="6" pattern="[A-Za-z0-9]{6}" required><button class="action">Join room</button></form></div>`,
+      () => panel.close(),
+      'Two players · Live',
+    )
+    const roomPlayers = many('.room-players .animal')
+    roomPlayers.forEach((card, i) => {
+      card.onpointerenter = (event) => {
+        if (event.pointerType === 'mouse') sound.animal(i)
+      }
+      card.onclick = () => {
+        if (prefs.opponent === i) prefs.opponent = prefs.animal
+        prefs.animal = i
+        save()
+        sound.animal(i)
+        sound.whisper(i)
+        roomPlayers.forEach((b) => (b.ariaPressed = String(b === card)))
+      }
+    })
+    on('#edit-dice', () => loadout(again))
+    on('#edit-items', () => itemSelection(again))
+    on('#create', () => joinTable(home, again))
+    get('form.join').onsubmit = (e) => {
+      e.preventDefault()
+      joinTable(home, again, get<HTMLInputElement>('.join input').value.trim().toUpperCase())
+    }
+    return
+  }
+  panel.close()
+  sound.stage('cast')
+  let side: 'animal' | 'opponent' = 'animal'
+  let campaign = initialCampaign
+  let cpuKit: 'mirror' | 'random' | Item[] = 'mirror'
+  stage.innerHTML = `<section class="casting" aria-labelledby="cast-title">
+    <div class="company">
+      <header class="cast-head"><button class="back" id="back-home" aria-label="Main menu">${icon('back')}</button>
+        <h1 id="cast-title" tabindex="-1">Choose your duelist</h1>
+        <button id="cast-sky" aria-label="Switch to ${prefs.cover === 'vitrail' ? 'night' : 'day'}"></button>
+      </header>
+      <div class="roles" role="group" aria-label="Choosing for"><button id="animal"></button><i>vs</i><button id="opponent"></button></div>
+      <div class="cast">${names.map((name, i) => `<button class="animal" style="--seat:${i}">${portrait(i)}<strong>${name}</strong><small>${bios[i]}</small></button>`).join('')}</div>
+      <div class="segmented" style="--notch:${difficulties.indexOf(prefs.difficulty)}" aria-label="CPU difficulty" role="group">${difficulties.map((d) => `<button aria-pressed="${prefs.difficulty === d}" data-level="${d}">${d}</button>`).join('')}</div>
+      <div class="kit"></div>
+      <button class="action primary" id="begin">${replacing ? 'Replace saved duel' : 'Begin duel'}</button>
+    </div></section>`
+  const root = get('.casting')
+  function refreshKit() {
+    panel.close()
+    get('.kit').innerHTML =
+      kit() +
+      `<button id="mode" class="row" aria-label="Game mode · ${campaign ? 'Campaign' : 'Exhibition'}">${icon('trophy')}${campaign ? 'Campaign' : 'Exhibition'}</button>`
+    on('#edit-dice', () => loadout(refreshKit))
+    const button = get('#edit-items')
+    if (campaign) {
+      button.innerHTML = 'Stage items'
+      button.ariaLabel = 'Stage items'
+    } else if (prefs.inventory.length) {
+      button.innerHTML = `<span>${prefs.inventory.join(' · ')}</span>`
+    }
+    on('#edit-items', () => {
+      if (!campaign) return itemSelection(refreshKit)
+      popup(
+        'Stage items',
+        '<p>First a Lucky Charm, then a Healing Potion, a Revive Feather and finally a Void Die. A new challenger brings a fresh item.</p><button class="action" id="done">Done</button>',
+        refreshKit,
+      )
+      on('#done', refreshKit)
+    })
+    on('#mode', modes)
+  }
+  function choose(mode: boolean) {
+    campaign = mode
+    if (mode) side = 'animal'
+    refreshKit()
+    show()
+  }
+  function cpuLoadout() {
+    const current =
+      cpuKit === 'mirror'
+        ? 'Mirror player'
+        : cpuKit === 'random'
+          ? 'Random'
+          : cpuKit.map((i) => itemNames[i]).join(' · ') || 'None'
+    popup(
+      'CPU items',
+      `<div class="stack"><p>${current}</p><button class="action primary" id="mirror">Mirror player</button>
+      <button class="action" id="random">Random</button><button class="action" id="manual">Manual</button></div>`,
+      modes,
+    )
+    on('#mirror', () => {
+      cpuKit = 'mirror'
+      choose(false)
+    })
+    on('#random', () => {
+      cpuKit = 'random'
+      choose(false)
+    })
+    on('#manual', () =>
+      itemSelection(
+        cpuLoadout,
+        Array.isArray(cpuKit) ? cpuKit : [],
+        (values) => {
+          cpuKit = values
+          choose(false)
+        },
+        'CPU items',
+      ),
+    )
+  }
+  function modes() {
+    popup(
+      'Game mode',
+      `<div class="stack modes">
+      <button class="action primary" id="exhibition">Exhibition</button>
+      <p>Face a rival of your choice.</p>
+      <button class="row" id="cpu-items">CPU items <span>${Array.isArray(cpuKit) ? 'Manual' : cpuKit === 'mirror' ? 'Mirror player' : 'Random'} ${icon('next')}</span></button>
+      <button class="action" id="campaign">Campaign</button>
+      <p>Defeat three challengers and your own reflection to reach Endless.</p>
+      <button class="text-btn" id="leaderboard">Leaderboard</button></div>`,
+      refreshKit,
+    )
+    on('#exhibition', () => choose(false))
+    on('#campaign', () => choose(true))
+    on('#cpu-items', cpuLoadout)
+    on('#leaderboard', () => showScores(modes))
+  }
+  refreshKit()
+  const cards = many('.animal')
+  function show() {
+    for (const key of ['animal', 'opponent'] as const) {
+      const tab = get('#' + key)
+      tab.innerHTML = `<span>${key === 'animal' ? 'You' : 'CPU'}</span> ${names[prefs[key]]}`
+      tab.ariaPressed = String(key === side)
+      if (campaign && key === 'opponent') tab.innerHTML = '<span>CPU</span> Drawn'
+    }
+    get('#cast-title').textContent = side === 'animal' ? 'Choose your duelist' : 'Choose your rival'
+    cards.forEach((card, i) => {
+      card.ariaPressed = String(prefs[side] === i)
+      card.dataset.role = prefs.animal === i ? 'player' : !campaign && prefs.opponent === i ? 'cpu' : ''
+    })
+  }
+  show()
+  on('#animal', () => {
+    side = 'animal'
+    show()
+  })
+  on('#opponent', () => {
+    if (campaign) return modes()
+    side = 'opponent'
+    show()
+  })
+  cards.forEach((card, i) => {
+    const voice = () => {
+      sound.animal(i)
+      sound.whisper(i)
+    }
+    card.onpointerenter = (e) => {
+      if (e.pointerType === 'mouse') voice()
+    }
+    card.onfocus = () => {
+      if (card.matches(':focus-visible')) voice()
+    }
+    card.onclick = () => {
+      const other = side === 'animal' ? 'opponent' : 'animal'
+      if (prefs[other] === i) prefs[other] = prefs[side]
+      prefs[side] = i
+      voice()
+      save()
+      show()
+    }
+  })
+  many('[data-level]').forEach(
+    (btn, i) =>
+      (btn.onclick = () => {
+        prefs.difficulty = difficulties[i]
+        save()
+        get('.segmented').style.setProperty('--notch', String(i))
+        many('[data-level]').forEach((b) => (b.ariaPressed = String(b === btn)))
+      }),
+  )
+  const toggle = get<HTMLButtonElement>('#cast-sky')
+  toggle.onclick = () => {
+    const day = prefs.cover !== 'vitrail'
+    toggle.disabled = true
+    toggle.ariaLabel = day ? 'Switch to night' : 'Switch to day'
+    sound.cue(day ? 'daybreak' : 'eclipse')
+    prefs.cover = day ? 'vitrail' : 'nocturne'
+    prefs.field = day ? 'glass' : 'eclipse'
+    save()
+    setTimeout(() => (toggle.disabled = false), prefs.reduce ? 100 : 3600)
+  }
+  on('#begin', () => {
+    const inventory = cpuKit === 'mirror' ? prefs.inventory : cpuKit === 'random' ? randomItems() : cpuKit
+    changeScene(() => startSolo(home, undefined, inventory, campaign))
+  })
+  on('#back-home', () => changeScene(home))
+  root.addEventListener('keydown', (e) => {
+    if (!panel.open && e.key === 'Escape') {
+      e.preventDefault()
+      home()
+    }
+  })
+  get('#cast-title').focus({ preventScroll: true })
+}

@@ -1,0 +1,164 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { act, advance, createGame } from '../src/engine'
+import { parseSoloSnapshot, soloSaveKey } from '../src/snapshot'
+import { defaultTray } from '../src/types'
+import type { Reward, State, Side } from '../src/types'
+
+const six = () => 0.99
+const low = () => 0.01
+
+function heldGem(reward: Reward, side: Side = 0) {
+  const game = createGame([defaultTray, defaultTray], six)
+  const other = game.gems.findIndex((g) => g.reward === reward)
+  const first = game.gems[0]
+  game.gems[0] = game.gems[other]
+  game.gems[other] = first
+  act(game, side, { type: 'throw', slot: 0 }, six)
+  advance(game, 9800, six)
+  return game
+}
+async function load(page: Page, state: State, roll = 0.99) {
+  const save = JSON.stringify({ cast: [0, 3], level: 'easy', state })
+  expect(parseSoloSnapshot(save, 4)).toBeTruthy()
+  const epoch = new Date('2026-01-01T00:00:00Z')
+  await page.clock.install({ time: epoch })
+  await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
+  await page.addInitScript(
+    ({ key, save, roll }) => {
+      if (!sessionStorage.getItem('prepared')) {
+        localStorage.setItem(key, save)
+        sessionStorage.setItem('prepared', 'yes')
+      }
+      Math.random = () => roll
+    },
+    { key: soloSaveKey, save, roll },
+  )
+  await page.goto('/')
+  await resume(page)
+}
+async function resume(page: Page) {
+  await page.locator('#solo').click({ force: true })
+  await page.locator('#continue').click({ force: true })
+  await expect(page.locator('.board')).toBeVisible()
+  await page.clock.fastForward(3100)
+}
+const snapshot = (page: Page) =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state as State, soloSaveKey)
+const tap = (page: Page, key: string) => page.keyboard.press(key)
+
+test('a roll leaves the hand immediately and keeps its place across save and reload', async ({ page }) => {
+  await load(page, createGame([defaultTray, defaultTray], six))
+  const tray = page.locator('.board .tray')
+  for (const key of ['1', '2', '3', '4', '5']) await tap(page, key)
+  await expect(page.locator('.queued')).toHaveCount(3)
+  await expect(tray.locator('button').nth(3)).toBeDisabled()
+  expect((await snapshot(page)).spent[0]).toEqual([0, 1, 2])
+  await page.clock.fastForward(325)
+  await expect(page.locator('.spot.in-air')).toHaveCount(1)
+  await expect(page.locator('.total.mine b')).toHaveText('0')
+  await expect(tray.locator('button').nth(3)).toBeEnabled()
+  await tap(page, '4')
+  await expect(page.locator('.queued')).toHaveCount(4)
+  expect((await snapshot(page)).spent[0]).toEqual([0, 1, 2, 3])
+  await tap(page, 'p')
+  await page.locator('#save-exit').click({ force: true })
+  const saved = await snapshot(page)
+  expect(saved.rolling?.rolled).toBe(6)
+  expect(saved.queue).toHaveLength(3)
+  await page.reload()
+  await resume(page)
+  await page.clock.fastForward(400)
+  await expect(page.locator('.total.mine b')).toHaveText('6')
+  await expect(page.locator('#lead')).toHaveText('You control the zone')
+  await expect(tray.locator('button.away')).toHaveCount(4)
+  await expect(tray.locator('button:enabled')).toHaveCount(0)
+  await page.clock.fastForward(500)
+  await expect(tray.locator('button:enabled')).toHaveCount(4)
+  await expect(page.locator('.total.mine span')).toHaveText('1 s')
+})
+
+test('a granted die fills an empty recess and the same hotkey throws the new die', async ({ page }) => {
+  await load(page, heldGem('grant-generic'))
+  await page.clock.fastForward(245)
+  const newDie = page.locator('button.slot').first()
+  await expect(newDie).toBeEnabled()
+  await expect(newDie).toHaveAccessibleName('Throw generic die 1')
+  await expect(page.locator('#timeline [role=listitem]').first()).toHaveAccessibleName(
+    /Generic die · you claimed 100% · mythic/,
+  )
+  await expect(page.locator('.fighter.theirs>b')).toHaveText('77 HP')
+  await tap(page, '1')
+  expect((await snapshot(page)).spent[0]).toEqual([0, 8])
+  await page.clock.fastForward(1330)
+  await expect(page.locator('.lane.mine .spot.generic .landing')).toHaveAttribute('aria-label', 'generic 6')
+})
+
+test('holding below target allows a steal and a saved wager resumes with its rolls intact', async ({
+  page,
+}) => {
+  const game = heldGem('wager')
+  advance(game, 200, () => 0.46)
+  expect(game.wager?.target).toBe(11)
+  await load(page, game, 0.54)
+  await tap(page, 'r')
+  await tap(page, 'r')
+  await expect(page.locator('.bet-total')).toHaveText('4 / 11')
+  await tap(page, 'p')
+  await page.locator('#save-exit').click({ force: true })
+  await page.reload()
+  await resume(page)
+  await expect(page.locator('.bet-total')).toHaveText('4 / 11')
+  await tap(page, 'h')
+  await expect(page.locator('.stake')).toContainText('Steal attempt')
+  await expect(page.locator('#hold')).toHaveCount(0)
+  await page.clock.fastForward(1450)
+  await expect(page.locator('#wager')).toBeHidden()
+  await expect(page.locator('#flash')).toContainText('Blaireau stole')
+  await expect(page.locator('.fighter.theirs>b')).toHaveText('100 HP')
+})
+
+test('a human steal cannot hold and stops at the first higher legal total', async ({ page }) => {
+  const game = heldGem('wager', 1)
+  advance(game, 200, () => 0.46)
+  act(game, 1, { type: 'wager' })
+  act(game, 1, { type: 'roll' }, low)
+  act(game, 1, { type: 'hold' })
+  await load(page, game)
+  await expect(page.locator('.stake h2')).toHaveText('Steal the gem')
+  await tap(page, 'h')
+  await expect(page.locator('.stake')).toBeVisible()
+  await tap(page, 'r')
+  await expect(page.locator('#wager')).toBeHidden()
+  await expect(page.locator('#flash')).toContainText('You stole')
+  expect((await snapshot(page)).hp).toEqual([100, 100])
+})
+
+test('a bust costs six HP, denies the item and resumes the sampled clock', async ({ page }) => {
+  const game = heldGem('wager')
+  advance(game, 200, () => 0.23)
+  await load(page, game)
+  await tap(page, 'r')
+  await tap(page, 'r')
+  await tap(page, 'r')
+  await expect(page.locator('#wager')).toBeHidden()
+  expect((await snapshot(page)).inventory[0]).toEqual([])
+  await expect(page.locator('.fighter.mine>b')).toHaveText('94 HP')
+  await page.clock.fastForward(1150)
+  await expect(page.locator('#clock')).toHaveText('0:49')
+})
+
+test('knockout clears the save and rematch resets damage, hand and timer', async ({ page }) => {
+  const game = heldGem('damage')
+  game.hp[1] = 7
+  await load(page, game)
+  await page.clock.fastForward(300)
+  await page.clock.fastForward(925)
+  await expect(page.locator('.outcome')).toContainText('Renard wins in round 1.')
+  expect(await page.evaluate((k) => localStorage.getItem(k), soloSaveKey)).toBeNull()
+  await page.locator('#again').click({ force: true })
+  await page.clock.fastForward(3100)
+  await expect(page.locator('.fighter.theirs>b')).toHaveText('100 HP')
+  await expect(page.locator('.slot:enabled')).toHaveCount(8)
+  await expect(page.locator('#clock')).toHaveText('1:00')
+})

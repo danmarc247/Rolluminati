@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { takesFor, takeShape } from '../src/wildlife'
+import { takesFor, takeShape, wildlifeLevel } from '../src/wildlife'
 
 const quiet = [
   [0, 2, 4, 5, 7, 8, 11, 14, 15, 17],
@@ -68,4 +68,12 @@ test('take shape uses an energy-weighted center and caps RMS compensation', () =
   assert.equal(takeShape(samples.fill(0.001), rate, 0).balance, 1.27)
   assert.equal(takeShape(samples.fill(0.1), rate, 0).balance, 0.8)
   assert.ok(Math.abs(takeShape(samples.fill(0.031), rate, 0).balance - 1) < 1e-6)
+})
+
+test('the wildlife lift adds 1.5 dB without changing relative take levels', () => {
+  for (const [level, balance] of [[0.46, 1.27], [0.20, 1], [0.115, 0.8]]) {
+    const decibels = 20 * Math.log10(wildlifeLevel(level, balance) / (level * balance))
+    assert.ok(Math.abs(decibels - 1.5) < 1e-10)
+    assert.ok(wildlifeLevel(level, balance) < 1)
+  }
 })

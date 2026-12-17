@@ -14,7 +14,13 @@ The track runs for about 1 minute 42 seconds. FFmpeg measured −21.2 LUFS and
 −4.4 dBTP for Opus, and −21.7 LUFS and −5.0 dBTP for MP3. The final quarter
 second is below −89 dBFS RMS in both formats.
 
-The original cue builder supplies the two transition performances, secondary throws and clicks. Its foley draws on [Kenney Casino Audio](https://kenney.nl/assets/casino-audio) under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Use `python3 scripts/music-build.py PATH_TO_AUDIO VELOCITY_5_AUDIO_DIR` for the base bank with the extracted Casino Audio directory, Salamander velocity 5 recordings, a C++17 compiler and FFmpeg with Opus and MP3 encoders. Apply the specialised builders below before running the chamber renderer last.
+The two cover bridges layer original Yamaha C5 recordings with soft recorded harp, pizzicato cello and distant violin. Secondary throws use excerpts from the [Kenney Casino Audio](https://kenney.nl/assets/casino-audio) dice banks and the nine clicks per palette use the VSCO log drum. After the dedicated dice banks are available, build these assets with the pinned VSCO cache and the Salamander velocity-5 directory.
+
+```sh
+python3 scripts/music-jingles.py VELOCITY_5_AUDIO_DIR PATH_TO_ROOM_SOURCES
+```
+
+This renderer also records the soft day harp and night bell room accents with original samples. The older C++ cue builder is an archival renderer. The shipped event bank comes from the sample workflows below.
 
 ### Recorded instruments
 
@@ -32,11 +38,11 @@ The countdown uses instruments only. The game has no narration or spoken countdo
 
 The night title uses a new rendering of Erik Satie’s *Ogive No. 1*, composed in 1886 and first published in 1889. David Cooke released his MIDI transcription into the public domain. The arrangement uses Cooke’s tempo map and a sampled piano with soft pedal tails and restrained stereo hall reflections. It runs for about 1 minute 32 seconds. [First-edition score](https://ks15.imslp.org/files/imglnks/usimg/d/d2/IMSLP919698-PMLP189442-Satie-Ogives-FE-color.pdf#page=3) · [MIDI and public-domain dedication](https://commons.wikimedia.org/wiki/File:Erik_Satie_-_Ogive_No.1.mid?uselang=zh-cn)
 
-The score also informs an original, separately streamed synthetic violin line. It enters only in selected phrases, with three gently detuned voices and short reflections that place it behind the piano. The violin layer swells gently with activity. Both title pianos have steady baseline levels within their scene envelopes.
+The score also informs an original, separately streamed violin line made from softly bowed acoustic violin recordings from VSCO 2 Community Edition. It enters only in selected phrases and sits behind the piano with gentle retuning, restrained levels, and short reflections. The layer swells with activity. Both title pianos have steady baseline levels within their scene envelopes.
 
-The piano audio uses Alexander Holm’s **Salamander Grand Piano V3**, recordings of a Yamaha C5 licensed under **Creative Commons Attribution 3.0 Unported**. The project adapts two velocity layers by retiming and repitching individual note samples, shaping their releases, and mixing them into the final performance. The source layers were taken from Jan Forst’s Ogg packaging of the library, version 1.0.5. The same velocity-5 samples provide short, reverberant piano accents in the cover-change sounds. The day-to-night cue, “Eclipse,” lasts 3.6 seconds and combines a descending piano phrase with original glass-like harmonics, a soft bass tone, and a reversed room reflection. Its night-to-day counterpart, “Daybreak,” traces a rising piano figure and has a warmer bass tone and a three-second hall tail. The first audio gesture warms both transition recordings. Decoded effects share a 28 MiB cache, with the two small transition samples retained for theme switches. If the piano bridge misses its entrance, a short arrangement of recorded harp and cello plays across the gap. [Original sample library](https://github.com/sfzinstruments/SalamanderGrandPiano) · [CC BY 3.0 license](https://creativecommons.org/licenses/by/3.0/) · [Ogg sample packaging](https://github.com/darosh/samples-piano)
+The piano audio uses Alexander Holm’s **Salamander Grand Piano V3**, recordings of a Yamaha C5 licensed under **Creative Commons Attribution 3.0 Unported**. The project adapts two velocity layers by retiming and repitching individual note samples, shaping their releases, and mixing them into the final performance. The source layers were taken from Jan Forst’s Ogg packaging of the library, version 1.0.5. The same velocity-5 samples provide short, reverberant piano accents in the cover-change sounds. The day-to-night cue, “Eclipse,” lasts 3.6 seconds and combines a descending piano phrase with softly plucked harp, a recorded pizzicato cello bass, and a reversed harp reflection. Its night-to-day counterpart, “Daybreak,” traces a rising piano and harp figure with a warm room tail. Both recordings run for 3.6 seconds. The first audio gesture warms both transition recordings. Decoded effects share a 28 MiB cache, with the two small transition samples retained for theme switches. If the piano bridge misses its entrance, a short arrangement of recorded harp and cello plays across the gap. [Original sample library](https://github.com/sfzinstruments/SalamanderGrandPiano) · [CC BY 3.0 license](https://creativecommons.org/licenses/by/3.0/) · [Ogg sample packaging](https://github.com/darosh/samples-piano)
 
-To reproduce the track, install Python packages `mido` and `numpy` in your rendering environment and have FFmpeg available. Download [Cooke’s MIDI](https://upload.wikimedia.org/wikipedia/commons/0/08/Erik_Satie_-_Ogive_No.1.mid) and unpack the [velocity 5](https://registry.npmjs.org/@audio-samples/piano-velocity5/-/piano-velocity5-1.0.5.tgz) and [velocity 9](https://registry.npmjs.org/@audio-samples/piano-velocity9/-/piano-velocity9-1.0.5.tgz) bundles into separate directories. Pass each bundle’s `package/audio` directory to the renderer.
+To reproduce the track, install Python packages `mido` and `numpy` in your rendering environment and have FFmpeg available. Download [Cooke’s MIDI](https://upload.wikimedia.org/wikipedia/commons/0/08/Erik_Satie_-_Ogive_No.1.mid) and unpack the [velocity 5](https://registry.npmjs.org/@audio-samples/piano-velocity5/-/piano-velocity5-1.0.5.tgz) and [velocity 9](https://registry.npmjs.org/@audio-samples/piano-velocity9/-/piano-velocity9-1.0.5.tgz) bundles into separate directories. Pass each bundle’s `package/audio` directory to the renderer. The violin takes come from the pinned VSCO cache. Use `--strings-only` to rebuild only the violin stem.
 
 ```sh
 python3 scripts/music-moonlight.py PATH_TO_MIDI VELOCITY_5_AUDIO_DIR VELOCITY_9_AUDIO_DIR
@@ -50,11 +56,11 @@ Each style has ten pieces available through Settings. Two pieces have dedicated 
 
 ## Gothic foley and room ambience
 
-The night mixes add low church-bell resonance, an opening door, and small metal mechanisms to the cover change and selected match cues. The daylight mixes use a drier paper rustle and smaller bell. The foley was trimmed, filtered, mixed beneath the original notes, and given short room reflections. Source assets are not bundled individually. Pixabay’s Content License restricts standalone distribution, so these mixes use CC0 recordings from Kenney, OpenGameArt, and Freesound. [Pixabay license](https://pixabay.com/service/terms/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+The night room accents use low church-bell resonance, an opening door, and small metal mechanisms. The daylight accents use drier paper rustle, small bells, and distant harp. The foley comes from edited CC0 recordings and uses short room reflections. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 
 - Kenney Vleugels, *RPG Audio*. Book flips 2 and 3, book opening, door opening 1, creak 3, metal click, and metal latch. [CC0 source pack](https://kenney.nl/assets/rpg-audio) · [OpenGameArt archive](https://opengameart.org/content/50-rpg-sound-effects)
-- dsp9000, *Old Church Bell.wav*. The bell sits under the night cover change, and appears occasionally in the night room mix. [Freesound 76405, CC0](https://freesound.org/people/dsp9000/sounds/76405/)
-- PWL, *Bell dings/chimes*. The second chime colors the day cover and the room mix. [OpenGameArt, CC0](https://opengameart.org/content/bell-dingschimes)
+- dsp9000, *Old Church Bell.wav*. The bell appears occasionally in the night room mix. [Freesound 76405, CC0](https://freesound.org/people/dsp9000/sounds/76405/)
+- PWL, *Bell dings/chimes*. The second chime colors the day room mix and selected menu mechanisms. [OpenGameArt, CC0](https://opengameart.org/content/bell-dingschimes)
 - senorstudy, *Large Empty Church Hall*, and TSP-Talk, *Quiet Winter Night with Light Snow & Wind*. Their hall and air recordings form the night loop, with another soft air excerpt used as an occasional event. [Freesound 437285, CC0](https://freesound.org/people/senorstudy/sounds/437285/) · [Freesound 845502, CC0](https://freesound.org/people/TSP-Talk/sounds/845502/)
 - Nox_Sound, *Ambiance_Fountain_Small_Loop_Stereo*, and Magnesus, *Forest birds – ambient seamless loop*. The fountain forms the day loop and a short bird excerpt plays occasionally. [Freesound 676173, CC0](https://freesound.org/people/Nox_Sound/sounds/676173/) · [Freesound 723913, CC0](https://freesound.org/people/Magnesus/sounds/723913/)
 
@@ -71,12 +77,12 @@ The alternate loops use the CC0 recordings listed above, with circular crossfade
 | `ambience-day-bed-2` | Garden canopy | Magnesus’s birds and senorstudy’s church room |
 | `ambience-day-bed-3` | Water under the colonnade | Nox_Sound’s fountain, Magnesus’s birds and senorstudy’s church room |
 
-To rebuild, extract the listed Kenney originals into a source folder and save PWL’s second bell as `bell_ding2.wav`. Save the Freesound MP3 previews as `old-church-bell.mp3`, `church-room.mp3`, `night-air.mp3`, `fountain.mp3`, and `birds.mp3`. Run the following from the repository root. Omit `--gothic-only` to rebuild the complete sound bank.
+To rebuild, extract the listed Kenney originals into a source folder and save PWL’s second bell as `bell_ding2.wav`. Save the Freesound MP3 previews as `old-church-bell.mp3`, `church-room.mp3`, `night-air.mp3`, `fountain.mp3`, and `birds.mp3`. Run the ambient renderers from the repository root, and use the short cue renderer above to rebuild the night bell and day harp accents.
 
 ```sh
-python3 scripts/music-build.py --gothic-only --gothic PATH_TO_ROOM_SOURCES PATH_TO_CASINO_AUDIO VELOCITY_5_AUDIO_DIR
 python3 scripts/music-ambience.py PATH_TO_ROOM_SOURCES
 python3 scripts/music-ambience-beds.py PATH_TO_ROOM_SOURCES
+python3 scripts/music-ambience-scenes.py PATH_TO_ROOM_SOURCES
 ```
 
 ## Scene balance and transition timing
@@ -89,7 +95,7 @@ Night piano receives a gentle treble shelf and a quiet stereo hall send, with ea
 
 `sound.previewAnimal(id)` voices the character card in either selection grid after 130 ms of mouse hover or keyboard focus. Leaving a card before the dwell cancels the preview. Activating a card, including a touch selection, requests the sound immediately. An activation within 850 ms of the same character's preview shares the existing sound. When changing characters, the previous recording fades over 140 ms and its pending decode is discarded if it arrives late. A quieter version of the character's original motif, played with sampled harp, violin pizzicato, or cello pizzicato, accompanies the randomly chosen recording.
 
-`sound.whisper(id)` plays an optional two-second passive wildlife variation for the fox, raven, hare, or badger. Each animal sprite contains ten variants. Passive wildlife sits low in the room mix, with a quiet reflection and a shared cooldown. Recent foreground effects suppress it. The game skips optional sprites that are absent from the build.
+`sound.whisper(id)` plays an optional two-second passive wildlife variation for the fox, raven, hare, or badger. Each animal sprite contains ten variants. Passive wildlife sits low in the room mix, with a quiet reflection and a shared cooldown. Direct previews and passive calls share a 1.5 dB lift before the effects bus. Recent foreground effects suppress it. The game skips optional sprites that are absent from the build.
 
 Each character has two banks of ten takes, for 80 shared clips. Opus and MP3 encode the same performances. These are individual edits of field recordings, some taken from a common recording. [The badger and hare edit list](HARE-BADGER.md) identifies every source interval. The badger’s second bank follows small jaw movements with quiet feeding sounds. Its first bank supplies calls. The hare has feeding and movement sounds. Fox and raven use the ten shortest calls for quieter gestures, ranked by the time between 10% and 90% of each cut’s cumulative energy.
 

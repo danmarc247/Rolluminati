@@ -99,8 +99,8 @@ Yelling at the machines by Coalbucket.
 Everything else by Dillon.
 
 The cover and character illustrations were made for Rolluminati with OpenAI.
-Vesper Waltz, synthesized character motifs, original cue arrangements, and the
-first Ogive's separate violin layer were made for Rolluminati.
+Vesper Waltz, the sampled character motifs, the cue arrangements, and the
+first Ogive's separate acoustic violin layer were made for Rolluminati.
 
 MUSIC AND PIANO SAMPLES
 =======================
@@ -130,7 +130,8 @@ moonlight — Erik Satie, Ogive No. 1
   MIDI by David Cooke, released by its creator into the public domain.
   https://commons.wikimedia.org/wiki/File:Erik_Satie_-_Ogive_No.1.mid?uselang=zh-cn
   Rolluminati sampled-piano render — CC BY 3.0 (${license.by3})
-  moonlight-strings — original Rolluminati synthesis arranged from Satie’s score.
+  moonlight-strings — Rolluminati arrangement of Satie's score using CC0
+  VSCO 2 Community Edition acoustic violin recordings.
 
 ${catalogue('docs/ENCORES.md', 'nocturne')}
 
@@ -144,18 +145,19 @@ into original effects or ambient loops and accents with room reflections.
 - Versilian Studios — VS Chamber Orchestra 2 Community Edition. Recorded by
   Sam Gossner and Simon Dalzell. Sample editing by Elan Hickler/Soundemote.
   Flute, bowed and plucked strings, harp, bells, gongs, timpani and wood
-  drum. Rephrased and mixed with room reflections for the game events.
+  drum. Arranged and mixed for game events, cover changes, interface signals,
+  the Ogive violin layer, and selected room accents.
   https://versilian-studios.com/vsco-community/
   https://github.com/sgossner/VSCO-2-CE
 - Kenney Vleugels — Casino Audio. Dice throws, grabs, shakes, and chip
   handling are mixed into day and night gameplay cues.
   https://kenney.nl/assets/casino-audio
 - Kenney Vleugels — RPG Audio. Page turns, book opening, door opening, a
-  creak, a metal click, and a latch in cover and gameplay cues and room accents.
+  creak, a metal click, and a latch in settings controls and room accents.
   https://kenney.nl/assets/rpg-audio
-- dsp9000 — Old Church Bell.wav. Night cover change, victory, and room accent.
+- dsp9000 — Old Church Bell.wav. Night room accents.
   https://freesound.org/people/dsp9000/sounds/76405/
-- PWL — Bell dings/chimes, second chime. Day cover change and room accent.
+- PWL — Bell dings/chimes, second chime. Menu mechanisms and day room accent.
   https://opengameart.org/content/bell-dingschimes
 - senorstudy — Large Empty Church Hall. Night room tone.
   https://freesound.org/people/senorstudy/sounds/437285/

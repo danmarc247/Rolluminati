@@ -3,6 +3,10 @@
 export type Accent = 'quiet' | 'marked'
 export type GestureCue = { accent: Accent; peakMs: number; active: () => boolean }
 
+export function wildlifeLevel(level: number, balance: number): number {
+  return level * balance * 10 ** (1.5 / 20)
+}
+
 // Decode each Ogg sprite to mono float PCM at 48 kHz. Within each 2 s
 // slot, measure the interval between 10% and 90% cumulative squared
 // sample energy. Take the ten shortest across both banks per species

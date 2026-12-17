@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render six quiet stereo accents for the Rolluminati ambience bus."""
+"""Render four quiet stereo accents for the Rolluminati ambience bus."""
 
 import argparse
 from pathlib import Path
@@ -83,23 +83,6 @@ def reflections(direct, taps, low, high):
     return result
 
 
-def night_bell(folder):
-    t = time(7.6)
-    rng = np.random.default_rng(413)
-    room = color_noise(rng, t, 155, 640) * (.035 * pulse(t, .12, 1.5, 2.8))[:, None]
-    nave = audio_excerpt(folder, "church-room.mp3", 5.2, 6)
-    place(room, headroom(band(nave, 155, 860)), .28, .085)
-    toll = audio_excerpt(folder, "old-church-bell.mp3", .53, 3.9)
-    toll_time = time(len(toll) / RATE)
-    toll = headroom(band(toll, 190, 1040)) * envelope(toll_time, .26, 1.2)[:, None]
-    place(room, toll, .64, .50)
-    # A quiet, slightly inharmonic resonance outlasts the recorded bell.
-    tail = sum(np.sin(2 * np.pi * hz * t) * weight * pulse(t, .85, .3, decay)
-               for hz, weight, decay in [(193, .037, 1.7), (288, .028, 1.5), (468, .017, 1.1)])
-    room += stereo(tail, -.38)
-    return reflections(room, [(0.117, .20, True), (.253, .13, False), (.419, .075, True)], 180, 950)
-
-
 def night_leaves():
     t = time(5.5)
     rng = np.random.default_rng(842)
@@ -169,19 +152,6 @@ def day_canopy():
     return reflections(room, [(.036, .09, True), (.087, .055, False)], 380, 2600)
 
 
-def day_glass():
-    t = time(6.2)
-    rng = np.random.default_rng(719)
-    room = color_noise(rng, t, 330, 1340) * (.028 * pulse(t, .2, 1.3, 2.3))[:, None]
-    # Three non-metered contacts. Inharmonic glass with no played melody.
-    for onset, pitch, pan, level in [(1.13, 1189, -.42, .075), (1.69, 1487, .08, .045), (3.56, 1327, .48, .069)]:
-        age = np.maximum(0, t - onset)
-        voice = sum(np.sin(2 * np.pi * pitch * ratio * age + index) * amp * pulse(t, onset, .036, decay)
-                    for index, (ratio, amp, decay) in enumerate([(1, 1, .68), (1.51, .28, .34), (2.43, .13, .19)]))
-        room += stereo(voice * level, pan)
-    return reflections(room, [(.062, .16, True), (.138, .084, False), (.217, .045, True)], 490, 2190)
-
-
 def encode(name, title, signal, peak, credits):
     t = time(len(signal) / RATE)
     shaped = band(signal, 115, 4300) * envelope(t, .23, .79)[:, None]
@@ -204,8 +174,6 @@ def encode(name, title, signal, peak, credits):
 
 def main(folder):
     cues = [
-        ("night-4", "A bell beyond the cloister", night_bell(folder), -35,
-         "Original synthesis and mix; CC0 recordings by dsp9000 and senorstudy (Freesound)."),
         ("night-5", "Leaves in the passage", night_leaves(), -35,
          "Original filtered noise and room synthesis for Rolluminati."),
         ("night-6", "The gallery settles", night_gallery(folder), -35,
@@ -214,8 +182,6 @@ def main(folder):
          "Original bubble synthesis and mix; CC0 fountain recording by Nox_Sound (Freesound)."),
         ("day-5", "Lime leaves in sunlight", day_canopy(), -34,
          "Original filtered noise and room synthesis for Rolluminati."),
-        ("day-6", "Glass in the garden", day_glass(), -35,
-         "Original inharmonic glass and room synthesis for Rolluminati."),
     ]
     for cue in cues:
         encode(*cue)

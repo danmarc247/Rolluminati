@@ -45,3 +45,23 @@ test('the keyed samples match their source registers', () => {
   assert.equal(signalRate('violin', 64), 1)
   assert.equal(signalRate('cello', 43), 0.5)
 })
+
+test('the shipped recorded bridges, secondary cues and violin identify their source recordings', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const sources = [
+    ['daybreak', /Salamander Grand Piano V3.*VSCO 2 CE/],
+    ['eclipse', /Salamander Grand Piano V3.*VSCO 2 CE/],
+    ['click-takes', /VSCO 2 CE.*log drum/],
+    ['day-click-takes', /VSCO 2 CE.*log drum/],
+    ['throw-takes', /Casino Audio.*dice throws/],
+    ['day-throw-takes', /Casino Audio.*dice throws/],
+    ['ambience-night-4', /dsp9000.*senorstudy.*VSCO 2 CE/],
+    ['ambience-day-6', /VSCO 2 CE.*harp.*bell/],
+    ['moonlight-strings', /VSCO 2 Community Edition solo violin/],
+  ] as const
+  await Promise.all(sources.map(async ([name, provenance]) => {
+    const file = await readFile(new URL(`../public/audio/${name}.mp3`, import.meta.url))
+    assert.ok(file.length > 1024, `${name} has no audio body`)
+    assert.match(file.subarray(0, 512).toString('utf8'), provenance, name)
+  }))
+})

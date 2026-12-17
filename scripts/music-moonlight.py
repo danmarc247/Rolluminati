@@ -47,9 +47,22 @@ def score_timeline(midi, last_tick):
     return np.insert(np.cumsum(seconds_per_tick[:-1]), 0, 0)
 
 
-def render_distant_strings(notes, timeline, frames):
+def render_distant_strings(notes, timeline, frames, sources):
     """Derive a sparse countermelody from held notes in Satie's upper voice."""
     strings = np.zeros((frames, 2), dtype=np.float32)
+    roots = (57, 60, 64, 67, 69, 72, 76)
+
+    @lru_cache(maxsize=len(roots))
+    def violin(root):
+        decoded = subprocess.check_output([
+            "ffmpeg", "-v", "error", "-i", str(sources / f"violin{roots.index(root)}.wav"),
+            "-t", "5", "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-",
+        ])
+        audio = np.frombuffer(decoded, dtype="<f4")
+        contact = np.flatnonzero(abs(audio) > np.max(abs(audio)) * .055)[0]
+        audio = audio[max(0, contact - round(.014 * RATE)):]
+        return audio / max(1e-8, np.sqrt(np.mean(audio**2)))
+
     last_key = 65
     for anchor in (5, 8, 11, 15, 18, 23, 27, 31, 35, 40,
                    48, 52, 56, 61, 65, 69, 73, 78, 82):
@@ -67,19 +80,20 @@ def render_distant_strings(notes, timeline, frames):
         duration = min(3.0, max(1.45, timeline[end]-timeline[tick]+.70))
         time = np.arange(round(duration*RATE)) / RATE
         envelope = np.minimum(time/.64, 1) ** 1.65 * np.minimum((duration-time)/.82, 1) ** 1.35
-        frequency = 440 * 2 ** ((key-69)/12)
         start = round(begin*RATE)
-        for voice, detune in enumerate((-.0021, .0008, .0028)):
-            spin = 2*np.pi*frequency*(1+detune)*time + .34*np.sin((30.7+voice)*time+voice)
-            bowed = (.56*np.sin(spin) + .28*np.sin(spin*2+.44)
-                     + .117*np.sin(spin*3-.32) + .061*np.sin(spin*4+.51))
-            bowed *= envelope * (.071 + voice*.006)
-            channel = np.array((.86 - voice*.12, .55 + voice*.11)) * .80
-            strings[start:start+len(time)] += bowed[:, None]*channel
+        nearby = sorted(roots, key=lambda root: abs(root - key))[:2]
+        for root, detune, channel in zip(nearby, (-.025, .02), ((.63, .37), (.25, .48))):
+            source = violin(root)
+            rate = 2 ** ((key - root + detune) / 12)
+            bowed = np.interp(time * RATE * rate, np.arange(len(source)), source, right=0)
+            frequencies = np.fft.rfftfreq(len(time), 1 / RATE)
+            colour = (1 - 1 / (1 + (frequencies / 170)**4)) / (1 + (frequencies / 2850)**6)
+            bowed = np.fft.irfft(np.fft.rfft(bowed) * colour, n=len(time)) * envelope
+            strings[start:start+len(time)] += bowed[:, None] * np.array(channel)
     for delay, gain in ((.043, .32), (.083, .23), (.139, .19), (.221, .14), (.328, .092)):
         frames = round(delay*RATE)
         strings[frames:] += strings[:-frames, ::-1] * gain
-    return strings
+    return strings * (10 ** (-19 / 20) / np.max(np.abs(strings)))
 
 
 def encode(name, recording, bitrate, mp3_quality, metadata):
@@ -93,13 +107,22 @@ def encode(name, recording, bitrate, mp3_quality, metadata):
                        check=True, input=pcm)
 
 
-def render(midi_path, samples):
+def render(midi_path, samples, strings_sources, strings_only):
     midi = MidiFile(midi_path)
     notes = sorted(read_notes(midi))
     if not notes:
         raise ValueError("MIDI contains no notes")
     timeline = score_timeline(midi, max(end for _, end, _, _, _ in notes))
-    recording = np.zeros((round((timeline[-1] + 2.35)*RATE), 2), dtype=np.float32)
+    frames = round((timeline[-1] + 2.35)*RATE)
+    strings = render_distant_strings(notes, timeline, frames, strings_sources)
+    encode("moonlight-strings", strings, "24k", "9", [
+        "-metadata", "title=Ogive No. 1 (distant strings)",
+        "-metadata", "comment=Original arrangement of Erik Satie's public-domain score with "
+        "CC0 VSCO 2 Community Edition solo violin recordings by Versilian Studios.",
+    ])
+    if strings_only:
+        return
+    recording = np.zeros((frames, 2), dtype=np.float32)
     randomizer = random.Random(1905)
     chords = defaultdict(set)
     for begin, _, staff, key, _ in notes:
@@ -162,11 +185,6 @@ def render(midi_path, samples):
         "V3 (CC BY 3.0, https://creativecommons.org/licenses/by/3.0/). "
         "MIDI transcription: David Cooke (public domain).",
     ])
-    strings = render_distant_strings(notes, timeline, len(recording))
-    encode("moonlight-strings", strings, "24k", "9", [
-        "-metadata", "title=Ogive No. 1 (distant strings)",
-        "-metadata", "comment=Original Rolluminati synthetic arrangement drawn from the public-domain score.",
-    ])
 
 
 if __name__ == "__main__":
@@ -174,5 +192,7 @@ if __name__ == "__main__":
     parser.add_argument("midi", type=Path)
     parser.add_argument("velocity5", type=Path)
     parser.add_argument("velocity9", type=Path)
+    parser.add_argument("--vsco", type=Path, default=Path(".cache/chamber"))
+    parser.add_argument("--strings-only", action="store_true")
     args = parser.parse_args()
-    render(args.midi, {5: args.velocity5, 9: args.velocity9})
+    render(args.midi, {5: args.velocity5, 9: args.velocity9}, args.vsco, args.strings_only)

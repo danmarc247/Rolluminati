@@ -1,3 +1,4 @@
+import { reelCount } from '../src/chimes'
 import { strict as assert } from 'node:assert'
 import { closeSync, openSync, readFileSync, readdirSync, readSync, statSync } from 'node:fs'
 import { test } from 'node:test'
@@ -83,6 +84,7 @@ test('runtime audio families ship valid Ogg Opus and MP3 files for every stem', 
       stems.add(base + '-takes')
       for (const take of alternates) stems.add(`${base}-${take}`)
     }
+    for (let reel=1; reel<=reelCount; reel++) stems.add(`chamber-${theme}-${reel}`)
     stems.add(`controls-${theme}`)
     stems.add(`latch-${theme}`)
     stems.add(`ambience-${theme}`)

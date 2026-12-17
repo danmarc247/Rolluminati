@@ -42,7 +42,10 @@ async function probeControls(page: Page) {
     window.fetch = async (...args) => {
       const response = await fetchResource(...args)
       const file = new URL(response.url, location.href).pathname.split('/').at(-1)
-      if (file && /^(?:(?:controls|latch)-(?:day|night)|dice-(?:day|night)-[1-5])\.(ogg|mp3)$/.test(file)) {
+      if (
+        file &&
+        /^(?:(?:controls|latch)-(?:day|night)|(?:dice|chamber)-(?:day|night)-[1-5])\.(ogg|mp3)$/.test(file)
+      ) {
         const original = response.arrayBuffer.bind(response)
         response.arrayBuffer = async () => {
           const bytes = await original()
@@ -195,7 +198,9 @@ test('real controls select the correct foley and switch to the other lazy bank',
   await expectTake(page, 'day', 3) // entrance after the day bank is decoded
 })
 
-test('Settings alternates both latch takes per direction without a second generic sound', async ({ page }) => {
+test('Settings alternates both latch takes per direction without a second generic sound', async ({
+  page,
+}) => {
   await probeControls(page)
   expect(await latches(page)).toEqual([])
   for (const theme of ['night', 'day'] as const) {
@@ -210,9 +215,11 @@ test('Settings alternates both latch takes per direction without a second generi
     for (const dismiss of ['#done', '#close', 'Escape']) {
       pulls.push(await onlyLatch(page, theme, () => page.locator('#settings').press('Enter')))
       await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
-      catches.push(await onlyLatch(page, theme, () => dismiss === 'Escape'
-        ? page.keyboard.press(dismiss)
-        : page.locator(dismiss).press('Enter')))
+      catches.push(
+        await onlyLatch(page, theme, () =>
+          dismiss === 'Escape' ? page.keyboard.press(dismiss) : page.locator(dismiss).press('Enter'),
+        ),
+      )
       await expect(page.locator('#panel')).toBeHidden()
     }
     expect([...new Set(pulls)].sort()).toEqual([0, 1])
@@ -222,7 +229,9 @@ test('Settings alternates both latch takes per direction without a second generi
   }
 })
 
-test('opening Settings from a paused duel uses the same latch and leaves the duel paused', async ({ page }) => {
+test('opening Settings from a paused duel uses the same latch and leaves the duel paused', async ({
+  page,
+}) => {
   await probeControls(page)
   await warmSettings(page, 'night')
   await page.locator('#solo').press('Enter')
@@ -364,4 +373,26 @@ test('dice throws lazy-load the matching sampled bank and play a sprite take', a
   )
   expect(take.offset).toBeCloseTo(Math.round(take.offset / 0.92) * 0.92, 4)
   expect(take.offset).toBeLessThan(7 * 0.92)
+})
+
+test('control of the table plays the recorded chamber section', async ({ page }) => {
+  await probeControls(page)
+  await page.locator('#solo').click()
+  await page.locator('[data-level=easy]').click()
+  await page.locator('#begin').click()
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.audioProbe.decoded.some((file) => file.startsWith('chamber-night-1.'))),
+    )
+    .toBe(true)
+  await page.clock.fastForward(4000)
+  await page.locator('.board .tray button.slot').first().click()
+  await page.clock.fastForward(800)
+  // The board waits for a stable lead before it cues the chamber players.
+  await page.clock.fastForward(250)
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.audioProbe.plays.filter((play) => play.file.startsWith('chamber-night-1.'))),
+    )
+    .toContainEqual(expect.objectContaining({ duration: 1.56 }))
 })

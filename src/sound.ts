@@ -1,4 +1,4 @@
-import { chime, type Call } from './chimes'
+import { Chamber, slotSeconds, type Call } from './chimes'
 import { takesFor, takeShape, type GestureCue } from './wildlife'
 const cueNames = [
   'click',
@@ -38,6 +38,7 @@ type CueAsset =
   | ControlAsset
   | `latch-${Theme}`
   | DiceAsset
+  | `chamber-${Theme}-${number}`
 export type ControlKind = 'brass' | 'switch' | 'notch' | 'enter' | 'back' | 'hover'
 type CueTake = { file: CueAsset; offset?: number; duration?: number }
 const nightPlaylist = [
@@ -169,19 +170,19 @@ const ambienceBlend = 8
 const asset = (name: string, format: 'ogg' | 'mp3') => `/audio/${name}.${format}`
 
 const takes = [2, 3, 4] as const
-// Slot lengths in seconds, shared with the authored sprites in music-build.py.
+// Slot lengths in seconds, shared with the sprites in chamber.py (click and throw use music-build.py).
 const spriteSlots: Record<Exclude<Cue, TransitionCue>, number> = {
   click: 0.29,
   throw: 0.73,
-  counter: 0.37,
-  hit: 0.37,
-  gem: 0.75,
-  heal: 0.88,
-  victory: 1.26,
-  defeat: 1.32,
-  wager: 0.33,
-  tick: 0.2,
-  start: 0.87,
+  counter: 0.72,
+  hit: 0.88,
+  gem: 1.36,
+  heal: 1.8,
+  victory: 2.65,
+  defeat: 2.56,
+  wager: 1.04,
+  tick: 0.54,
+  start: 1.95,
 }
 const playlistFor = (track: SoundTrack): readonly SoundTrack[] =>
   track === 'vesper-waltz' || track.startsWith('elation') ? dayPlaylist : nightPlaylist
@@ -329,6 +330,7 @@ class Sound {
   private controlTimes = new Map<ControlKind, number>()
   private controlTakes = new Map<string, number>()
   private controlVoice?: { source: AudioScheduledSourceNode; gain: GainNode }
+  private chamber = new Chamber()
   private cueTimes = new Map<Cue, number>()
   private lastTakes = new Map<GameplayAsset, number>()
   private nextTakes = new Map<GameplayAsset, number>()
@@ -430,6 +432,7 @@ class Sound {
     this.coldTheme = undefined
     this.day = day
     this.generation++
+    if (this.currentScene === 'table') this.prepareChamber()
     this.cueTimes.clear()
     this.cancelScoreTimer()
     const destination = this.scoreFor(this.theme()) ?? this.track
@@ -502,6 +505,7 @@ class Sound {
   stage(scene: SceneStage): void {
     const before = this.scoreScene()
     this.currentScene = scene
+    if (scene === 'table') this.prepareChamber()
     this.sceneStarted = performance.now()
     this.applySceneMix()
     if (before === this.scoreScene()) return
@@ -980,6 +984,14 @@ class Sound {
     }
   }
 
+  private prepareChamber() {
+    if (!this.effectsEnabled || !this.context || !this.unlocked) return
+    const theme = this.theme()
+    void this.buffer(`chamber-${theme}-1`, this.context)
+    void this.buffer(theme === 'day' ? 'day-tick' : 'tick', this.context)
+    void this.buffer(theme === 'day' ? 'day-start' : 'start', this.context)
+  }
+
   accent(call: Call, strength = 1): void {
     const { context, effectsBus } = this
     if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
@@ -988,7 +1000,28 @@ class Sound {
       this.lastTransitionCue > performance.now() - 1500
     )
       return
-    chime(context, effectsBus, this.day, call, strength)
+    const cue = this.chamber.cue(call, context.currentTime)
+    if (!cue) return
+    const generation = this.generation
+    const requested = performance.now()
+    const theme = this.theme()
+    void this.buffer(`chamber-${theme}-${cue.reel}`, context).then((sample) => {
+      if (!sample || this.generation !== generation || !this.effectsEnabled || !this.audible() ||
+          performance.now() - requested > 250) return
+      const source = context.createBufferSource()
+      const trim = context.createGain()
+      const pan = context.createStereoPanner()
+      source.buffer = sample
+      pan.pan.value = cue.pan
+      trim.gain.value = Math.max(.2, Math.min(strength, 1.25))
+      source.connect(trim).connect(pan).connect(effectsBus)
+      source.onended = () => {
+        source.disconnect()
+        trim.disconnect()
+        pan.disconnect()
+      }
+      source.start(0, cue.offset, slotSeconds)
+    })
   }
 
   cue(name: Cue, strength = 1): void {

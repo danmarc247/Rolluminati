@@ -14,11 +14,19 @@ The track runs for about 1 minute 42 seconds. FFmpeg measured −21.2 LUFS and
 −4.4 dBTP for Opus, and −21.7 LUFS and −5.0 dBTP for MP3. The final quarter
 second is below −89 dBFS RMS in both formats.
 
-The renderer models detuned piano strings, bowed and reed-like voices, solid-body impacts, and resonant metal and glass. The dice roll, single-die counter, and wager cues blend this synthesis with Kenney Vleugels’s *Casino Audio* foley, released under CC0 1.0. The roll alternates between mixes using `dice-throw-1.ogg` and `dice-throw-3.ogg`. The counter uses `die-throw-4.ogg`, and the wager uses `chip-lay-2.ogg`. The recordings were filtered, mixed quietly, and given short room reflections. [Kenney Casino Audio](https://kenney.nl/assets/casino-audio) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+The original cue builder supplies the two transition performances, secondary throws and clicks. Its foley draws on [Kenney Casino Audio](https://kenney.nl/assets/casino-audio) under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Use `python3 scripts/music-build.py PATH_TO_AUDIO VELOCITY_5_AUDIO_DIR` for the base bank with the extracted Casino Audio directory, Salamander velocity 5 recordings, a C++17 compiler and FFmpeg with Opus and MP3 encoders. Apply the specialised builders below before running the chamber renderer last.
 
-Day and night have separate recordings for every gameplay cue, including each bank’s two dice rolls. Daytime uses brighter piano voicings, shorter room reflections, and warmer wooden impacts. Its four foley blends use Kenney’s `dice-throw-2.ogg`, `die-throw-2.ogg`, `dice-grab-1.ogg`, and `chips-stack-2.ogg` under the same CC0 license.
+### Recorded instruments
 
-To reproduce both formats, extract the `Audio` directory from the Casino Audio archive and run `python3 scripts/music-build.py PATH_TO_AUDIO VELOCITY_5_AUDIO_DIR` from the repository root, using the Salamander velocity-5 directory described below. To rebuild the waltz in the same run, add `--velocity9 VELOCITY_9_AUDIO_DIR`. [OpenGameArt archive mirror](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips) The script requires Python 3, a C++17 compiler available as `c++`, and FFmpeg with `libopus` and `libmp3lame` encoding support.
+The final combat cues use bells, gong, log drum, timpani, harp, strings and flute from [Versilian Studios’ VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/), released under CC0. [The authoring script](../scripts/chamber.py) records the exact source paths and pinned library revision. It uses 68 recorded articulations, different orchestration in each light, level matching, fade envelopes and quiet reflections. From the repository root with Python, NumPy, curl and FFmpeg available, run the following after earlier cue and sprite builders.
+
+```sh
+python3 scripts/chamber.py --fetch
+python3 scripts/chamber.py
+node scripts/credits.mjs
+```
+
+The countdown uses instruments only. The game has no narration or spoken countdown.
 
 ## Erik Satie’s Ogive No. 1
 
@@ -26,7 +34,7 @@ The night title uses a new rendering of Erik Satie’s *Ogive No. 1*, composed i
 
 The score also informs an original, separately streamed synthetic violin line. It enters only in selected phrases, with three gently detuned voices and short reflections that place it behind the piano. The violin layer swells gently with activity. Both title pianos have steady baseline levels within their scene envelopes.
 
-The piano audio uses Alexander Holm’s **Salamander Grand Piano V3**, recordings of a Yamaha C5 licensed under **Creative Commons Attribution 3.0 Unported**. The project adapts two velocity layers by retiming and repitching individual note samples, shaping their releases, and mixing them into the final performance. The source layers were taken from Jan Forst’s Ogg packaging of the library, version 1.0.5. The same velocity-5 samples provide short, reverberant piano accents in the start, heal, victory, defeat, and cover-change sounds. The day-to-night cue, “Eclipse,” lasts 3.6 seconds and combines a descending piano phrase with original glass-like harmonics, a soft bass tone, and a reversed room reflection. Its night-to-day counterpart, “Daybreak,” traces a rising piano figure and has a warmer bass tone and a three-second hall tail. The first audio gesture warms both transition recordings. Decoded effects share a 28 MiB cache, with the two small transition samples retained for theme switches. If the assigned sample still misses the bridge entrance, a short built-in Web Audio voicing covers that entrance while the asset finishes loading. [Original sample library](https://github.com/sfzinstruments/SalamanderGrandPiano) · [CC BY 3.0 license](https://creativecommons.org/licenses/by/3.0/) · [Ogg sample packaging](https://github.com/darosh/samples-piano)
+The piano audio uses Alexander Holm’s **Salamander Grand Piano V3**, recordings of a Yamaha C5 licensed under **Creative Commons Attribution 3.0 Unported**. The project adapts two velocity layers by retiming and repitching individual note samples, shaping their releases, and mixing them into the final performance. The source layers were taken from Jan Forst’s Ogg packaging of the library, version 1.0.5. The same velocity-5 samples provide short, reverberant piano accents in the cover-change sounds. The day-to-night cue, “Eclipse,” lasts 3.6 seconds and combines a descending piano phrase with original glass-like harmonics, a soft bass tone, and a reversed room reflection. Its night-to-day counterpart, “Daybreak,” traces a rising piano figure and has a warmer bass tone and a three-second hall tail. The first audio gesture warms both transition recordings. Decoded effects share a 28 MiB cache, with the two small transition samples retained for theme switches. If the assigned sample still misses the bridge entrance, a short built-in Web Audio voicing covers that entrance while the asset finishes loading. [Original sample library](https://github.com/sfzinstruments/SalamanderGrandPiano) · [CC BY 3.0 license](https://creativecommons.org/licenses/by/3.0/) · [Ogg sample packaging](https://github.com/darosh/samples-piano)
 
 To reproduce the track, install Python packages `mido` and `numpy` in your rendering environment and have FFmpeg available. Download [Cooke’s MIDI](https://upload.wikimedia.org/wikipedia/commons/0/08/Erik_Satie_-_Ogive_No.1.mid) and unpack the [velocity 5](https://registry.npmjs.org/@audio-samples/piano-velocity5/-/piano-velocity5-1.0.5.tgz) and [velocity 9](https://registry.npmjs.org/@audio-samples/piano-velocity9/-/piano-velocity9-1.0.5.tgz) bundles into separate directories. Pass each bundle’s `package/audio` directory to the renderer.
 
@@ -36,21 +44,17 @@ python3 scripts/music-moonlight.py PATH_TO_MIDI VELOCITY_5_AUDIO_DIR VELOCITY_9_
 
 The night title pairs the first Ogive with its distant violin stem. The day title pairs Vesper Waltz with the daytime sound bank. Theme changes begin a 3.6-second handover with the outgoing piano first, followed by a short recorded bridge and the new piano. Pause and tab visibility changes use shorter fades. It starts only the selected soundtrack at unlock and caches cues on demand. It waits until the piano has started before requesting the violin stem. Short cooldowns and a compressor keep rapid cues from piling up. It serves Ogg Opus and MP3 locally. The authoring dependencies and individual piano samples are used only to render the assets.
 
-Each style has eleven sampled gameplay cue families. Most have nine takes and the fallback dice cue has ten. The separate 35-take dice bank normally supplies throws after it loads. The brief click marks a die entering the queue. The antique control sprites serve menu interactions. The takes vary voicing, phrasing, timing, impact material, or captured foley. The melodic takes use original short phrases with occasional Salamander samples and quiet room reflections. The additional rolls use more CC0 dice throws, grabs, and shakes from the same Kenney pack.
-
-The game does not preload the sound bank at unlock. It fetches an upcoming take as needed and rotates through available takes to limit repetition. The final five takes for each cue share an audio sprite, requested only as play reaches that portion of the rotation. The builder’s `--variations-only` flag regenerates the separately encoded alternates and `--sprites-only` regenerates both sprite formats.
+Each lighting mode has 81 recorded instrument performances across nine cue families, nine clicks and ten secondary throws. The separate 35-take dice bank normally supplies throws after it loads. Controls, mechanisms and chamber accents have their own banks. At table entry the game warms the first chamber reel, countdown and start cues. Additional takes load during play. The final five takes for each primary cue share a sprite.
 
 Each style has ten pieces available through Settings. Two pieces have dedicated title and casting assignments. The remaining eight rotate in that style’s duel playlist. A track that fails in both formats is skipped for the rest of the session. [Night recordings and credits](ENCORES.md) · [Daytime recordings and credits](DAYTIME.md)
-
-Fox, raven, hare, and badger each have an original synthesized focus motif in both styles. The short keyboard-like voices use a soft attack and one quiet room reflection. They require no sample download, and a shared cooldown prevents repeated pointer or keyboard events from stacking.
 
 ## Gothic foley and room ambience
 
 The night mixes add low church-bell resonance, an opening door, and small metal mechanisms to the cover change and selected match cues. The daylight mixes use a drier paper rustle and smaller bell. The foley was trimmed, filtered, mixed beneath the original notes, and given short room reflections. Source assets are not bundled individually. Pixabay’s Content License restricts standalone distribution, so these mixes use CC0 recordings from Kenney, OpenGameArt, and Freesound. [Pixabay license](https://pixabay.com/service/terms/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 
 - Kenney Vleugels, *RPG Audio*. Book flips 2 and 3, book opening, door opening 1, creak 3, metal click, and metal latch. [CC0 source pack](https://kenney.nl/assets/rpg-audio) · [OpenGameArt archive](https://opengameart.org/content/50-rpg-sound-effects)
-- dsp9000, *Old Church Bell.wav*. The bell sits under the night cover change and victory cue, and appears occasionally in the night room mix. [Freesound 76405, CC0](https://freesound.org/people/dsp9000/sounds/76405/)
-- PWL, *Bell dings/chimes*. The second chime colors the day cover, one daytime gem cue, and the room mix. [OpenGameArt, CC0](https://opengameart.org/content/bell-dingschimes)
+- dsp9000, *Old Church Bell.wav*. The bell sits under the night cover change, and appears occasionally in the night room mix. [Freesound 76405, CC0](https://freesound.org/people/dsp9000/sounds/76405/)
+- PWL, *Bell dings/chimes*. The second chime colors the day cover and the room mix. [OpenGameArt, CC0](https://opengameart.org/content/bell-dingschimes)
 - senorstudy, *Large Empty Church Hall*, and TSP-Talk, *Quiet Winter Night with Light Snow & Wind*. Their hall and air recordings form the night loop, with another soft air excerpt used as an occasional event. [Freesound 437285, CC0](https://freesound.org/people/senorstudy/sounds/437285/) · [Freesound 845502, CC0](https://freesound.org/people/TSP-Talk/sounds/845502/)
 - Nox_Sound, *Ambiance_Fountain_Small_Loop_Stereo*, and Magnesus, *Forest birds – ambient seamless loop*. The fountain forms the day loop and a short bird excerpt plays occasionally. [Freesound 676173, CC0](https://freesound.org/people/Nox_Sound/sounds/676173/) · [Freesound 723913, CC0](https://freesound.org/people/Magnesus/sounds/723913/)
 
@@ -161,7 +165,7 @@ python3 scripts/music-dice.py PATH_TO_CASINO_AUDIO
 
 ## Live accents and timing
 
-[The accent score](../src/chimes.ts) adds short struck-metal partials for taking or losing control, a tie, gem settlement, heavy impact, full purification, each item, a granted die, the outcomes of a wager and a new round. Each cue has separate pitches, note spacing, damping and overtone balance by lighting mode. V1 uses the existing heavy-hit accent for large damage and adds distinct live accents for a granted die, a pass, a steal, and an emptied die. The shared effects bus handles muting, visibility, and attenuation. A change of initiative must last 185 ms before its cue, and repeated changes cannot retrigger that voice within 680 ms. A high-purity hit has both a stronger sampled transient and a longer resonant answer. An unclaimed gem has a softer descending figure.
+[The accent score](../src/chimes.ts) selects among three recorded performances for each of twenty events in each light. Five reels each hold twelve 1.56-second slots. A change of initiative must last 185 ms before its cue, and repeated changes cannot retrigger any lead cue within 680 ms. A high-purity hit has both a stronger transient and a longer answer. Playback uses the effects bus and observes visibility, mute and attenuation.
 
 On the first visit a browser may block audio until a gesture. A touch or keyboard activation while the progress rail is still on screen enables its rising four-step cue. The loading screen never requires this gesture. A fast load may complete silently. Do not initialize a second audio context.
 
@@ -169,13 +173,13 @@ On the first visit a browser may block audio until a gesture. A touch or keyboar
 
 ## Load and transfer
 
-The title waits for the orientation-specific opening and Vitrail covers, the enamel control sheet, and menu fonts, with a 3.5-second limit. After reveal, the app requests casting portraits, table and control textures, and the dice renderer unless the browser reports Data Saver. It does not initialize WebGL at that point.
+The title waits for the orientation-specific opening and Vitrail covers, the enamel control sheet, and menu fonts, with a 3.5-second limit. When Data Saver permits, the prelude gives the dice renderer up to 480 ms of the loading window to prime shaders on a tiny surface. The first table takes that stage if still available. After 90 seconds of inactivity or page exit, it is released.
 
 The prelude prepares a single suspended audio context while the pictures and fonts load. The graph stays disconnected and media requests wait for a trusted gesture. If the browser requires a gesture to construct the context, the first gesture retries. The first valid gesture starts the selected piano track and its room loop if enabled. Gameplay, wildlife, and control samples load on demand. A day/night gesture can start the destination track for its handover. The piano's next-track preparation and the Ogive's delayed violin stem are separate from initial loading. Ogg Opus and MP3 are shipped as alternatives. Playback normally downloads one encoding per asset and tries MP3 if a supported Ogg file fails.
 
 On iOS Safari, backgrounding can leave the audio context in an interrupted state. Returning to a visible tab or restoring the page from the back-forward cache attempts to resume it. If the browser requires user activation, the next playback gesture retries with the existing graph and score state.
 
-The current tree ships 171 audio asset pairs and 23 WebPs. The piano tracks and violin stem account for about 63 MB of the roughly 68 MB encoded audio total across both formats. These are repository sizes. A single visit requests only the assets it uses.
+The current tree ships 185 audio asset pairs and 23 WebPs. Both encodings together occupy about 91 MiB on disk. A single visit requests only the assets it uses.
 
 ## Score by scene
 

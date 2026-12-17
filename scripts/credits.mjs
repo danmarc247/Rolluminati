@@ -141,6 +141,12 @@ The following sources are dedicated under CC0 1.0 (${license.cc0}).
 Their excerpts were trimmed, filtered, faded, level-adjusted, and blended
 into original effects or ambient loops and accents with room reflections.
 
+- Versilian Studios — VS Chamber Orchestra 2 Community Edition. Recorded by
+  Sam Gossner and Simon Dalzell. Sample editing by Elan Hickler/Soundemote.
+  Flute, bowed and plucked strings, harp, bells, gongs, timpani and wood
+  drum. Rephrased and mixed with room reflections for the game events.
+  https://versilian-studios.com/vsco-community/
+  https://github.com/sgossner/VSCO-2-CE
 - Kenney Vleugels — Casino Audio. Dice throws, grabs, shakes, and chip
   handling are mixed into day and night gameplay cues.
   https://kenney.nl/assets/casino-audio
@@ -149,7 +155,7 @@ into original effects or ambient loops and accents with room reflections.
   https://kenney.nl/assets/rpg-audio
 - dsp9000 — Old Church Bell.wav. Night cover change, victory, and room accent.
   https://freesound.org/people/dsp9000/sounds/76405/
-- PWL — Bell dings/chimes, second chime. Day cover change, gem, and room accent.
+- PWL — Bell dings/chimes, second chime. Day cover change and room accent.
   https://opengameart.org/content/bell-dingschimes
 - senorstudy — Large Empty Church Hall. Night room tone.
   https://freesound.org/people/senorstudy/sounds/437285/

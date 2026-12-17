@@ -1,8 +1,8 @@
 import { act, advance, createCpu, createGame } from './engine'
 import { connectRoom } from './network'
 import { prefs, save } from './preferences'
-import { advanceCampaign, campaignMatch, createCampaign, saveCampaignScore } from './campaign'
-import type { CampaignRun } from './campaign'
+import { advanceCampaign, campaignMatch, createCampaign, createCampaignDuel, saveCampaignScore } from './campaign'
+import type { CampaignRun, EndlessCarry } from './campaign'
 import { settings, itemSelection, loadout, setup, showScores } from './setup'
 import { changeScene, closePanel, get, on, panel, popup } from './ui'
 import { sound } from './sound'
@@ -27,13 +27,12 @@ function cpuTray() {
   return Array.from({ length: traySize }, () => elements[Math.floor(Math.random() * elements.length)])
 }
 
-function startChallenger(home: Exit, run: CampaignRun) {
-  const match = campaignMatch(run)
+function startChallenger(home: Exit, run: CampaignRun, carried?: EndlessCarry) {
   play(
     {
       campaign: run,
-      state: createGame([prefs.tray, cpuTray()], Math.random, match.inventory),
-      cast: [run.player, match.opponent],
+      state: createCampaignDuel(run, [prefs.tray, cpuTray()], Math.random, carried),
+      cast: [run.player, run.opponent],
       level: prefs.difficulty,
     },
     home,
@@ -410,7 +409,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
           itemSelection(
             outcome,
             next.playerItems,
-            (items) => launch(() => startChallenger(home, { ...next, playerItems: items })),
+            (items, slots) => launch(() => startChallenger(home, { ...next, playerItems: items }, { state: s, slots })),
             'Endless items',
           )
         } else launch(() => startChallenger(home, next))

@@ -261,7 +261,7 @@ export function loadout(back: () => void, accepted = back, previous = prefs.tray
 export function itemSelection(
   back: () => void,
   initial = prefs.inventory,
-  apply = (values: Item[]) => {
+  apply: (values: Item[], slots: Array<number | null>) => void = (values) => {
     prefs.inventory = values
     save()
     back()
@@ -269,6 +269,7 @@ export function itemSelection(
   title = 'Your items',
 ) {
   const draft = [...initial]
+  const slots: Array<number | null> = initial.map((_, slot) => slot)
   popup(
     title,
     `<p>Bring up to two. Leave a space to win items in wagers.</p><div class="stack item-list">
@@ -283,18 +284,26 @@ export function itemSelection(
       b.disabled = draft.length >= 2 && !draft.includes(item)
       b.ariaPressed = String(draft.includes(item))
       b.onclick = () => {
-        if (draft.includes(item)) draft.splice(draft.indexOf(item), 1)
-        else draft.push(item)
+        const index = draft.indexOf(item)
+        if (index >= 0) {
+          draft.splice(index, 1)
+          slots.splice(index, 1)
+        } else {
+          draft.push(item)
+          slots.push(null)
+        }
         render()
       }
     })
   }
   render()
   on('#random-items', () => {
-    draft.splice(0, draft.length, ...randomItems())
+    const random = randomItems()
+    draft.splice(0, draft.length, ...random)
+    slots.splice(0, slots.length, ...random.map(() => null))
     render()
   })
-  on('#save', () => apply(draft))
+  on('#save', () => apply(draft, slots))
 }
 
 export function setup(online: boolean, home: () => void, replacing = false, initialCampaign = false) {

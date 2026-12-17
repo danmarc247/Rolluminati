@@ -205,6 +205,10 @@ export function gemDamage(gem: Pick<Gem, 'grade' | 'purity' | 'tied'>): number {
   return gem.tied ? 4 : Math.round(gem.purity * 18 * gradeWeight[gem.grade])
 }
 
+export function gemHealing(gem: Pick<Gem, 'grade' | 'purity' | 'tied'>): number {
+  return gem.tied ? 0 : Math.round(gem.purity * 12 * gradeWeight[gem.grade])
+}
+
 function grant(s: State, gem: Gem, side: Side, rng: () => number) {
   const slot = s.trays[side].length
   if (gem.reward === 'grant-generic') s.trays[side].push('generic')
@@ -240,7 +244,7 @@ function resolveGem(s: State, rng: () => number) {
       record(s, 'wager', side, target)
       return
     }
-    if (gem.reward === 'heal') heal(s, side, Math.round(gem.purity * 12 * gradeWeight[gem.grade]))
+    if (gem.reward === 'heal') heal(s, side, gemHealing(gem))
     gem.damage = hurt(s, opponent(side), amount)
     grant(s, gem, side, rng)
     resolveKnockouts(s)
@@ -378,14 +382,12 @@ function contact(s: State, incoming: Die, target?: Die) {
   s.dice = s.dice.filter((die) => die.value > 0)
 }
 
-function landRoll(s: State) {
-  const active = s.rolling!
-  s.rolling = null
+// Both actual and hypothetical landings use exactly the same contact order.
+function placeDie(s: State, active: QueueEntry, value: number) {
   if (active.element === 'void') {
     record(s, 'item', active.side, s.dice.length, 'void')
     s.dice = []
   } else if (s.dice.length < boardLimit) {
-    const value = active.rolled!
     const id = record(s, 'throw', active.side, value)
     const die: Die = {
       id,
@@ -400,7 +402,29 @@ function landRoll(s: State) {
     s.dice.push(die)
     contact(s, die, target)
   }
+}
+
+function landRoll(s: State) {
+  const active = s.rolling!
+  s.rolling = null
+  placeDie(s, active, active.rolled!)
   startRoll(s)
+}
+
+/** A disposable contact calculation. No roll, control sample, inventory or event
+ * is committed. A previous simulated landing may supply the next dice array. */
+export function projectLanding(s: State, dice: Die[], at: number, entry: QueueEntry, value: number): Die[] {
+  const preview: State = {
+    ...s,
+    elapsed: at,
+    dice: dice.filter(d => d.expires > at).map(d => ({ ...d, damagedBy: d.damagedBy?.slice() })),
+    events: [],
+  }
+  // Real event IDs are positive. Negative IDs separate hypothetical contacts.
+  const id = -1 - Math.floor(at)
+  preview.events.push({id: id - 1, side: null, kind: 'throw'})
+  placeDie(preview, entry, value)
+  return preview.dice
 }
 
 function timerStep(s: State, remaining: number): number {

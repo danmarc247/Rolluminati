@@ -1,5 +1,6 @@
 import { items } from './types'
-import type { Item, Pair, State } from './types'
+import type { Element, Item, Pair, State } from './types'
+import { createGame } from './engine'
 
 const animals = [0, 1, 2, 3] as const
 const gifts: readonly Item[] = ['charm', 'potion', 'feather', 'void']
@@ -29,6 +30,7 @@ export type CampaignMatch = {
   number: number
   inventory: Pair<Item[]>
 }
+export type EndlessCarry = { state: State; slots: readonly (number | null)[] }
 
 export type LeaderboardEntry = {
   id: string
@@ -84,6 +86,27 @@ export function campaignMatch(run: CampaignRun): CampaignMatch {
     number: run.mode === 'campaign' ? run.stage + 1 : animals.length + run.endlessWins + 1,
     inventory: run.mode === 'campaign' ? [[gifts[run.stage]], []] : [[...run.playerItems], [...run.cpuItems]],
   }
+}
+
+export function createCampaignDuel(
+  run: CampaignRun,
+  trays: Pair<Element[]>,
+  rng = Math.random,
+  carried?: EndlessCarry,
+): State {
+  const state = createGame(trays, rng, campaignMatch(run).inventory)
+  if (run.mode !== 'endless' || run.endlessWins === 0 || !carried) return state
+
+  const previous = carried.state
+  state.round = previous.round + 1
+  const reserve = state.inventory[0].map((item, index) => {
+    const slot = carried.slots[index]
+    if (item !== 'charm' || slot == null || previous.inventory[0][slot] !== item) return null
+    const charges = previous.charmSlot[0] === slot ? previous.charm[0] : previous.charmReserve?.[0][slot]
+    return charges === 1 || charges === 2 ? charges : null
+  })
+  if (reserve.some((charges) => charges !== null)) state.charmReserve = [reserve, []]
+  return state
 }
 
 /** Both the exhibition Random option and Endless confirmation draw distinct items. */

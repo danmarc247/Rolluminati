@@ -11,6 +11,31 @@ const stepMs = 9000
 
 test.use({ reducedMotion: 'no-preference' })
 
+test('only the exposed cover plate moves between dissolves', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/audio/**', (route) => route.abort())
+  await page.goto('/')
+  const cover = page.locator('.cover.paired')
+  const night = cover.locator('.paper > .players .portrait-motion .muzzle')
+  const day = cover.locator('.day-print .portrait-motion .muzzle')
+  const lake = cover.locator('.day-print .lake .lily.left')
+  const sky = cover.locator('#eclipse')
+  const expectRest = async (light: 'night' | 'day') => {
+    await expect(night).toHaveCSS('animation-play-state', light === 'night' ? 'running' : 'paused')
+    await expect(day).toHaveCSS('animation-play-state', light === 'day' ? 'running' : 'paused')
+    await expect(lake).toHaveCSS('animation-play-state', light === 'day' ? 'running' : 'paused')
+  }
+  await expectRest('night')
+  for (const light of ['day', 'night'] as const) {
+    await sky.press('Enter')
+    await expect(sky).toHaveAccessibleName(light === 'day' ? 'Switch to night' : 'Switch to day')
+    await expect(night).toHaveCSS('animation-play-state', 'running')
+    await expect(day).toHaveCSS('animation-play-state', 'running')
+    await expect(sky).toBeEnabled({ timeout: 8000 })
+    await expectRest(light)
+  }
+})
+
 async function freeze(page: Page) {
   await page.route('**/audio/**', (route) => route.abort())
   await page.clock.install({ time: epoch })

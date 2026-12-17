@@ -459,3 +459,86 @@ body :is(.invitation, .company, dialog) .action.primary {
     gap: 3px;
   }
 }
+
+/* Small plaques use the compact enamel dies. Keep the centre clear of
+   the asymmetrical leaves and put the lettering on the optical midline. */
+#panel .action.minor-enamel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  width: min(185px, 85%);
+  margin-inline: auto;
+  min-height: 44px;
+  height: clamp(44px, 6.05dvh, 54px);
+  line-height: 1;
+  font-size: clamp(18px, min(5vw, 2.45dvh), 21px);
+  padding: .23em 0 0;
+  letter-spacing: .018em;
+  --gx1: 520;
+  --gy1: 748;
+  --gw: 494;
+  --gh: 201;
+}
+#panel .action.minor-enamel::before {
+  inset: 0;
+  background-image: url('/art/gauge.webp');
+  background-size: calc(102400% / var(--gw)) calc(153600% / var(--gh));
+  background-position: calc(var(--gx1) * 100% / (1024 - var(--gw))) calc(var(--gy1) * 100% / (1536 - var(--gh)));
+}
+#panel #discard.minor-enamel { width: min(247px, 98%); height: clamp(46px,6.45dvh,57px) }
+#panel :is(#reset, #discard).minor-enamel {
+  --gx1: 6;
+}
+#panel .tray-reset {
+  gap: clamp(5px, 2vw, 12px);
+  margin: 4px auto 10px;
+}
+#panel .tray-reset .minor-enamel {
+  width: min(46%, 165px);
+  margin: 0;
+}
+#panel :is(#save-exit, #round-save, #leaderboard, #random-items).minor-enamel {
+  --gx1: 0;
+  --gy1: 553;
+  --gw: 511;
+  --gh: 183;
+  width: min(208px, 92%);
+  padding-left: 1em;
+}
+#panel #random-items { margin-block: 12px }
+#panel .saved-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 5px;
+  align-items: center;
+  margin: 6px auto 8px;
+  width: 100%;
+}
+.saved-actor .portrait {
+  margin: auto auto 10px;
+  width: clamp(55px, min(18vw, 10.6dvh), 84px);
+}
+.saved-actor strong,
+.score-book .scores {
+  font: 400 clamp(18px, 5vw, 22px)/1.14 var(--display);
+}
+#panel .saved-actor p {
+  margin: 2px 0 0;
+  font: 700 14px/1.1 var(--body);
+  letter-spacing: .045em;
+}
+.saved-progress, .score-book p:first-child {
+  font: 600 italic clamp(18px, 4.9vw, 22px)/1.1 var(--serif);
+  color: var(--brass);
+}
+.saved-progress .fleuron { width: clamp(74px, 21vw, 108px); max-width: 100%; margin-block: 5px }
+.score-book .scores { margin: 0; padding-left: 2em; font-variant-numeric: lining-nums tabular-nums }
+.score-book .scores li::marker { color: var(--brass); font: italic 600 .85em var(--serif) }
+.score-book .scores li strong { color: var(--bone); font-family: var(--serif) }
+@media (max-height: 480px) {
+  #panel .saved-duel { gap: 8px }
+  #panel .saved-pair { margin-block: 0 4px }
+  #panel .saved-actor .portrait { width: 44px; margin-bottom: 5px }
+  #panel article:has(.saved-duel) { padding-block: 14px }
+}

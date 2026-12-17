@@ -130,11 +130,14 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
       : 'Endless ' + (run.endlessWins + 1)
     : ''
   function launch(next: Exit) {
-    stop()
-    changeScene(next)
+    if (closed) return
+    changeScene(() => {
+      stop()
+      next()
+    })
   }
 
-  const board = new Board(me, game.cast, !!room, action, pause)
+  const board = new Board(me, game.cast, !!room, action, menu, togglePause)
   if (mode) get('#count .eyebrow').textContent = mode
   let frame = 0,
     last = performance.now(),
@@ -187,17 +190,31 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     panel.close()
   }
   function leave() {
-    stop()
-    home()
+    launch(home)
   }
   function resume() {
     panel.close()
     paused = false
+    board.setPaused(false)
+    board.holdFlight(!live || s.phase !== 'play')
     last = performance.now()
     sound.suspend(false)
     if (!room) frame = requestAnimationFrame(loop)
   }
-  function pause() {
+  function freeze() {
+    paused = true
+    board.holdFlight(true)
+    board.setPaused(true)
+    cancelAnimationFrame(frame)
+    sound.suspend(true)
+    return store()
+  }
+  function togglePause() {
+    if (room || ended || closed || panel.open) return
+    if (paused) resume()
+    else freeze()
+  }
+  function menu() {
     if (ended || closed) return
     if (room) {
       popup(
@@ -207,21 +224,18 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
         () => panel.close(),
       )
       on('#resume', () => panel.close())
-      on('#options', () => settings(pause, undefined, true))
+      on('#options', () => settings(menu, undefined, true))
       on('#leave', leave)
       return
     }
-    paused = true
-    cancelAnimationFrame(frame)
-    sound.suspend(true)
-    const saved = store()
+    const saved = freeze()
     popup(
       'Duel paused',
       `<div class="stack">
        <button class="action primary" id="resume">Resume</button>
        <button class="action" id="options">Settings</button>
-       ${saved ? '<button class="action" id="save-exit">Save &amp; exit</button>' : '<p>Device storage is unavailable. You can continue playing here.</p>'}
-       <button class="text-btn" id="discard">Abandon duel</button>
+       ${saved ? '<button class="action minor-enamel" id="save-exit">Save &amp; exit</button>' : '<p>Device storage is unavailable. You can continue playing here.</p>'}
+       <button class="action minor-enamel" id="discard">Abandon duel</button>
     </div>`,
       resume,
       `Round ${s.round} · Gem ${s.segment + 1}`,
@@ -234,7 +248,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
           game.level = prefs.difficulty
           cpu = createCpu(game.level)
         }
-        pause()
+        menu()
       })
     })
     if (saved) on('#save-exit', leave)
@@ -242,9 +256,9 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
       popup(
         'Abandon duel?',
         '<div class="stack"><p>This removes the current save.</p><button class="action" id="cancel">Keep duel</button><button id="abandon" class="action primary">Abandon</button></div>',
-        pause,
+        menu,
       )
-      on('#cancel', pause)
+      on('#cancel', menu)
       on('#abandon', () => {
         try {
           localStorage.removeItem(key)
@@ -270,7 +284,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
         <p>You · ${s.hp[me]} HP &nbsp; / &nbsp; ${names[game.cast[1 - me]]} · ${s.hp[1 - me]} HP</p>
         <button class="action primary" id="keep-dice">Continue with dice</button>
         <button class="action" id="new-dice">Select new dice</button>
-        <button class="text-btn" id="round-save">Save &amp; exit</button></div>`,
+        <button class="action minor-enamel" id="round-save">Save &amp; exit</button></div>`,
         null,
         mode,
       )
@@ -336,7 +350,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
             : ''
         }
         ${room ? '' : `<button class="action ${endlessLoss ? '' : 'primary'}" id="again">${label}</button>`}
-        ${won && next ? '<button class="text-btn" id="change-dice">Select new dice</button>' : ''}
+        ${won && next ? '<button class="action minor-enamel" id="change-dice">Select new dice</button>' : ''}
         <button class="action" id="exit">Main menu</button></div>`,
         leave,
         mode || 'Knockout',
@@ -447,9 +461,11 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
       if (panel.open || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
       if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
         e.preventDefault()
-        pause()
+        if (!room && e.key.toLowerCase() === 'p') togglePause()
+        else menu()
         return
       }
+      if (paused) return
       if (/^[1-9]$/.test(e.key)) board.throwAt(Number(e.key) - 1)
       if (e.key.toLowerCase() === 'r') action({ type: s.wager?.phase === 'offer' ? 'wager' : 'roll' })
       if (e.key.toLowerCase() === 'h') action({ type: s.wager?.phase === 'offer' ? 'cash-out' : 'hold' })
@@ -460,7 +476,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     document.addEventListener(
       'visibilitychange',
       () => {
-        if (document.hidden && !paused) pause()
+        if (document.hidden && !paused) menu()
       },
       opts,
     )

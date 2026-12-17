@@ -787,45 +787,58 @@ dialog .palette .tile {
 .board .spot.in-air:before {
   opacity: 0;
 }
+/* Keep the accessible fallback on the same three impacts as the mesh.
+   A late first frame joins the current arc, including after a saved game. */
+.board .lane { --flight-direction: -1 }
+.board .lane.mine { --flight-direction: 1 }
 .board .spot.in-air .landing span {
-  animation: roll-face 0.63s cubic-bezier(0.15, 0.55, 0.19, 1) both;
+  animation: roll-face var(--flight-duration) linear var(--flight-delay) both;
+}
+.board .zone:not(.webgl) .spot.in-air .landing::before {
+  content: '';
+  position: absolute;
+  inset: 12% -12% -23%;
+  background: radial-gradient(ellipse, #120501bc, transparent 70%);
+  animation: contact var(--flight-duration) linear var(--flight-delay) both;
+}
+.board .zone.flight-held .spot.in-air .landing span,
+.board .zone.flight-held .spot.in-air .landing::before {
+  animation-play-state: paused;
 }
 @keyframes roll-face {
-  0% {
+  from {
     opacity: 0;
-    transform: translate(50%, -46%) rotate(98deg) scale(1.04);
+    transform: translate(calc(var(--flight-spin) * 55%), calc(var(--flight-direction) * 138%))
+      rotate(calc(var(--flight-spin) * 258deg)) scale(.85);
   }
-  56% {
-    opacity: 1;
-    transform: translate(0, 8%) rotate(-12deg);
+  13% { opacity: 1; }
+  28.75% {
+    transform: translate(calc(var(--flight-spin) * 38%), calc(var(--flight-direction) * 69% - 51%))
+      rotate(calc(var(--flight-spin) * 154deg)) scale(1.15);
+    animation-timing-function: cubic-bezier(.39, .03, .76, .46);
   }
-  77% {
-    transform: translate(-3%, -13%) rotate(4deg);
+  57.5% {
+    transform: translate(calc(var(--flight-spin) * 17%), calc(var(--flight-direction) * 16%))
+      rotate(calc(var(--flight-spin) * 49deg));
+    animation-timing-function: cubic-bezier(.18, .64, .48, 1);
   }
-  to {
-    transform: translate(0, 0);
+  71.8% {
+    transform: translate(calc(var(--flight-spin) * 7%), -15%) rotate(calc(var(--flight-spin) * 18deg)) scale(1.04);
+    animation-timing-function: ease-in;
   }
-}
-.board .in-air .landing:after {
-  animation: contact 0.65s ease-out both;
+  86.1% {
+    transform: translate(0, 0) rotate(calc(var(--flight-spin) * -6deg));
+    animation-timing-function: ease-out;
+  }
+  92.5% { transform: translate(0, -4%) rotate(calc(var(--flight-spin) * 2deg)); }
+  to { transform: translate(0, 0) rotate(0deg); }
 }
 @keyframes contact {
-  0% {
-    opacity: 0;
-    scale: 0.3;
-  }
-  55% {
-    opacity: 1;
-    scale: 1;
-  }
-  72% {
-    opacity: 0.55;
-    scale: 0.8;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-  }
+  from { opacity: 0; transform: translate(0, calc(var(--flight-direction) * 112%)); }
+  29% { opacity: .43; transform: translate(12%, calc(var(--flight-direction) * 53%)) scale(1.19); }
+  57.5% { opacity: .96; transform: translate(3%, 2%); }
+  72% { opacity: .71; transform: scale(1.09); }
+  to { opacity: .95; transform: scale(1); }
 }
 
 .board::after {

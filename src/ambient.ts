@@ -166,11 +166,11 @@ function eclipse(ctx: Ink, t: number, fade: number, phone: boolean) {
   const phase = (tau * t) / 6.8 + 0.16 * Math.sin(t * 0.33)
   const light = (1 - Math.cos(phase)) / 2
   const bloom = (1 - Math.cos(phase - 0.43)) / 2
-  const radius = 1.72 + 0.36 * bloom
+  const radius = 1.8 + 0.54 * bloom
   const halo = ctx.createRadialGradient(0, 0, 1, 0, 0, radius)
   halo.addColorStop(0, 'transparent')
-  halo.addColorStop(0.038, `rgba(255, 202, 114, ${fade * (0.13 + light * 0.34)})`)
-  halo.addColorStop(0.23, `rgba(241, 130, 48, ${fade * (0.048 + bloom * 0.128)})`)
+  halo.addColorStop(0.038, `rgba(255, 202, 114, ${fade * (0.16 + light * 0.53)})`)
+  halo.addColorStop(0.23, `rgba(241, 130, 48, ${fade * (0.06 + bloom * 0.225)})`)
   halo.addColorStop(1, 'transparent')
   ctx.fillStyle = halo
   ctx.beginPath()
@@ -178,25 +178,43 @@ function eclipse(ctx: Ink, t: number, fade: number, phone: boolean) {
   ctx.arc(0, 0, 1, 0, tau, true)
   ctx.fill()
 
-  // Long filament tips drift out of phase. The roots stay fixed along the
-  // rim, and hot inner knots brighten slowly as each streamer curls.
+  // A slow asymmetric stream of light travels around the black disc.
+  // Three flares turn with the stream, rising and folding back into it.
+  const orbit = t * tau / 25 + 0.06 * Math.sin(t * .81)
+  for (let i = 0; i < 3; i++) {
+    const theta = orbit + i * 2.37
+    const radius = 1.05 + .035 * Math.sin(i * 3 + t * .72)
+    const x = radius * Math.cos(theta), y = radius * Math.sin(theta)
+    const flare = ctx.createRadialGradient(x, y, 0, x, y, .43 + .19 * light)
+    const glow = (.44 + .53 * light) * (1 - .22 * i) * fade
+    flare.addColorStop(0, `rgba(255,244,198,${glow})`)
+    flare.addColorStop(.31, `rgba(255,180,69,${glow * .68})`)
+    flare.addColorStop(1, 'transparent')
+    ctx.fillStyle = flare
+    ctx.beginPath()
+    ctx.arc(0, 0, 2, 0, tau)
+    ctx.arc(0, 0, .995, 0, tau, true)
+    ctx.fill()
+  }
+  ctx.rotate(orbit)
+  // Long filament tips drift out of phase. The hot knots follow the rim.
   for (let i = 0; i < 24; i++) {
     const root = (i * tau) / 24 + Math.sin(i * 3.13) * 0.046
     const twist = Math.sin(t * 0.4 + i * 1.71) * 0.09
     const stream = Math.max(0, Math.cos(root * 2 - 0.64))
-    const reach = 1.2 + bloom * 0.14 + stream * 0.28 + Math.sin(t * 0.48 + i * 3.1) * 0.054
+    const reach = 1.23 + bloom * 0.21 + stream * 0.34 + Math.sin(t * 0.48 + i * 3.1) * 0.054
     const c = Math.cos(root)
     const s = Math.sin(root)
     const ex = Math.cos(root + twist) * reach
     const ey = Math.sin(root + twist) * reach
-    const strength = (0.046 + light * 0.068 + stream * 0.09 + Math.sin(t * 0.61 + i * 1.23) * 0.042) * fade
+    const strength = (0.075 + light * 0.115 + stream * 0.17 + Math.sin(t * 0.61 + i * 1.23) * 0.042) * fade
     const plume = ctx.createLinearGradient(c, s, ex, ey)
     plume.addColorStop(0, 'transparent')
     plume.addColorStop(0.17, `rgba(255, 197, 128, ${strength * 1.5})`)
     plume.addColorStop(0.52, `rgba(238, 134, 54, ${strength})`)
     plume.addColorStop(1, 'transparent')
     ctx.strokeStyle = plume
-    ctx.lineWidth = i % 4 === 0 ? 0.032 : 0.018
+    ctx.lineWidth = i % 4 === 0 ? 0.052 : 0.027
     ctx.beginPath()
     ctx.moveTo(c * 1.015, s * 1.015)
     ctx.bezierCurveTo(c * 1.08 - s * twist, s * 1.08 + c * twist, ex * 0.92, ey * 0.92, ex, ey)
@@ -325,7 +343,7 @@ function dust(ctx: Ink, trails: Trail[], t: number, day: number) {
       const dx = x + Math.cos(angle) * radius
       const dy = y + Math.sin(angle) * radius - life * 10
       const luminance = strength * (0.42 + (i % 4) * 0.14) * (1 - life * 0.62)
-      gleam(ctx, dx, dy, 1.7 + (i % 3) * 0.47, luminance, day > 0.5 ? '#fff1aa' : '#ffc460')
+      gleam(ctx, dx, dy, 1.7 + (i % 3) * 0.47, luminance, `rgb(255, ${196 + day * 45}, ${96 + day * 74})`)
     }
   }
 }

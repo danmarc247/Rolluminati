@@ -39,7 +39,8 @@ Tap a ready die to spend it. Keep a few in reserve. A roll lasts ten seconds on 
 | `1`–`9` | Throw the corresponding ready die |
 | `R` | Accept a wager or roll during your turn |
 | `H` | Pass on the offer or hold after rolling |
-| `P` or `Esc` | Open the duel menu and pause solo play |
+| `P` | Pause or continue solo play in place. In a private duel, open the live room menu. |
+| `Esc` | Open the duel menu and pause solo play |
 | `Tab`, `Enter`, `Space` | Navigate and activate standard controls |
 
 The title screen opens at night on each launch. Tap the painting to listen without leaving the title. Use the day and night control to switch themes. Each theme has dedicated music for the title and character selection, eight shuffled duel pieces and its own sound bank. Settings offer independent switches for music, effects and ambience and reduced motion. The Atelier contains five cover studies, portrait expressions, sample dice, table finishes, and type specimens. A cover choice applies for the session. Loadout, difficulty, table finish, audio preferences, and local wins and losses use browser storage.

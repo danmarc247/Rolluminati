@@ -24,7 +24,7 @@ const heading = panel + ' #heading'
 const actions = panel + ' .action, ' + panel + ' .text-btn'
 const modalCopy = [heading, panel + ' .eyebrow', panel + ' p', actions].join(', ')
 const liveCopy =
-  '#pause > span:first-child, #round, #clock, #gem-label, #reward, .fighter .caption, .fighter > b, .total small, .total span, .total b, .dial b, #lead, #items button, #items small, .tray .slot small, .carry sup'
+  '#round, #clock, #gem-label, #reward, .fighter .caption, .fighter > b, .total small, .total span, .total b, .dial b, #lead, #items button, #items small, .tray .slot small, .carry sup'
 const wagerCopy =
   '.stake h2, .stake .eyebrow, .stake .vitals span, .bet-total, .bet-rolls span, .stake p, .stake small, .stake .choices button'
 
@@ -276,7 +276,7 @@ for (const viewport of [
       await page.clock.fastForward(2100)
       await expect(page.locator('.board')).toHaveClass(/\blive\b/)
       await measure('duel', liveCopy)
-      await activate(page, '#pause')
+      await activate(page, '#table-menu')
       await expect(page.locator(heading)).toHaveText('Duel paused')
       await measure('pause', modalCopy)
       await activate(page, '#options')

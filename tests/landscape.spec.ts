@@ -269,7 +269,7 @@ for (const size of sizes) {
       await page.keyboard.press('4')
       await expect(pending).toHaveCount(4)
       await fits(pending)
-      await board.locator('#pause').click()
+      await board.locator('#table-menu').click()
       const panel = page.locator('#panel')
       await fits(panel.locator('#heading, #resume, #options'), true)
       await panel.locator('#options').click()

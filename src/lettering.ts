@@ -1,4 +1,4 @@
-import { prefs } from './preferences'
+import { motionReduced, prefs } from './preferences'
 import { write } from './ui'
 
 const flights = new WeakMap<HTMLElement, Animation>()
@@ -10,7 +10,7 @@ export function inscribe(
 ) {
   if (node.textContent === String(text)) return
   const previous = node.textContent
-  if (previous && kind !== 'tally' && !prefs.reduce && node.parentElement) {
+  if (previous && kind !== 'tally' && !motionReduced() && node.parentElement) {
     const echo = document.createElement('span')
     echo.className = 'word-echo'
     echo.dataset.copy = previous
@@ -24,7 +24,7 @@ export function inscribe(
     ghost.onfinish = () => echo.remove()
   }
   write(node, text)
-  if (!previous || prefs.reduce) return
+  if (!previous || motionReduced()) return
   flights.get(node)?.cancel()
   const numeral = kind === 'tally'
   const time = numeral ? 460 : kind === 'reward' ? 920 : 730
@@ -41,7 +41,7 @@ export function inscribe(
 }
 
 export function scatter(anchor: HTMLElement, count: number) {
-  if (prefs.reduce || !anchor.isConnected || !anchor.parentElement) return
+  if (motionReduced() || !anchor.isConnected || !anchor.parentElement) return
   const layer = document.createElement('span')
   layer.className = 'ink-sparks'
   layer.ariaHidden = 'true'

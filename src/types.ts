@@ -16,6 +16,8 @@ export const boardLimit = 10
 export const trayLimit = 11
 export const standardRollDuration = 1300
 export const openingRollDuration = 650
+/** Only the revealed part of a roll is airborne. Preparation stays in the queue. */
+export const flightDuration = (duration: number) => (duration === openingRollDuration ? 500 : 800)
 export const segmentDuration = 10_000
 export const roundDuration = 60_000
 export type Side = 0 | 1

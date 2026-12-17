@@ -11,8 +11,8 @@ import './enamel.css'
 import { daylightFace, lake } from './daylight'
 import { animateCover } from './cover'
 import { atmosphere } from './ambient'
-import { fleuron, muteStroke } from './art'
-import { prefs, save } from './preferences'
+import { fleuron, muteStroke, names, portrait } from './art'
+import { motionReduced, prefs, save } from './preferences'
 import { changeScene, get, on, panel, popup, stage } from './ui'
 import { sound } from './sound'
 import { settings, setup } from './setup'
@@ -69,16 +69,23 @@ export function home() {
       changeScene(() => setup(false, home))
       return
     }
+    const cameo = (side: 0 | 1) => {
+      const id = resume.cast[side]
+      return `<div class="saved-actor">${portrait(id)}<strong>${names[id]}</strong><p>${resume.state.hp[side]} HP</p></div>`
+    }
     popup(
       'A duel awaits',
-      `<p>Round ${resume.state.round} · ${resume.state.hp[0]} HP against ${resume.state.hp[1]} HP</p>
+      `<div class="stack saved-duel">
+      <div class="saved-pair">${cameo(0)}
+        <div class="saved-progress">Round ${resume.state.round}${fleuron}Gem ${resume.state.segment + 1} of 6</div>
+        ${cameo(1)}</div>
       <button class="action primary" id="continue">Continue duel</button>
-      <button class="text-btn" id="new">New duel</button>`,
+      <button class="action minor-enamel" id="new">New duel</button></div>`,
       exit,
       'Saved on this device',
     )
     on('#continue', () => changeScene(() => startSolo(home, resume)))
-    on('#new', () => setup(false, home, true))
+    on('#new', () => changeScene(() => setup(false, home, true)))
   }
   on('#solo', solo)
   on('#duel', () => setup(true, home))
@@ -90,12 +97,14 @@ export function home() {
         syncSound()
       },
       () => {
-        panel.close()
-        atelier(home)
+        changeScene(() => {
+          panel.close()
+          atelier(() => changeScene(home))
+        })
       },
     ),
   )
-  on('#art', () => changeScene(() => atelier(home)))
+  on('#art', () => changeScene(() => atelier(() => changeScene(home))))
   const syncSound = () => {
     const b = get('#sound')
 
@@ -130,7 +139,8 @@ export function home() {
       await Promise.all([...paper.querySelectorAll('img')].map((img) => img.decode().catch(() => {})))
       if (!switcher.isConnected) return
       const fade = previous.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: prefs.reduce ? 1 : 2900,
+        duration: motionReduced() ? 1 : 2900,
+        fill: 'forwards',
         easing: 'ease-in-out',
       })
       fade.onfinish = () => previous.remove()
@@ -149,7 +159,7 @@ export function home() {
     prefs.cover = day ? 'vitrail' : 'nocturne'
     if (['glass', 'eclipse'].includes(prefs.field)) prefs.field = day ? 'glass' : 'eclipse'
     save()
-    setTimeout(() => (switcher.disabled = false), prefs.reduce ? 100 : 3600)
+    setTimeout(() => (switcher.disabled = false), motionReduced() ? 100 : 3600)
   }
   const cover = get('.cover')
   // A deliberate tap on the print can start the score without navigating.

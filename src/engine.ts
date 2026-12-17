@@ -3,6 +3,7 @@ import {
   defaultTray,
   elements,
   items,
+  flightDuration,
   openingRollDuration,
   pendingQueueLimit,
   rewards,
@@ -391,7 +392,7 @@ function timerStep(s: State, remaining: number): number {
   const nextSecond = (Math.floor(s.elapsed / 1000) + 1) * 1000
   let step = Math.min(remaining, nextSecond - s.elapsed)
   if (active) {
-    const animation = active.duration === openingRollDuration ? 500 : 800
+    const animation = flightDuration(active.duration)
     const rollBoundary = active.rolled === null ? active.remain - animation : active.remain
     step = Math.min(step, rollBoundary)
   }
@@ -420,7 +421,7 @@ export function advance(s: State, ms: number, rng = Math.random): void {
     if (s.phase !== 'play') return
     const active = s.rolling
     if (active) {
-      const animation = active.duration === openingRollDuration ? 500 : 800
+      const animation = flightDuration(active.duration)
       if (active.rolled === null && active.remain <= animation) revealRoll(s, rng)
       if (active.remain === 0) landRoll(s)
     }

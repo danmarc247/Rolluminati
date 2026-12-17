@@ -47,8 +47,22 @@ async function startHud(page: Page, slotCount: 9 | 10 | 11) {
   await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
   await resume.press('Enter')
   await expect(page.locator('.board')).toBeVisible()
-  await page.clock.fastForward(3100)
+  await page.clock.fastForward(120)
+  await expectTimerLift(page.locator('.chronometer'))
+  await page.clock.fastForward(2980)
   await expect(page.locator('.board')).toHaveClass(/\blive\b/)
+}
+
+async function expectTimerLift(timer: Locator) {
+  const numeral = timer.locator('b')
+  await expect(numeral).toBeVisible()
+  const lift = await timer.evaluate((node) => {
+    const dial = node.querySelector('svg')!.getBoundingClientRect()
+    const number = node.querySelector('b')!.getBoundingClientRect()
+    return dial.top + dial.height / 2 - (number.top + number.height / 2)
+  })
+  expect(lift).toBeGreaterThanOrEqual(1)
+  expect(lift).toBeLessThanOrEqual(3.2)
 }
 
 async function inside(nodes: Locator, boundary: string) {
@@ -125,18 +139,15 @@ async function scorePlateInk(panels: Locator) {
       const lower = origin + ((706 - start) * height) / crop
       const name = panel.querySelector<HTMLElement>('small')!
       const time = panel.querySelector<HTMLElement>('span')!
-      const total = panel.querySelector<HTMLElement>('b')!
       const title = ink(name)
       const seconds = ink(time)
-      const digits = ink(total)
       return {
         label: name.textContent,
-        upperGap: Math.min(title.top, digits.top) - upper,
-        lowerGap: lower - Math.max(seconds.bottom, digits.bottom),
+        upperGap: title.top - upper,
+        lowerGap: lower - seconds.bottom,
         lineGap: seconds.top - title.bottom,
         nameTop: title.top - upper,
         secondsBottom: lower - seconds.bottom,
-        digitsBottom: lower - digits.bottom,
       }
     })
   })
@@ -147,6 +158,69 @@ async function scorePlateInk(panels: Locator) {
     expect.soft(result.upperGap, message).toBeGreaterThanOrEqual(2.5)
     expect.soft(result.lowerGap, message).toBeGreaterThanOrEqual(2.5)
     expect.soft(result.lineGap, message).toBeGreaterThanOrEqual(1)
+  }
+}
+
+async function expectScoreNumeralInk(page: Page, palette: string) {
+  const numerals = page.locator('.total > b')
+  const openings = await numerals.evaluateAll((nodes) => nodes.map((node) => {
+    const text = node.getBoundingClientRect()
+    const panel = node.parentElement!
+    const box = panel.getBoundingClientRect()
+    const metal = getComputedStyle(panel, '::before')
+    const height = Number.parseFloat(metal.height)
+    const origin = box.top + Number.parseFloat(metal.top)
+    const crop = Number.parseFloat(metal.getPropertyValue('--gh'))
+    const first = Number.parseFloat(metal.getPropertyValue('--gy1'))
+    return {
+      label: node.textContent,
+      left: Math.floor(text.left),
+      right: Math.ceil(text.right),
+      top: origin + ((594 - first) * height) / crop,
+      bottom: origin + ((706 - first) * height) / crop,
+    }
+  }))
+  const picture = await page.screenshot({
+    scale: 'css',
+    path: process.env.HUD_INK ? test.info().outputPath(`score-${palette}.png`) : undefined,
+  })
+  // Subtract the brass and the dial from an otherwise identical capture.
+  // Canvas measureText cannot reproduce CSS's Cormorant lining figures.
+  const withoutInk = await page.screenshot({
+    scale: 'css',
+    style: '.board .total > b { visibility: hidden !important }',
+  })
+  const ink = await page.evaluate(async ({ picture, withoutInk, openings }) => {
+    async function pixels(encoded: string) {
+      const picture = new Image()
+      picture.src = 'data:image/png;base64,' + encoded
+      await picture.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = picture.width
+      canvas.height = picture.height
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(picture, 0, 0)
+      return ctx.getImageData(0, 0, canvas.width, canvas.height)
+    }
+    const [painted, brass] = await Promise.all([pixels(picture), pixels(withoutInk)])
+    return openings.map(({ label, left, right, top, bottom }) => {
+      const rows = []
+      for (let y = Math.floor(top) - 2; y < Math.ceil(bottom) + 2; y++) {
+        for (let x = left; x < right; x++) {
+          const pixel = (y * painted.width + x) * 4
+          if (painted.data[pixel + 1] > 170 && painted.data[pixel + 1] - brass.data[pixel + 1] > 85) {
+            rows.push(y)
+            break
+          }
+        }
+      }
+      return { label, rows: rows.length, above: rows[0] - top, below: bottom - (rows.at(-1)! + 1) }
+    })
+  }, { picture: picture.toString('base64'), withoutInk: withoutInk.toString('base64'), openings })
+  for (const digit of ink) {
+    const message = JSON.stringify(digit)
+    expect(digit.rows, message).toBeGreaterThan(10)
+    expect(Math.abs(digit.above - digit.below), message).toBeLessThan(3.5)
   }
 }
 
@@ -187,6 +261,9 @@ for (const [width, height, slotCount] of [
       const slots = board.locator('.tray button')
       const items = board.locator('#items')
       const lineup = board.locator('#lineup')
+      const rail = board.locator('.rail')
+      const pause = rail.getByRole('button', { name: 'Pause duel' })
+      const menu = rail.getByRole('button', { name: 'Menu' })
       await expect(slots).toHaveCount(slotCount)
       await expect(lineup.locator('.queued')).toHaveCount(4)
       await expect(header.getByRole('img')).toHaveCount(4)
@@ -198,16 +275,27 @@ for (const [width, height, slotCount] of [
 
       for (const palette of ['night', 'day']) {
         await expect(board).toHaveAttribute('data-light', palette)
-        // Keep both two-digit score labels present while the full unspent tray is displayed.
-        await board.locator('.total b').evaluateAll((nodes) => {
-          nodes[0].textContent = '48'
-          nodes[1].textContent = '12'
+        await expect(pause).toHaveAttribute('aria-pressed', 'false')
+        await expect(menu).toHaveAttribute('aria-haspopup', 'dialog')
+        await inside(rail.locator('button, #clock'), '.rail')
+        await separated(rail.locator('button, #clock'), 'x')
+        await expectTimerLift(board.locator('.dial'))
+        if (width === 390) {
+          await board.locator('.total > b').evaluateAll(([first, second]) => {
+            first.textContent = '0'
+            second.textContent = '4'
+          })
+          await expectScoreNumeralInk(page, palette)
+        }
+        await board.locator('.total > b').evaluateAll(([first, second]) => {
+          first.textContent = '48'
+          second.textContent = '12'
         })
+        await scorePlateInk(table.locator('.total'))
         await inside(
           table.locator('.fighter .caption, .fighter > b, .hp, .total small, .total span, .total b'),
           '.table',
         )
-        await scorePlateInk(table.locator('.total'))
         await inside(header.locator('.carry span, #gem-label'), '.jewels')
         await separated(header.locator('.carry.mine, #gem-label, .carry.theirs'), 'x')
         await separated(board.locator('.gem-heading, #timeline, .reward-place'), 'y')
@@ -229,6 +317,20 @@ for (const [width, height, slotCount] of [
         await inside(board.locator('.hand'), '.table')
         await separated(board.locator('.zone, .hand'), 'y')
         if (palette === 'night') await board.locator('#light').press('Enter')
+      }
+
+      if (width === 390) {
+        await pause.press('Enter')
+        const resume = rail.getByRole('button', { name: 'Continue duel' })
+        await expect(resume).toHaveAttribute('aria-pressed', 'true')
+        await expect(resume).toHaveCSS('width', '44px')
+        expect(await resume.evaluate((node) => getComputedStyle(node, '::after').clipPath)).toMatch(/^polygon/)
+        await expect(page.locator('#panel')).toBeHidden()
+        if (process.env.HUD_INK) await page.screenshot({ path: test.info().outputPath('resume-face.png') })
+        await resume.press('Enter')
+        await expect(pause).toHaveAttribute('aria-pressed', 'false')
+        await menu.press('Enter')
+        await expect(page.locator('#panel #heading')).toHaveText('Duel paused')
       }
     })
   })

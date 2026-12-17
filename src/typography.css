@@ -1,9 +1,4 @@
 @media (orientation: portrait) {
-  .board .rail #pause > span:first-child {
-    margin-inline-start: 50px;
-    padding-block-start: 0.1em;
-  }
-
   .board :is(#clock, .dial b, .total b, .bet-total, .bet-rolls) {
     font-kerning: normal;
     font-variant-numeric: lining-nums tabular-nums;

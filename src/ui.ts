@@ -1,4 +1,4 @@
-import { prefs } from './preferences'
+import { motionReduced, prefs } from './preferences'
 import { icon } from './art'
 import { relief } from './relief'
 import { sound } from './sound'
@@ -33,6 +33,7 @@ export function popup(
   wide = false,
 ) {
   extinguish()
+  const replacing = panel.open
   panel.className = wide ? 'wide' : ''
   panel.innerHTML = `<article>
   <button id="panel-sky" aria-label="Switch to ${prefs.cover === 'vitrail' ? 'night' : 'day'}"></button>
@@ -45,7 +46,7 @@ export function popup(
     source.click()
     const toggle = get<HTMLButtonElement>('#panel-sky')
     toggle.disabled = true
-    window.setTimeout(() => (toggle.disabled = false), prefs.reduce ? 1 : 3600)
+    window.setTimeout(() => (toggle.disabled = false), motionReduced() ? 1 : 3600)
   })
   panel.oncancel = (e) => {
     e.preventDefault()
@@ -58,6 +59,12 @@ export function popup(
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
   get('#heading').focus({ preventScroll: true })
+  if (replacing && !motionReduced() && !document.hidden) {
+    get('article', panel).animate(
+      [{ opacity: 0.62, translate: '0 4px' }, { opacity: 1, translate: '0 0' }],
+      { duration: 250, easing: 'cubic-bezier(.16,.71,.26,1)' },
+    )
+  }
 }
 document.addEventListener(
   'click',
@@ -85,7 +92,7 @@ document.addEventListener(
       sound.control('notch')
     else if (button.matches('#close,#back-home,#return,#done,#leave,#exit,#save-exit,.atelier-back'))
       sound.control('back')
-    else if (button.matches('#solo,#duel,#begin,#continue,#create,#learn,#again,#art')) sound.control('enter')
+    else if (button.matches('#solo,#duel,#begin,#new,#continue,#create,#learn,#again,#art')) sound.control('enter')
     else sound.control('brass')
   },
   true,
@@ -202,11 +209,63 @@ reducedRelief.addEventListener('change', extinguish)
 window.addEventListener('blur', extinguish)
 window.addEventListener('resize', extinguish)
 
+let sceneTransition: ViewTransition | undefined
+let arrival: Animation | undefined
+let scenePending = false
+let drawingScene = false
+
 export function changeScene(draw: () => void) {
+  if (drawingScene) return draw()
+  if (scenePending) return
   extinguish()
-  if (document.documentElement.classList.contains('still') || !document.startViewTransition) draw()
-  else
-    document.startViewTransition(() => {
+  arrival?.cancel()
+  sceneTransition?.skipTransition()
+
+  let committed = false
+  const render = () => {
+    if (committed) return
+    committed = true
+    scenePending = false
+    drawingScene = true
+    try {
       draw()
+    } finally {
+      drawingScene = false
+    }
+  }
+  if (motionReduced() || document.hidden) return render()
+
+  const fallback = () => {
+    render()
+    if (motionReduced() || document.hidden) return
+    arrival = stage.animate([{ opacity: 0.62 }, { opacity: 1 }], {
+      duration: 380,
+      easing: 'cubic-bezier(.16,.71,.26,1)',
     })
+  }
+  if (!document.startViewTransition) return fallback()
+  scenePending = true
+  const root = document.documentElement
+  root.classList.add('scene-transitioning')
+  let transition: ViewTransition
+  try {
+    transition = document.startViewTransition(render)
+  } catch {
+    root.classList.remove('scene-transitioning')
+    return fallback()
+  }
+  sceneTransition = transition
+  let unavailable = false
+  void transition.ready.catch(() => { unavailable = true })
+  const settle = () => {
+    if (sceneTransition !== transition) return
+    sceneTransition = undefined
+    root.classList.remove('scene-transitioning')
+    if (!committed || unavailable) fallback()
+  }
+  void transition.finished.then(settle, settle)
+  // The render callback's exception remains a real application failure.
+  void transition.updateCallbackDone.catch((error) => {
+    if (committed) window.reportError(error)
+  })
 }

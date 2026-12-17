@@ -74,8 +74,13 @@
   color: #fff7e2;
 }
 
+.board .total > b {
+  font-variant-numeric: lining-nums tabular-nums;
+  transform: translateY(clamp(1.75px, 0.075em, 3.25px));
+}
+
 /* On wide screens the panel height is constrained before its width.
-   Preserve breathing space for the descending Cormorant numerals. */
+   Leave space between the lettering and the lower brass lip. */
 @media (orientation: landscape) and (min-height: 600px) {
   .board .total > b {
     font-size: clamp(25px, 4.07dvh, 46px);

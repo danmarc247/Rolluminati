@@ -31,6 +31,7 @@ export function prelude(start: () => void): void {
   // can fetch their own assets, so they never hold the menu behind this meter.
   const phone = matchMedia(portrait).matches
   const suffix = phone ? '-mobile' : ''
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
   const jobs = [
     decode('opening' + suffix, 'high'),
     decode('vitrail' + suffix),
@@ -38,6 +39,12 @@ export function prelude(start: () => void): void {
     decode('lilies'),
     ...fonts.map((font) => document.fonts.load(font)),
   ]
+  // Don't hold the title on a slow shader download. If the renderer is
+  // cached, compile the dice and shadows while this meter is visible.
+  if (!connection?.saveData) {
+    const prepare = import('./dice').then(({ prepareDice }) => prepareDice()).catch(() => {})
+    jobs.push(Promise.race([prepare, new Promise<void>((resolve) => setTimeout(resolve, 480))]))
+  }
   if (prefs.music || prefs.ambience || prefs.effects) sound.prepareOutput()
   let settled = 0
   let finished = false
@@ -70,9 +77,7 @@ export function prelude(start: () => void): void {
     listeners.abort()
     screen!.remove()
     start()
-    // Warm both casting themes and the optional renderer without constructing a
-    // WebGL context, opening an audio track, or blocking the first interaction.
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+    // The remaining cast and table artwork can load after the cover.
     if (connection?.saveData) return
     // Stagger the decodes. A burst of eight bitmaps could otherwise steal
     // the first frame from a theme change on a high-density phone.
@@ -97,10 +102,7 @@ export function prelude(start: () => void): void {
         return
       }
       const name = assets.shift()
-      if (!name) {
-        void import('./dice').catch(() => {})
-        return
-      }
+      if (!name) return
       void decode(name, 'low').then(schedule, schedule)
     }
     requestAnimationFrame(schedule)

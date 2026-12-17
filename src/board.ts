@@ -1,11 +1,13 @@
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
+import { flightDuration } from './types'
+import { dissolveDuration } from './flight'
 import { counterTarget, queueFull, scores } from './engine'
 import { icon, names, muteStroke, portrait, rewardName, tile } from './art'
 import { get, many, on, stage, write } from './ui'
 import { inscribe, scatter } from './lettering'
 import { expression, react, veil } from './expression'
 import { sound } from './sound'
-import { prefs, save } from './preferences'
+import { motionReduced, prefs, save } from './preferences'
 import type { mountDice } from './dice'
 import './dice-motion.css'
 
@@ -51,8 +53,10 @@ export class Board {
   private leadSign = 0
   private quietUntil = 0
   private silentRoll = false
+  private held = false
   private flashAnimation?: Animation
   private renderer?: ReturnType<typeof mountDice>
+  private diceView?: { dice: Die[]; flight?: { duration: number; remain: number } }
   private slots: HTMLButtonElement[] = []
   private cooldowns: HTMLElement[] = []
   private spots = new Map<number, Spot>()
@@ -82,7 +86,8 @@ export class Board {
     cast: Pair<number>,
     private online: boolean,
     private act: (a: Action) => void,
-    pause: () => void,
+    menu: () => void,
+    togglePause: () => void,
   ) {
     this.enemy = me === 0 ? 1 : 0
     this.localName = names[cast[me]]
@@ -90,7 +95,8 @@ export class Board {
     stage.innerHTML = `<section class="board" data-field="${prefs.field}" data-light="${prefs.cover === 'vitrail' ? 'day' : 'night'}">
       <div class="felt" data-cloth="${prefs.field}" aria-hidden="true"></div><div class="table">
         <header class="rail">
-         <button id="pause" aria-label="Menu · ${online ? 'Room settings and exit' : 'Pause duel'}" aria-haspopup="dialog"><span>Menu</span></button>
+         ${online ? '' : '<button id="pause" aria-label="Pause duel" title="Pause duel" aria-pressed="false"></button>'}
+         <button id="table-menu" aria-label="Menu" title="Menu" aria-haspopup="dialog"></button>
          <span class="eyebrow" id="round"></span>
          <time id="clock">1:00</time>
          <button id="light" aria-label="Switch to ${prefs.cover === 'vitrail' ? 'night' : 'day'}"></button><button id="music" aria-label="${prefs.music ? 'Mute' : 'Play'} music">${muteStroke}</button>
@@ -160,7 +166,8 @@ export class Board {
       pips: get('b', node),
       control: get('span', node),
     }))
-    on('#pause', pause)
+    if (!online) on('#pause', togglePause)
+    on('#table-menu', menu)
     const toggle = get<HTMLButtonElement>('#light')
     toggle.onclick = () => {
       const day = this.root.dataset.light !== 'day'
@@ -172,8 +179,8 @@ export class Board {
       next.ariaHidden = 'true'
       previous.after(next)
       const fade = next.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: prefs.reduce ? 1 : 3600,
-        easing: 'cubic-bezier(.44,.01,.46,.99)',
+        duration: motionReduced() ? 1 : 3600,
+        easing: 'cubic-bezier(.48,.04,.45,.99)',
       })
       toggle.disabled = true
       fade.onfinish = () => {
@@ -196,15 +203,33 @@ export class Board {
       .then(({ mountDice }) => {
         if (!this.surface.isConnected) return
         this.renderer = mountDice(this.surface)
-        this.signature = ''
+        this.renderer.holdFlight(this.held)
+        // A solo menu may have stopped the board loop during the import.
+        // Transfer the last view immediately and keep the native faces until
+        // the first complete frame.
+        if (this.diceView) this.renderer.update(this.diceView.dice, this.me, this.diceView.flight)
       })
       .catch(() => {
         /* Native dice remain visible when WebGL is unavailable. */
       })
   }
+  setPaused(held: boolean) {
+    this.root.classList.toggle('quick-pause', held)
+    const control = get<HTMLButtonElement>('#pause', this.root)
+    control.ariaPressed = String(held)
+    control.ariaLabel = control.title = held ? 'Continue duel' : 'Pause duel'
+    this.wagerBox.inert = held
+    this.hand.inert = held || !this.wagerBox.hidden
+  }
+  holdFlight(held: boolean) {
+    if (this.held === held) return
+    this.held = held
+    this.surface.classList.toggle('flight-held', held)
+    this.renderer?.holdFlight(held)
+  }
   countdown(n: number) {
     if (!n) {
-      if (prefs.reduce || document.hidden) this.curtain.hidden = true
+      if (motionReduced() || document.hidden) this.curtain.hidden = true
       else {
         const release = this.curtain.animate(
           [
@@ -220,7 +245,7 @@ export class Board {
       return
     }
     write(this.countdownDigit, n)
-    if (prefs.reduce) return
+    if (motionReduced()) return
     // Keep the metal case fixed. The hand completes one circuit per note.
     get('.escapement', this.curtain).animate([{ strokeDashoffset: '0' }, { strokeDashoffset: '1' }], {
       duration: 1000,
@@ -255,11 +280,11 @@ export class Board {
       this.flashTimer = window.setTimeout(
         () => {
           this.lead.style.opacity = ''
-          if (prefs.reduce) flash.style.opacity = '0'
+          if (motionReduced()) flash.style.opacity = '0'
         },
-        prefs.reduce ? 1300 : 1370,
+        motionReduced() ? 1300 : 1370,
       )
-      if (!prefs.reduce) {
+      if (!motionReduced()) {
         scatter(flash, 5)
         this.flashAnimation = flash.animate(
           [
@@ -360,13 +385,13 @@ export class Board {
         const hurt = this.portraitNodes[index]
         const loss = get('em', hurt)
         write(loss, '−' + e.amount)
-        if (!prefs.reduce) {
+        if (!motionReduced()) {
           scatter(loss, Math.min(11, 4 + Math.floor(amount / 4)))
           loss.animate(
             [
-              { opacity: 0, translate: '0 4px' },
-              { opacity: 1, offset: 0.18 },
-              { opacity: 1, offset: 0.7 },
+              { opacity: 0, translate: '0 4px', easing: 'cubic-bezier(.16,.06,.24,1)' },
+              { opacity: 1, translate: '0 -4px', offset: 0.18 },
+              { opacity: 1, translate: '0 -4px', offset: 0.7, easing: 'cubic-bezier(.52,0,.81,.62)' },
               { opacity: 0, translate: '0 -18px' },
             ],
             { duration: 1300 },
@@ -421,8 +446,14 @@ export class Board {
       this.live = live
       this.root.classList.toggle('live', live)
     }
-    if (this.lastEvent !== undefined)
-      for (const event of s.events) if (event.id > this.lastEvent) this.event(event)
+    let finalFace: number | undefined
+    if (this.lastEvent !== undefined) {
+      for (const event of s.events) {
+        if (event.id <= this.lastEvent) continue
+        this.event(event)
+        if (event.kind === 'roll') finalFace = event.amount
+      }
+    }
     this.lastEvent = s.events.at(-1)?.id ?? 0
     const liveTime = Math.max(0, 60000 - s.elapsed)
     const remain = Math.max(0, (s.segment + 1) * 10000 - s.elapsed)
@@ -430,7 +461,7 @@ export class Board {
     const stamp = sec === 60 ? '1:00' : '0:' + String(sec).padStart(2, '0')
     if (this.clock.textContent !== stamp) {
       write(this.clock, stamp)
-      if (!prefs.reduce)
+      if (!motionReduced())
         this.clock.animate(
           [
             { opacity: 0.81, translate: '0 .04em' },
@@ -590,6 +621,7 @@ export class Board {
       }
     }
     const playing = live && s.phase === 'play'
+    this.holdFlight(!playing)
     const roll = s.rolling
     const inAir = roll?.rolled != null && roll.element !== 'void'
     const flightId = inAir ? -(2 + roll.slot + 16 * roll.side) : 0
@@ -657,6 +689,17 @@ export class Board {
       while (this.items.childElementCount > inventory.length + 1) this.items.lastElementChild!.remove()
     }
     this.wager(s, live)
+    // The resolving roll may empty the wager in this very update. Keep
+    // its face with the result, without holding inputs or delaying a steal.
+    if (finalFace && !s.wager?.rolls.length) {
+      const result = document.createElement('i')
+      result.className = 'final-face'
+      result.setAttribute('role', 'img')
+      result.ariaLabel = 'Final roll ' + finalFace
+      result.textContent = String(finalFace)
+      const target = s.wager ? get('.stake .eyebrow', this.wagerBox) : this.flashes
+      target.prepend(result)
+    }
   }
   throwAt(i: number) {
     const button = this.slots[i]
@@ -664,7 +707,7 @@ export class Board {
   }
   private syncDice(dice: Die[], flight?: { duration: number; remain: number }) {
     const ids = new Set(dice.map((die) => die.id))
-    const animateExit = !prefs.reduce && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    const animateExit = !motionReduced()
     // Sample all outgoing positions before removing anything from the flex lanes.
     // These snapshots are decorative only and never match live dice selectors.
     const exits = animateExit
@@ -689,12 +732,18 @@ export class Board {
         ghost.style.width = box.width + 'px'
         ghost.style.height = box.height + 'px'
         ghost.style.setProperty('--exit-face-size', box.width + 'px')
+        ghost.style.setProperty('--dissolve-time', dissolveDuration + 'ms')
         const face = document.createElement('span')
         face.textContent = pips
         ghost.append(face)
-        const remove = () => ghost.remove()
-        ghost.addEventListener('animationend', remove, { once: true })
-        ghost.addEventListener('animationcancel', remove, { once: true })
+        const flecks = document.createElement('i')
+        flecks.className = 'dice-flecks'
+        ghost.append(flecks)
+        const remove = (event: AnimationEvent) => {
+          if (event.target === ghost && !event.pseudoElement) ghost.remove()
+        }
+        ghost.addEventListener('animationend', remove)
+        ghost.addEventListener('animationcancel', remove)
         fragment.append(ghost)
       }
       this.surface.append(fragment)
@@ -725,6 +774,12 @@ export class Board {
         if (!spot) {
           const node = document.createElement('div')
           node.className = `spot ${die.element}`
+          if (die.id < 0 && flight) {
+            const duration = flightDuration(flight.duration)
+            node.style.setProperty('--flight-duration', duration + 'ms')
+            node.style.setProperty('--flight-delay', flight.remain - duration + 'ms')
+            node.style.setProperty('--flight-spin', (die.slot + die.rolled) % 2 ? '-1' : '1')
+          }
           node.innerHTML = `<div class="landing" data-id="${die.id}" role="img"><span></span></div>
             <div class="life" aria-hidden="true"><i></i></div><i class="element-tag">${icon(die.element)}</i>`
           spot = {
@@ -748,7 +803,7 @@ export class Board {
           spot.die.ariaLabel = caption
           spot.node.title = caption
           write(spot.pips, die.value)
-          if (spot.value !== -1 && !prefs.reduce)
+          if (spot.value !== -1 && !motionReduced())
             spot.pips.animate(
               [
                 { filter: 'brightness(1.65)', transform: 'scale(.88)' },
@@ -760,6 +815,7 @@ export class Board {
         }
       }
     }
+    this.diceView = { dice, flight }
     this.renderer?.update(dice, this.me, flight, animateExit)
   }
   private wager(s: State, live: boolean) {

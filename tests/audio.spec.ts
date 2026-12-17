@@ -230,7 +230,7 @@ test('opening Settings from a paused duel uses the same latch and leaves the due
   await expect(page.locator('.board')).toBeVisible()
   await page.clock.fastForward(4000)
   await expect(page.locator('.board')).toHaveClass(/\blive\b/)
-  await page.locator('#pause').press('Enter')
+  await page.locator('#table-menu').press('Enter')
   await expect(page.getByRole('heading', { name: 'Duel paused' })).toBeVisible()
   const clock = page.locator('#clock')
   const remaining = await clock.innerText()

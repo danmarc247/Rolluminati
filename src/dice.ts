@@ -3,6 +3,12 @@ import {
   DirectionalLight,
   HemisphereLight,
   Mesh,
+  InstancedMesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  Matrix4,
+  Quaternion,
+  Vector3,
   MeshStandardMaterial,
   OrthographicCamera,
   Scene,
@@ -11,8 +17,9 @@ import {
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Die, Element, Side } from './types'
-import { elements } from './types'
-import { prefs } from './preferences'
+import { elements, flightDuration, boardLimit } from './types'
+import { motionReduced } from './preferences'
+import { dissolveDuration, dissolvePose, flightPose, FlightClock } from './flight'
 
 const enamel: Record<Element, string> = {
   water: '#134c80',
@@ -114,9 +121,13 @@ function carveFace(p: CanvasRenderingContext2D, element: Element, value: number)
 
 function carve(element: Element, anisotropy: number) {
   const canvas = document.createElement('canvas')
-  canvas.width = faceSize * atlasColumns
-  canvas.height = faceSize * atlasRows
+  // A phone die occupies about 100 physical pixels. Preserve supersampling
+  // on the pips while keeping each mobile atlas at 56% of the desktop area.
+  const tileSize = matchMedia('(pointer: coarse) and (max-width: 1024px)').matches ? 144 : faceSize
+  canvas.width = tileSize * atlasColumns
+  canvas.height = tileSize * atlasRows
   const context = canvas.getContext('2d')!
+  context.scale(tileSize / faceSize, tileSize / faceSize)
   for (let value = 0; value < pips.length; value++) {
     context.save()
     context.translate((value % atlasColumns) * faceSize, Math.floor(value / atlasColumns) * faceSize)
@@ -148,13 +159,55 @@ type Exit = {
   started: number
   size: number
   baseY: number
+  baseX: number
+  baseZ: number
+  tilt: number
+  shadowSize: number
 }
 const reflowMs = 200
-const dissolveMs = 190
 const maxRenderScale = 2.125
 const maxBufferPixels = 1_150_000
+// One translucent instance per die in one draw. Orthographic projection
+// lets us use the same physical coordinates as the tumbling mesh.
+function contactShadows() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 96
+  const ink = canvas.getContext('2d')!
+  const falloff = ink.createRadialGradient(48, 48, 0, 48, 48, 48)
+  falloff.addColorStop(0, '#0f0705b8')
+  falloff.addColorStop(0.38, '#0a04048c')
+  falloff.addColorStop(0.69, '#09020235')
+  falloff.addColorStop(1, '#00000000')
+  ink.fillStyle = falloff
+  ink.fillRect(0, 0, 96, 96)
+  const map = new CanvasTexture(canvas)
+  map.colorSpace = SRGBColorSpace
+  const paint = new MeshBasicMaterial({ map, transparent: true, depthWrite: false })
+  const mesh = new InstancedMesh(new PlaneGeometry(), paint, 2 * boardLimit + 1)
+  mesh.count = 0
+  mesh.frustumCulled = false
+  mesh.renderOrder = -1
+  const matrix = new Matrix4()
+  return {
+    mesh,
+    add(x: number, y: number, size: number, rise: number) {
+      if (!size || mesh.count >= mesh.instanceMatrix.count) return
+      matrix.makeScale(1.59 * size + rise * 0.49, 1.27 * size + rise * 0.35, 1)
+      matrix.setPosition(x + 0.055 * size + 0.22 * rise, y - 0.17 * size - 0.27 * rise, -2)
+      mesh.setMatrixAt(mesh.count++, matrix)
+    },
+    dispose() {
+      mesh.dispose()
+      mesh.geometry.dispose()
+      paint.dispose()
+      map.dispose()
+      canvas.width = canvas.height = 1
+    },
+  }
+}
+
 function position(piece: Piece, now: number) {
-  const stage = prefs.reduce ? 1 : Math.min(1, Math.max(0, (now - piece.moved) / reflowMs))
+  const stage = motionReduced() ? 1 : Math.min(1, Math.max(0, (now - piece.moved) / reflowMs))
   const rest = (1 - stage) ** 3
   return {
     x: piece.x + (piece.fromX - piece.x) * rest,
@@ -162,12 +215,11 @@ function position(piece: Piece, now: number) {
     moving: stage < 1,
   }
 }
-export function mountDice(host: HTMLElement) {
+// Programs belong to the context. Transfer a single detached 1px surface
+// from the prelude into the first table, without allocating a full buffer.
+function createStage() {
   const canvas = document.createElement('canvas')
-  const fallback = {
-    update(_dice: Die[], _side: Side, _flight?: { duration: number; remain: number }, _dissolve?: boolean) {},
-    destroy() {},
-  }
+  canvas.width = canvas.height = 1
   let renderer: WebGLRenderer
   try {
     const context = canvas.getContext('webgl2', {
@@ -175,16 +227,16 @@ export function mountDice(host: HTMLElement) {
       antialias: true,
       powerPreference: 'low-power',
     })
-    if (!context) return fallback
+    if (!context) return undefined
     renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true })
   } catch {
-    return fallback
+    return undefined
   }
   canvas.className = 'dice-surface'
   canvas.ariaHidden = 'true'
-  host.append(canvas)
-  host.classList.add('webgl')
   const scene = new Scene()
+  const shadows = contactShadows()
+  scene.add(shadows.mesh)
   const camera = new OrthographicCamera(0, 1, 1, 0, 1, 2000)
   camera.position.z = 1000
   const sun = new DirectionalLight(0xfff0dc, 2.1)
@@ -211,6 +263,89 @@ export function mountDice(host: HTMLElement) {
     copy.depthWrite = false
     return copy
   }
+
+  function release() {
+    exitPrimer?.dispose()
+    shadows.dispose()
+    shape.dispose()
+    for (const layout of layouts.values()) layout.dispose()
+    for (const m of paints.values()) {
+      const bitmap = m.map?.image
+      m.map?.dispose()
+      if (bitmap instanceof HTMLCanvasElement) bitmap.width = bitmap.height = 1
+      m.dispose()
+    }
+    renderer.dispose()
+    renderer.forceContextLoss()
+    canvas.width = canvas.height = 1
+  }
+  function prime() {
+    const paint = material(elements[0])
+    if (paint.map) renderer.initTexture(paint.map)
+    if (shadows.mesh.material.map) renderer.initTexture(shadows.mesh.material.map)
+    const primer = new Mesh(shape, paint)
+    exitPrimer = fading(paint)
+    const transparent = new Mesh(shape, exitPrimer)
+    scene.add(primer, transparent)
+    if (renderer.extensions.has('KHR_parallel_shader_compile'))
+      void renderer.compileAsync(scene, camera).catch(() => {})
+    else renderer.compile(scene, camera)
+    scene.remove(primer, transparent)
+  }
+  return { canvas, renderer, scene, camera, sun, shadows, shape, layouts, material, fading, release, prime }
+}
+let waiting: ReturnType<typeof createStage>
+let expiry: number | undefined
+function takeStage() {
+  window.clearTimeout(expiry)
+  window.removeEventListener('pagehide', discardStage)
+  const stage = waiting
+  waiting = undefined
+  return stage
+}
+function discardStage() {
+  takeStage()?.release()
+}
+
+export function prepareDice() {
+  if (waiting || document.hidden || !document.querySelector('.prelude')) return
+  const stage = createStage()
+  if (!stage) return
+  try {
+    stage.prime()
+    waiting = stage
+    expiry = window.setTimeout(discardStage, 90_000)
+    window.addEventListener('pagehide', discardStage, { once: true })
+  } catch {
+    stage.release()
+  }
+}
+
+export function mountDice(host: HTMLElement) {
+  let stage = takeStage()
+  if (stage?.renderer.getContext().isContextLost()) {
+    stage.release()
+    stage = undefined
+  }
+  const primed = !!stage
+  stage ??= createStage()
+  if (!stage)
+    return {
+      update(
+        _dice: Die[],
+        _side: Side,
+        _flight?: { duration: number; remain: number },
+        _dissolve?: boolean,
+      ) {},
+      holdFlight(_held: boolean) {},
+      destroy() {},
+    }
+  const { canvas, renderer, scene, camera, sun, shadows, shape, layouts, material, fading, release, prime } =
+    stage
+  const clock = new FlightClock()
+  const rotation = new Quaternion()
+  const axis = new Vector3()
+  host.append(canvas)
   function geometry(die: Die) {
     const key = die.value || -die.rolled
     const existing = layouts.get(key)
@@ -237,30 +372,23 @@ export function mountDice(host: HTMLElement) {
     layouts.set(key, layout)
     return layout
   }
-  // Carve one enamel at a time during the entrance countdown. Compact
-  // devices can still draw the current element on demand if input wins.
+  // Carve the remaining enamels one by one while the clock counts down.
   let warming = 0
-  let nextPaint = 0
+  let nextPaint = primed ? 1 : 0
   function warm() {
-    if (contextLost || !host.isConnected) return
-    const paint = material(elements[nextPaint++])
-    if (paint.map) renderer.initTexture(paint.map)
-    if (nextPaint === 1) {
-      const primer = new Mesh(shape, paint)
-      exitPrimer = fading(paint)
-      const transparent = new Mesh(shape, exitPrimer)
-      scene.add(primer, transparent)
-      if (renderer.extensions.has('KHR_parallel_shader_compile'))
-        void renderer.compileAsync(scene, camera).catch(() => {})
-      else renderer.compile(scene, camera)
-      scene.remove(primer, transparent)
+    if (contextLost || !host.isConnected || nextPaint >= elements.length) return
+    if (nextPaint === 0) prime()
+    else {
+      const paint = material(elements[nextPaint])
+      if (paint.map) renderer.initTexture(paint.map)
     }
-    if (nextPaint < elements.length) warming = window.setTimeout(warm, 180)
+    if (++nextPaint < elements.length) warming = window.setTimeout(warm, 180)
   }
   warming = window.setTimeout(warm, 340)
   let frame = 0,
     width = 0,
     height = 0
+  let presented = false
   let contextLost = false
   let needsFit = false
   const pieces = new Map<number, Piece>()
@@ -274,7 +402,7 @@ export function mountDice(host: HTMLElement) {
   let originX = 0,
     originY = 0
   function moveLight(e: PointerEvent) {
-    if (prefs.reduce || e.pointerType === 'touch' || !pieces.size) return
+    if (motionReduced() || e.pointerType === 'touch' || !pieces.size) return
     // Pointer devices can sample faster than the display. Coalesce to
     // the most recent event and use the same bounds as the dice layout.
     pointer = { x: e.clientX, y: e.clientY }
@@ -306,59 +434,77 @@ export function mountDice(host: HTMLElement) {
     lightX += (targetX - lightX) * response
     lightY += (targetY - lightY) * response
     sun.position.set(-2 + lightX * 8, 4 + lightY * 8, 6)
+    const reduced = motionReduced()
+    shadows.mesh.count = 0
     for (const piece of pieces.values()) {
       const { mesh, size, local, die } = piece
       const point = position(piece, now)
       const { x, y } = point
-      const t = prefs.reduce ? 1 : Math.max(0, Math.min(1, (now - piece.born) / piece.duration))
-      // Each impact dissipates energy. The second and third flights are
-      // shorter in proportion to impact velocity. Vertical motion is ballistic.
-      const path = (1 - t) ** 2.1
-      const leg = t < 0.575 ? t / 0.575 : t < 0.861 ? (t - 0.575) / 0.286 : (t - 0.861) / 0.139
-      const bounce = 4 * leg * (1 - leg) * (t < 0.575 ? 1 : t < 0.861 ? 0.247 : 0.058)
+      const airborne = die.id < 0
+      const elapsed = (airborne ? clock.read(now) : now) - piece.born
+      const t = reduced ? 1 : Math.max(0, Math.min(1, elapsed / piece.duration))
+      const path = flightPose(t)
       // A three-phase contact begins at rest, peaks over the first 90 ms
       // and settles into its new pip value without a one-frame jump.
-      const recoil = prefs.reduce ? 1 : Math.min(1, Math.max(0, (now - piece.hit) / 306))
+      const recoil = reduced ? 1 : Math.min(1, Math.max(0, (now - piece.hit) / 306))
       const kick =
         recoil < 0.3
           ? 0.5 - 0.5 * Math.cos((Math.PI * recoil) / 0.3)
           : 0.5 + 0.5 * Math.cos((Math.PI * (recoil - 0.3)) / 0.7)
-      const h = size * (0.87 * bounce + 0.22 * kick)
+      const h = size * (0.87 * path.height + 0.22 * kick)
       const seed = die.slot * 17 + die.rolled * 7 + (local ? 0 : 19)
       const spin = seed % 2 === 0 ? 1 : -1
       const sense = local ? -1 : 1
-      const arc = spin * size * Math.sin(Math.PI * t) * (0.44 + 0.15 * (seed % 4))
+      const arc = spin * size * path.across * (0.73 + 0.18 * (seed % 4))
       const origin = width * (0.32 + 0.36 * ((seed % 11) / 10))
-      const rock = Math.sin(16 * Math.PI * t) * t * path
-      const twist = 0.94 + (seed % 7) * 0.047
-      mesh.position.set(
-        x + path * (origin - x) + arc,
-        height - y + sense * path * height * 0.34 + h * 0.45,
-        size + h,
-      )
+      const centreX = x + path.along * (origin - x) + arc
+      // A newly restored die is already at rest. Only the Atelier throws
+      // a group at once, from staggered origins near their own places.
+      const distance = airborne ? height * 0.32 : size * 0.5
+      const centreY = height - y + sense * path.along * distance
+      const driftX = airborne ? centreX : x + arc * 0.35
+      shadows.add(driftX, centreY, size, h)
+      mesh.position.set(driftX, centreY + h * 0.49, size + h)
       mesh.rotation.set(
-        0.195 + sense * path * 8.6 * twist + kick * 0.43 + rock,
-        -0.21 + spin * path * 5.1 + kick * 0.32,
-        spin * (0.045 + (seed % 5) * 0.032 + path * 3.1 * twist + rock * 0.43),
+        0.195 + kick * 0.43 + path.rock,
+        -0.21 + kick * 0.32,
+        spin * (0.045 + (seed % 5) * 0.032 + path.rock * 0.53),
       )
-      mesh.scale.setScalar(size * 0.84 + h * 0.21)
-      if (t < 1 || recoil < 1 || point.moving) moving = true
+      // Spin about a single tilted axis. Interpolating three Euler angles
+      // separately can reverse the apparent direction halfway through a roll.
+      if (t < 1) {
+        axis.set(sense, spin * (0.34 + 0.085 * (seed % 6)), spin * 0.32).normalize()
+        const revolutions = (piece.duration < 600 ? 0.88 : 1.23) + (seed % 7) * 0.053
+        rotation.setFromAxisAngle(axis, path.rotation * Math.PI * 2 * revolutions)
+        mesh.quaternion.premultiply(rotation)
+      }
+      mesh.scale.setScalar(size * 0.84 + h * 0.19)
+      if ((t < 1 && (!airborne || !clock.held)) || recoil < 1 || point.moving) moving = true
     }
     for (const exit of exits) {
-      const progress = Math.max(0, Math.min(1, (now - exit.started) / dissolveMs))
-      if (progress === 1) {
+      const progress = Math.max(0, Math.min(1, (now - exit.started) / dissolveDuration))
+      if (progress === 1 || reduced) {
         scene.remove(exit.mesh)
         exit.mesh.material.dispose()
         exits.delete(exit)
         continue
       }
-      const tail = (1 - progress) ** 2
-      exit.mesh.material.opacity = tail ** 0.78
-      exit.mesh.scale.setScalar(exit.size * (0.86 + 0.14 * tail))
-      exit.mesh.position.y = exit.baseY - exit.size * 0.05 * (1 - tail)
+      const { lift, opacity, glint } = dissolvePose(progress)
+      exit.mesh.material.opacity = opacity
+      exit.mesh.material.emissiveIntensity = 0.19 * glint
+      exit.mesh.scale.setScalar(exit.size * (1 - 0.16 * lift))
+      exit.mesh.position.y = exit.baseY + exit.size * 0.27 * lift
+      exit.mesh.position.z = exit.baseZ + exit.size * 0.18 * lift
+      exit.mesh.rotation.z = exit.tilt - 0.095 * lift
+      shadows.add(exit.baseX, exit.baseY, exit.shadowSize * Math.sqrt(opacity), 0)
       moving = true
     }
+    shadows.mesh.instanceMatrix.needsUpdate = true
     renderer.render(scene, camera)
+    if (!presented && (pieces.size || !host.querySelector('.landing'))) {
+      presented = true
+      host.classList.add('webgl')
+    }
     if (moving) frame = requestAnimationFrame(paint)
   }
   function fit(now: number) {
@@ -415,18 +561,25 @@ export function mountDice(host: HTMLElement) {
   function lost(event: Event) {
     event.preventDefault()
     contextLost = true
+    presented = false
     cancelAnimationFrame(frame)
     frame = 0
     host.classList.remove('webgl')
   }
   function restored() {
     contextLost = false
-    host.classList.add('webgl')
+    window.clearTimeout(warming)
+    warming = window.setTimeout(warm, 160)
     queueFit()
   }
   canvas.addEventListener('webglcontextlost', lost)
   canvas.addEventListener('webglcontextrestored', restored)
   return {
+    holdFlight(held: boolean) {
+      if (clock.held === held) return
+      clock.hold(held, performance.now())
+      if (pieces.size) draw()
+    },
     update(dice: Die[], local: Side, flight?: { duration: number; remain: number }, dissolve = false) {
       const now = performance.now()
       const ids = new Set(dice.map((die) => die.id))
@@ -439,6 +592,7 @@ export function mountDice(host: HTMLElement) {
             : undefined
         if (settled) {
           pieces.delete(id)
+          piece.born = now - piece.duration
           pieces.set(settled.id, piece)
           layoutChanged = true
           continue
@@ -447,11 +601,17 @@ export function mountDice(host: HTMLElement) {
           // Only the retiring mesh owns this opacity. The other dice keep
           // their original enamel material and shared texture.
           piece.mesh.material = fading(piece.mesh.material)
+          piece.mesh.material.emissive.set(0xffc674)
+          piece.mesh.material.emissiveIntensity = 0
           exits.add({
             mesh: piece.mesh,
             started: now,
             size: piece.mesh.scale.x,
             baseY: piece.mesh.position.y,
+            baseX: piece.mesh.position.x,
+            baseZ: piece.mesh.position.z,
+            tilt: piece.mesh.rotation.z,
+            shadowSize: piece.size,
           })
         } else scene.remove(piece.mesh)
         pieces.delete(id)
@@ -470,8 +630,13 @@ export function mountDice(host: HTMLElement) {
         const mesh = new Mesh(geometry(die), material(die.element))
         scene.add(mesh)
         layoutChanged = true
-        const duration = die.id < 0 && flight ? (flight.duration === 650 ? 500 : 800) : 460
-        const start = die.id < 0 && flight ? now + flight.remain - duration : now
+        const duration = die.id < 0 && flight ? flightDuration(flight.duration) : 580
+        const start =
+          die.id < 0 && flight
+            ? clock.read(now) + flight.remain - duration
+            : host.classList.contains('zone')
+              ? now - duration - 50
+              : now + (die.slot % 5) * 32
         pieces.set(die.id, {
           mesh,
           die: { ...die },
@@ -499,17 +664,9 @@ export function mountDice(host: HTMLElement) {
       window.removeEventListener('resize', queueFit)
       for (const exit of exits) exit.mesh.material.dispose()
       exits.clear()
-      exitPrimer?.dispose()
-      shape.dispose()
-      for (const layout of layouts.values()) layout.dispose()
-      for (const m of paints.values()) {
-        m.map?.dispose()
-        m.dispose()
-      }
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', restored)
-      renderer.dispose()
-      renderer.forceContextLoss()
+      release()
       host.classList.remove('webgl')
       canvas.remove()
     },

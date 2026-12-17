@@ -1,35 +1,3 @@
-/* Keep the movement of the two hands independent of the case and crown. */
-.board .rail #pause {
-  grid-column: 1/3;
-  width: 100%;
-  max-width: 110px;
-  justify-content: start;
-  gap: 0;
-  border-radius: 40% 15% 15% 40%;
-  font: 400 clamp(16px, 4.7vw, 21px) / 1 var(--display);
-  white-space: nowrap;
-  color: #ffe7b6;
-  text-shadow: 0 1px 5px #090603;
-}
-.board .rail #pause::before {
-  inset: 0 auto 0 0;
-  width: 44px;
-}
-.board .rail #pause::after {
-  width: 39px;
-}
-.board .rail #pause > span:first-child {
-  margin-left: 47px;
-  padding-top: 0.14em;
-  position: relative;
-}
-.board .rail #pause > span:first-child::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -3px;
-  height: 1px;
-  background: linear-gradient(to right, #af7227, #ffe59e88, transparent);
-}
 .board .rail #clock {
   min-width: 3.2em;
   font: 700 clamp(24px, 3.96dvh, 39px) / 0.95 var(--serif);
@@ -55,9 +23,6 @@
 @media (max-width: 350px), (orientation: landscape) and (max-height: 530px) {
   .board .rail #clock {
     font-size: 22px;
-  }
-  .board .rail #pause {
-    font-size: 16px;
   }
 }
 #curtain {
@@ -124,6 +89,7 @@
 .chronometer b {
   position: relative;
   padding-top: 0.11em;
+  transform: translateY(clamp(-2.75px, -0.032em, -1.5px));
   text-shadow:
     0 2px 3px #160900,
     0 0 18px #f6c26c88;
@@ -153,6 +119,7 @@
 }
 .board .dial b {
   padding-top: 0.1em;
+  translate: 0 clamp(-2.75px, -0.09em, -1.5px);
   text-shadow:
     0 0 6px #e6933380,
     0 1px 1px #000;
@@ -171,4 +138,90 @@
 }
 .daylight .board .dial {
   background: radial-gradient(ellipse at 42% 28%, #114046, #041420 85%);
+}
+
+/* Symmetric rails keep the clock centered with either set of controls. */
+.board .rail:has(> #table-menu) {
+  grid-template-columns: repeat(2, 44px) minmax(0, 1fr) repeat(2, 44px);
+}
+.board .rail:has(> #table-menu) :is(#round, #clock) {
+  grid-column: 3;
+  justify-self: center;
+  text-align: center;
+  translate: none;
+}
+.board .rail:has(> #table-menu) #clock {
+  position: relative;
+  inset: auto;
+}
+.board .rail:has(> #table-menu) #light {
+  grid-column: 4;
+}
+.board .rail:has(> #table-menu) #music {
+  grid-column: 5;
+}
+.board .rail > #table-menu {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  --gx1: 0;
+  --gy1: 965;
+  --gw: 524;
+  --gh: 532;
+}
+.board .rail:not(:has(> #pause)) > #table-menu {
+  grid-column: 1;
+}
+.board .rail > :is(#pause, #table-menu) {
+  position: relative;
+  isolation: isolate;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transition: filter 0.3s, scale 0.3s var(--out);
+}
+.board .rail > #pause {
+  grid-column: 1;
+  --gx1: 13;
+}
+.board .rail > #table-menu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url(/art/gauge.webp) no-repeat;
+  background-size: calc(102400% / var(--gw)) calc(153600% / var(--gh));
+  background-position: calc(var(--gx1) * 100% / (1024 - var(--gw)))
+    calc(var(--gy1) * 100% / (1536 - var(--gh)));
+}
+/* The pause artwork keeps its original brass rim when the center switches. */
+.board .rail > #pause[aria-pressed='true']::before {
+  background-image:
+    radial-gradient(circle at 50% 50%, #181715 36%, #141312 39%, transparent 42%),
+    url(/art/gauge.webp);
+  background-size: 100% 100%, calc(102400% / var(--gw)) calc(153600% / var(--gh));
+  background-position: center,
+    calc(var(--gx1) * 100% / (1024 - var(--gw))) calc(var(--gy1) * 100% / (1536 - var(--gh)));
+}
+.board .rail > #pause[aria-pressed='true']::after {
+  inset: 31% 29% 31% 35%;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  background: linear-gradient(90deg, #fff4d8, #e4c594);
+  animation: none;
+}
+.board .rail > #table-menu::after {
+  content: '';
+  position: absolute;
+  inset: 35% 31%;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #ffe9bc, #fff4d9, #d6ad77) center top / 100% 2px,
+    linear-gradient(90deg, #ffe9bc, #fff4d9, #d6ad77) center / 84% 2px,
+    linear-gradient(90deg, #ffe9bc, #fff4d9, #d6ad77) center bottom / 100% 2px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1px 0 #070503);
+}
+.board .rail > :is(#pause, #table-menu):active {
+  scale: 0.97;
 }

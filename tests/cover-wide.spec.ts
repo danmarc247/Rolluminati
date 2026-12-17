@@ -168,7 +168,7 @@ test('wide night and day plates are registered, articulate, and adapt across a c
   await expect(page.locator('.board')).toBeVisible()
   await expect(page.locator('#clock')).not.toHaveText('1:00', { timeout: 8000 })
   await page.setViewportSize({ width: 844, height: 390 })
-  await page.keyboard.press('p')
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { name: 'Duel paused' })).toBeVisible()
   await page.locator('#save-exit').click()
   await expect(page.locator('#solo')).toHaveText('Resume duel')

@@ -17,6 +17,9 @@ type Preferences = {
   losses: number
   inventory: Item[]
 }
+const systemMotion = matchMedia('(prefers-reduced-motion: reduce)')
+export const motionReduced = () => systemMotion.matches || prefs.reduce
+
 const defaults: Preferences = {
   tray: [...defaultTray],
   difficulty: 'normal',
@@ -25,7 +28,7 @@ const defaults: Preferences = {
   music: true,
   ambience: true,
   effects: true,
-  reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  reduce: systemMotion.matches,
   cover: 'nocturne',
   field: 'eclipse',
   wins: 0,
@@ -64,6 +67,10 @@ function read(): Preferences {
   }
 }
 export const prefs = read()
+function reflectMotion() {
+  document.documentElement.classList.toggle('still', motionReduced())
+}
+systemMotion.addEventListener('change', reflectMotion)
 export function save() {
   try {
     localStorage.setItem(storeKey, JSON.stringify(prefs))
@@ -71,7 +78,7 @@ export function save() {
     /* Playable with storage disabled. */
   }
   document.documentElement.classList.toggle('print', ['affiche', 'vitrail'].includes(prefs.cover))
-  document.documentElement.classList.toggle('still', !!prefs.reduce)
+  reflectMotion()
   document.documentElement.classList.toggle('daylight', prefs.cover === 'vitrail')
   sound.setDay(prefs.cover === 'vitrail')
   sound.setEffects(prefs.effects)

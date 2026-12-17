@@ -73,3 +73,16 @@
     min-height: 40px;
   }
 }
+
+/* A live frame closes the cropped edges on short and wide windows. */
+.cover::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 8;
+  inset: 2px;
+  border: 2px solid;
+  border-image: linear-gradient(104deg,#714121,#f2c578 4%,#a76732 11%,#f2c578 18%,#915a2c 34%,#eac488 45%,#a76c36 50%,#e7b164 67%,#865123 82%,#f5c780 95%,#8a5229) 1;
+  box-shadow: inset 0 0 0 .75px #432414cf,0 0 0 1px #351e10bd;
+}
+

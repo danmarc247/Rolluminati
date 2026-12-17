@@ -5,6 +5,7 @@ import {
   boardLimit,
   elements,
   items,
+  flightDuration,
   openingRollDuration,
   pendingQueueLimit,
   rewards,
@@ -234,7 +235,7 @@ function validCombat(
     const { duration, remain, rolled } = rolling
     if (duration !== openingRollDuration && duration !== standardRollDuration) return false
     if (!between(remain, 0, duration)) return false
-    const revealBoundary = duration === openingRollDuration ? 500 : 800
+    const revealBoundary = flightDuration(duration)
     // A gem can settle exactly at a reveal or landing boundary. The roll
     // resumes at that boundary after the players finish the wager.
     if (

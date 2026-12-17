@@ -120,7 +120,7 @@ test('dialog lighting preserves the current settings page and the paused solo st
   await click(page, 'done')
   await click(page, 'solo')
   await click(page, 'begin')
-  await click(page, 'pause')
+  await click(page, 'table-menu')
   await click(page, 'options')
   const before = await snapshot(page)
   await click(page, 'panel-sky')

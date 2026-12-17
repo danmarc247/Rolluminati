@@ -4,12 +4,22 @@
   pointer-events: none;
   display: grid;
   place-items: center;
-  animation: dice-dissolve 190ms cubic-bezier(0.27, 0.61, 0.47, 1) both;
+  animation: dice-dissolve var(--dissolve-time) ease both;
 }
-.board .webgl .dice-dissolve {
+.board .webgl .dice-dissolve > span,
+.board .webgl .dice-dissolve::before {
   visibility: hidden;
 }
+.board .dice-dissolve::before {
+  content: '';
+  position: absolute;
+  inset: 64% -10% 3%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #180804a3, transparent 72%);
+  animation: dice-shadow var(--dissolve-time) ease-out both;
+}
 .board .dice-dissolve > span {
+  position: relative;
   display: grid;
   place-items: center;
   width: 85%;
@@ -18,17 +28,113 @@
   background: linear-gradient(145deg, #fff3, transparent 56%, #0004), var(--die);
   border: 1px solid #e6ca94;
   border-radius: 16%;
-  box-shadow:
-    0 3px 0 #130c07,
-    inset 0 0 0 2px #24190588;
+  box-shadow: inset 0 0 0 2px #24190588;
+  animation: dice-lift var(--dissolve-time) ease-out both;
+}
+.board .dice-dissolve > span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(124deg, #ffdb9cba, transparent 63%);
+  animation: dice-glint var(--dissolve-time) ease-out both;
+}
+.board .dice-flecks,
+.board .dice-flecks::before,
+.board .dice-flecks::after {
+  position: absolute;
+  width: clamp(1px, calc(var(--exit-face-size) * .05), 2px);
+  aspect-ratio: 1;
+  border-radius: 40%;
+  background: #ffd894;
+  box-shadow: 0 0 3px #ffd28899;
+  pointer-events: none;
+  animation: dice-fleck var(--dissolve-time) ease-out both;
+}
+.board .dice-flecks {
+  top: 31%;
+  left: 67%;
+  --fleck-x: 9px;
+  --fleck-y: -9px;
+}
+.board .dice-flecks::before,
+.board .dice-flecks::after {
+  content: '';
+}
+.board .dice-flecks::before {
+  left: -9px;
+  top: 5px;
+  --fleck-x: -12px;
+  --fleck-y: 1px;
+}
+.board .dice-flecks::after {
+  left: 2px;
+  top: 5px;
+  --fleck-x: 8px;
+  --fleck-y: 11px;
 }
 @keyframes dice-dissolve {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes dice-lift {
+  from { transform: none; }
+  to { transform: translateY(-27%) rotate(-5deg) scale(0.84); }
+}
+@keyframes dice-shadow {
+  to { transform: scale(0.38); opacity: 0; }
+}
+@keyframes dice-glint {
+  0%, 100% { opacity: 0; }
+  35% { opacity: 0.45; }
+}
+@keyframes dice-fleck {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.45); }
+  34% { opacity: 0.47; }
+  100% { opacity: 0; transform: translate(var(--fleck-x), var(--fleck-y)) scale(0.7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board .dice-dissolve { visibility: hidden; }
+}
+.still .board .dice-dissolve {
+  visibility: hidden;
+}
+
+.board .final-face {
+  display: inline-grid;
+  place-content: center;
+  font: normal 700 1em / 1 var(--serif);
+  vertical-align: middle;
+  width: 1.18em;
+  height: 1.18em;
+  margin: -0.16em 0.44em 0 0;
+  border-radius: 20%;
+  color: #37200d;
+  letter-spacing: 0;
+  text-shadow: 0 1px 0 #fff2ce;
+  background: radial-gradient(ellipse at 34% 15%, #ffefcc, #edc888 82%, #c78c42);
+  box-shadow:
+    inset 0 0 0 1px #b2834f,
+    inset 0 0 0 2px #f7daa3,
+    0 2px 3px #110805;
+  animation: final-wager 530ms var(--out) both;
+}
+.board .stake .final-face {
+  font-size: 1.2em;
+}
+@keyframes final-wager {
   from {
+    opacity: 0.2;
+    transform: translate(-32%, -24%) rotate(-63deg);
+  }
+  61% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate(3%, 2%) rotate(9deg);
+  }
+  83% {
+    transform: translate(-1%, -5%) rotate(-4deg);
   }
   to {
-    opacity: 0;
-    transform: translateY(5%) scale(0.86);
+    transform: translate(0, 0) rotate(0deg);
   }
 }

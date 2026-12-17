@@ -204,3 +204,22 @@ test('Blaireau’s jaw movement selects the feeding bank and skips a gesture int
   await page.clock.runFor(1400)
   expect(await takes(page)).toHaveLength(1)
 })
+
+test('nine hare previews use distinct gentle recordings even with a repeated random draw', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await probeWildlife(page)
+  await openCast(page)
+  await page.evaluate(() => { Math.random = () => 0 })
+  const hare = cards(page).nth(2)
+  for (let count = 1; count <= 9; count++) {
+    await hare.press('Enter')
+    await expectTake(page, count, 2)
+    await page.clock.fastForward(950)
+  }
+  const recordings = (await takes(page)).map(({ file, offset }) =>
+    (file.includes('-b.') ? 10 : 0) + offset / 2,
+  )
+  expect(new Set(recordings).size).toBe(9)
+  expect(recordings).not.toContain(9)
+  expect(recordings).not.toContain(17)
+})

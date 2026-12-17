@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { takesFor, takeShape, wildlifeLevel } from '../src/wildlife'
+import { WildlifeRotation, takesFor, takeShape, wildlifeLevel } from '../src/wildlife'
 
 const quiet = [
   [0, 2, 4, 5, 7, 8, 11, 14, 15, 17],
@@ -87,4 +87,38 @@ test('hare trims apply to preview, gestures and whispers without changing other 
       assert.ok(Math.abs(db + ([8,10,13].includes(take) ? 6 : 3)) < .001)
     }
   }
+})
+
+test('animal previews remember eight distinct starts across scenes and isolate the four species', () => {
+  const rotation = new WildlifeRotation()
+  for (const animal of [0, 1, 2, 3]) {
+    const pool = takesFor(animal, 20)
+    assert.deepEqual(rotation.choices(animal, 20), pool)
+    for (const take of pool.slice(0, 9)) rotation.played(animal, take)
+    assert.deepEqual(rotation.choices(animal, 20), [pool[0], ...pool.slice(9)])
+    // An abandoned request must not change the next selection.
+    assert.deepEqual(rotation.choices(animal, 20), [pool[0], ...pool.slice(9)])
+  }
+})
+
+test('gesture takes retain their accent, skip recent previews and never exhaust a single bank', () => {
+  for (const animal of [0, 1, 2, 3]) {
+    for (const total of [10, 20]) {
+      const rotation = new WildlifeRotation()
+      let last = -1
+      for (let i = 0; i < 80; i++) {
+        const accent = i % 3 === 0 ? undefined : i % 3 === 1 ? 'quiet' : 'marked'
+        const options = rotation.choices(animal, total, accent)
+        assert.ok(options.length)
+        assert.ok(options.every(take => takesFor(animal, total, last, accent).includes(take)))
+        last = options[i % options.length]
+        rotation.played(animal, last)
+      }
+    }
+  }
+  const hare = new WildlifeRotation()
+  hare.played(2, 0)
+  hare.played(2, 1)
+  assert.ok(!hare.choices(2, 20, 'quiet').includes(0))
+  assert.ok(!hare.choices(2, 20, 'marked').includes(1))
 })

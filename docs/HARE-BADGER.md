@@ -30,3 +30,7 @@ Render the second badger bank with `python3 scripts/badger-encore.py /path/to/52
 ### Lièvre playback
 
 Both banks stay intact. The game skips zero-based takes 9 and 17 (a hard impact and a bright rustle). The other 18 recordings play 3 dB lower than the general wildlife mix, with a total cut of 6 dB for takes 8, 10 and 13. The same trim follows individual level matching for selection, idle and gesture playback in both palettes. Even IDs are chewing, odd IDs are movement. See [selection and gain](../src/wildlife.ts).
+
+### How recordings rotate
+
+Each animal has its own listening history for the current session. Selection and combat share it across both palettes. With both banks available, an unrestricted preview skips the eight most recently used distinct takes. Gesture sounds first match the movement, then set aside recent matches while keeping at least half the remaining pool available. This lets a small gesture bank keep playing without falling back to an unsuitable sound. Cancelled downloads leave the history unchanged.

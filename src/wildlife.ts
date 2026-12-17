@@ -56,3 +56,22 @@ export function takeShape(samples: Float32Array, rate: number, offset: number) {
     balance: Math.min(1.27, Math.max(0.8, 0.031 / Math.max(0.001, rms))),
   }
 }
+
+// Selection and battle share each animal's listening history. Keep recent
+// takes out of rotation, while retaining a choice even in a small accent bank.
+export class WildlifeRotation {
+  private history = new Map<number, number[]>()
+
+  choices(animal: number, total: number, accent?: Accent) {
+    const recent = this.history.get(animal) ?? []
+    const pool = takesFor(animal, total, recent[0], accent)
+    const rest = recent.filter(take => pool.includes(take)).slice(0, Math.min(7, Math.floor(pool.length / 2)))
+    return pool.filter(take => !rest.includes(take))
+  }
+
+  // Loading can be superseded by a scene change. Record only audible starts.
+  played(animal: number, take: number) {
+    const earlier = this.history.get(animal) ?? []
+    this.history.set(animal, [take, ...earlier.filter(previous => previous !== take)].slice(0, 20))
+  }
+}

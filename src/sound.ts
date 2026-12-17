@@ -1,6 +1,6 @@
 import { effectRoomResponse } from './effect-room'
 import { Chamber, slotSeconds, type Call } from './chimes'
-import { takesFor, takeShape, wildlifeLevel, type GestureCue } from './wildlife'
+import { WildlifeRotation, takeShape, wildlifeLevel, type GestureCue } from './wildlife'
 import { playSignal, signalRate, type PitchedInstrument, type SignalInstrument } from './recorded-signals'
 import signalUrl from './recorded-signals.mp3?inline'
 import { publicAsset } from './public-assets'
@@ -330,7 +330,7 @@ class Sound {
   private lastAnimal?: { id: number; day: boolean; at: number }
   private lastWhisper = -Infinity
   private foregroundBusyUntil = 0
-  private whisperTake = new Map<number, number>()
+  private wildlifeRotation = new WildlifeRotation()
   private animalPreview?: { id: number; at: number; voice?: AudioBufferSourceNode; gain?: GainNode }
   private buffers = new Map<CueAsset, Promise<AudioBuffer | undefined>>()
   private readyBuffers = new Map<CueAsset, AudioBuffer>()
@@ -676,7 +676,7 @@ class Sound {
     const scene = this.currentScene
     const files = this.wildlifeFiles(id)
     if (!files.length) return
-    const pool = takesFor(id, files.length * 10, this.whisperTake.get(id))
+    const pool = this.wildlifeRotation.choices(id, files.length * 10)
     const take = pool[Math.floor(Math.random() * pool.length)]
     void this.buffer(files[Math.floor(take / 10)], context)
       .then((sample) => {
@@ -693,7 +693,7 @@ class Sound {
             return
           const offset = (take % 10) * 2
           const { balance } = takeShape(sample.getChannelData(0), sample.sampleRate, offset)
-          this.whisperTake.set(id, take)
+          this.wildlifeRotation.played(id, take)
           this.playWildlife(sample, offset, context.currentTime, wildlifeLevel(0.46, balance, id, take), context, effectsBus, request)
       })
       .catch(() => {})
@@ -721,7 +721,7 @@ class Sound {
       return
     const files = this.wildlifeFiles(id)
     if (!files.length) return
-    const pool = takesFor(id, files.length * 10, this.whisperTake.get(id), gesture?.accent)
+    const pool = this.wildlifeRotation.choices(id, files.length * 10, gesture?.accent)
     const take = pool[Math.floor(Math.random() * pool.length)]
     const file = files[Math.floor(take / 10)]
     this.lastWhisper = now
@@ -748,7 +748,7 @@ class Sound {
         if (wait > 45) await new Promise((resolve) => setTimeout(resolve, wait - 32))
         const remaining = target - performance.now()
         if (!eligible() || remaining < (gesture ? -90 : -340)) return
-        this.whisperTake.set(id, take)
+        this.wildlifeRotation.played(id, take)
         const time = context.currentTime + Math.max(0, remaining / 1000)
         const alongsideMotif = this.lastAnimal && now - this.lastAnimal.at < 650
         const level = wildlifeLevel(gesture ? 0.115 : alongsideMotif ? 0.14 : 0.20, balance, id, take)

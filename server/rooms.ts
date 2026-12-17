@@ -3,7 +3,7 @@ import type { Server } from 'node:http'
 import { performance } from 'node:perf_hooks'
 import { WebSocket, WebSocketServer } from 'ws'
 import { act, advance, createGame } from '../src/engine.ts'
-import { elements, items, traySize } from '../src/types.ts'
+import { elements, items, trayLimit, traySize } from '../src/types.ts'
 import type { Action, Element, Item, Pair, Side, State } from '../src/types.ts'
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -45,9 +45,11 @@ function readTray(value: unknown): Element[] | undefined {
 
 function readAction(value: unknown): Action | undefined {
   if (typeof value !== 'object' || value === null || !('type' in value)) return
-  if (value.type === 'roll' || value.type === 'hold') return { type: value.type }
+  if (value.type === 'roll' || value.type === 'hold' || value.type === 'cash-out' || value.type === 'wager') {
+    return { type: value.type }
+  }
   if ((value.type === 'throw' || value.type === 'use') && 'slot' in value && typeof value.slot === 'number' &&
-      Number.isInteger(value.slot) && value.slot >= 0 && value.slot < (value.type === 'throw' ? traySize : 2)) {
+      Number.isInteger(value.slot) && value.slot >= 0 && value.slot < (value.type === 'throw' ? trayLimit : 2)) {
     return { type: value.type, slot: value.slot }
   }
 }
@@ -112,6 +114,7 @@ export function attachRooms(server: Server) {
       if (peer.room) end(peer.room, 'The other player left the room.')
     })
     ws.on('message', (raw, binary) => {
+      if (ws.readyState !== WebSocket.OPEN) return
       if (binary) return ws.close(1003, 'Expected a text message.')
       const now = performance.now()
       if (now - peer.rateWindow >= 1000) {
@@ -177,6 +180,7 @@ export function attachRooms(server: Server) {
 
       if (message.type !== 'action') return
       const room = peer.room
+      if (room.expires <= now) return end(room, 'This room has expired.')
       const action = readAction(message.action)
       if (!room.state || room.state.phase === 'over' || !action) return
       updateClock(room, now)

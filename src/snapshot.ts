@@ -1,20 +1,23 @@
-import { elements, items, traySize } from './types'
-import type { Difficulty, GameEvent, Gem, Pair, State } from './types'
+import { parseCampaign } from './campaign'
+import type { CampaignRun } from './campaign'
+import { gemDamage, gemGrade } from './engine'
+import {
+  boardLimit, elements, items, openingRollDuration, pendingQueueLimit, rewards,
+  segmentDuration, standardRollDuration, trayLimit, traySize,
+} from './types'
+import type { Difficulty, GameEvent, Gem, Item, Pair, Side, State } from './types'
 
-export type Snapshot = { state: State; cast: Pair<number>; level: Difficulty }
+export type Snapshot = { state: State; cast: Pair<number>; level: Difficulty; campaign?: CampaignRun }
 
-const version = 2
+const version = 4
 export const soloSaveKey = `rolluminati.duel.${version}`
 
-const segmentMs = 10_000
-const roundSegments = 6
-const wagerMs = 8_000
 const historyLimit = 16
 const timerTolerance = 0.00001
-const rewards = ['strike', 'heal', 'double', 'wager'] as const
 const levels = ['easy', 'normal', 'hard'] as const
+const hiddenGrade = { winner: null, tied: false, purity: 0, score: 0, grade: 'unrevealed' } as const
 const eventKinds: GameEvent['kind'][] = [
-  'throw', 'counter', 'hit', 'heal', 'item', 'prize', 'segment', 'wager', 'roll', 'bust', 'round', 'over',
+  'throw', 'counter', 'hit', 'heal', 'item', 'prize', 'segment', 'wager', 'roll', 'bust', 'round', 'over', 'grant', 'pass', 'stolen',
 ]
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -33,7 +36,7 @@ function integer(value: unknown, min: number, max = Number.MAX_SAFE_INTEGER): va
   return between(value, min, max) && Number.isInteger(value)
 }
 
-function side(value: unknown): value is 0 | 1 {
+function side(value: unknown): value is Side {
   return value === 0 || value === 1
 }
 
@@ -42,17 +45,23 @@ function pair(value: unknown): value is Pair<unknown> {
 }
 
 function validGems(value: unknown, segment: number, elapsed: number, wagering: boolean): value is Gem[] {
-  return Array.isArray(value) && value.length === roundSegments && value.every((gem: unknown, index) => {
-    if (!record(gem) || !among(gem.reward, rewards) || !pair(gem.control)) return false
+  if (!Array.isArray(value) || value.length !== rewards.length) return false
+  const seen = new Set()
+  return value.every((gem: unknown, index) => {
+    if (!record(gem) || !among(gem.reward, rewards) || seen.has(gem.reward) || !pair(gem.control)) return false
+    seen.add(gem.reward)
     const [first, second] = gem.control
-    if (!between(first, 0, segmentMs + timerTolerance) || !between(second, 0, segmentMs + timerTolerance)) return false
-    const available = Math.max(0, Math.min(segmentMs, elapsed - index * segmentMs))
-    if (first + second > available + timerTolerance) return false
+    const available = Math.max(0, Math.min(10, Math.floor((elapsed - index * segmentDuration + timerTolerance) / 1000)))
+    if (!integer(first, 0, available) || !integer(second, 0, available) || first + second > available) return false
+
     const resolved = index < segment || (index === segment && wagering)
-    const winner = !resolved || first === second ? null : first > second ? 0 : 1
-    const maxDamage = winner === null ? 0 : Math.round(14 * (winner === 0 ? first : second) / segmentMs)
-      * (gem.reward === 'double' ? 2 : 1)
-    return gem.winner === winner && integer(gem.damage, 0, maxDamage)
+    const expected = resolved ? gemGrade([first, second]) : hiddenGrade
+    if (gem.winner !== expected.winner || gem.tied !== expected.tied || gem.purity !== expected.purity ||
+        gem.score !== expected.score || gem.grade !== expected.grade) return false
+
+    if (expected.tied) return gem.damage === gemDamage(expected)
+    if (expected.winner === null || (index === segment && wagering)) return gem.damage === 0
+    return integer(gem.damage, gem.reward === 'wager' ? 0 : 1, gemDamage(expected))
   })
 }
 
@@ -67,7 +76,7 @@ function validEvents(value: unknown, round: number): value is GameEvent[] {
     if (entry.kind === 'over') return false
     if (entry.kind === 'round') return entry.side === null && integer(entry.amount, 2, round)
     if (entry.kind === 'segment') {
-      return (entry.side === null || side(entry.side)) && integer(entry.amount, 0, roundSegments - 1)
+      return (entry.side === null || side(entry.side)) && integer(entry.amount, 0, rewards.length - 1)
     }
     if (!side(entry.side)) return false
     const { amount } = entry
@@ -75,59 +84,132 @@ function validEvents(value: unknown, round: number): value is GameEvent[] {
       case 'throw':
       case 'roll': return integer(amount, 1, 6)
       case 'counter': return integer(amount, 0, 5)
-      case 'hit': return integer(amount, 1, 28)
-      case 'heal': return integer(amount, 0, 14)
+      case 'hit': return integer(amount, 1, 23)
+      case 'heal': return integer(amount, 1, 16)
       case 'wager': return integer(amount, 6, 16)
-      case 'bust': return amount === undefined
+      case 'bust': return amount === 6
+      case 'grant': return integer(amount, traySize, trayLimit - 1)
+      case 'stolen':
+      case 'pass': return amount === undefined
       case 'prize': return amount === undefined && among(entry.item, items)
-      case 'item': return among(entry.item, items) && integer(amount, 1, 20)
+      case 'item':
+        switch (entry.item) {
+          case 'potion': return integer(amount, 1, 20)
+          case 'feather': return amount === 10
+          case 'charm': return amount === 3
+          case 'void': return integer(amount, 0, boardLimit)
+        }
+        return false
     }
   })
 }
 
-function validDice(value: unknown, elapsed: number, trays: Pair<unknown>, history: GameEvent[]) {
-  if (!Array.isArray(value) || value.length > traySize * 2) return false
-  const slots = new Set<number>()
+function validTrays(value: unknown, gems: Gem[]): value is State['trays'] {
+  if (!pair(value)) return false
+  return value.every((tray, player) => {
+    if (!Array.isArray(tray) || tray.length < traySize || tray.length > trayLimit ||
+        !tray.every(element => among(element, elements))) return false
+    const grants = gems.filter(gem => gem.winner === player && gem.reward.startsWith('grant-'))
+    return tray.length === traySize + grants.length && grants.every((gem, index) =>
+      (tray[traySize + index] === 'generic') === (gem.reward === 'grant-generic'))
+  })
+}
+
+function validSpent(value: unknown, trays: State['trays']): value is State['spent'] {
+  return pair(value) && value.every((slots, player) => Array.isArray(slots) &&
+    slots.length <= trays[player].length && new Set(slots).size === slots.length &&
+    slots.every(slot => integer(slot, 0, trays[player].length - 1)))
+}
+
+function validCombat(
+  rawDice: unknown, rawQueue: unknown, rolling: unknown, elapsed: number,
+  trays: State['trays'], spent: State['spent'], history: GameEvent[],
+) {
+  if (!Array.isArray(rawDice) || rawDice.length > boardLimit ||
+      !Array.isArray(rawQueue) || rawQueue.length > pendingQueueLimit ||
+      (rolling === null && rawQueue.length !== 0)) return false
+
+  const activeSlots: Pair<Set<number>> = [new Set(), new Set()]
+  function claimSlot(player: Side, slot: unknown, element: unknown) {
+    if (!integer(slot, 0, trays[player].length - 1) || trays[player][slot] !== element ||
+        !spent[player].includes(slot) || activeSlots[player].has(slot)) return false
+    activeSlots[player].add(slot)
+    return true
+  }
+  function validQueueEntry(entry: unknown) {
+    return record(entry) && side(entry.side) && (entry.element === 'void'
+      ? entry.slot === -1
+      : claimSlot(entry.side, entry.slot, entry.element))
+  }
+
+  if (!rawQueue.every(validQueueEntry)) return false
+  if (rolling !== null) {
+    if (!record(rolling) || !validQueueEntry(rolling)) return false
+    const { duration, remain, rolled } = rolling
+    if (duration !== openingRollDuration && duration !== standardRollDuration) return false
+    if (!between(remain, 0, duration)) return false
+    const revealBoundary = duration === openingRollDuration ? 500 : 800
+    // A gem can settle exactly at a reveal or landing boundary. The roll
+    // resumes at that boundary after the players finish the wager.
+    if (rolled === null ? remain < revealBoundary - timerTolerance :
+        remain > revealBoundary + timerTolerance ||
+        (rolling.element === 'void' ? rolled !== 6 : !integer(rolled, 1, 6))) return false
+  }
+
   const latestEvent = history.at(-1)?.id ?? 0
   let previous = 0
-  return value.every((die: unknown) => {
-    if (!record(die) || !side(die.side) || !integer(die.slot, 0, traySize - 1)) return false
-    if (!integer(die.id, previous + 1, latestEvent)) return false
+  return rawDice.every((die: unknown) => {
+    if (!record(die) || !side(die.side) || !claimSlot(die.side, die.slot, die.element) ||
+        !integer(die.id, previous + 1, latestEvent)) return false
     previous = die.id
-    const slot = die.side * traySize + die.slot
-    if (slots.has(slot)) return false
-    slots.add(slot)
-    if (!among(die.element, elements) || (trays[die.side] as unknown[])[die.slot] !== die.element) return false
-    if (!integer(die.rolled, 1, 6) || !integer(die.value, 0, die.rolled)) return false
-    if (!between(die.expires, elapsed, elapsed + segmentMs + timerTolerance) || die.expires <= elapsed) return false
+    if (!integer(die.rolled, 1, 6) || !integer(die.value, 1, die.rolled)) return false
+    if (!between(die.expires, elapsed, elapsed + segmentDuration + timerTolerance) || die.expires <= elapsed) return false
     const thrown = history.find(event => event.id === die.id)
-    return thrown === undefined || (thrown.kind === 'throw' && thrown.side === die.side && thrown.amount === die.rolled)
+    if (thrown && (thrown.kind !== 'throw' || thrown.side !== die.side || thrown.amount !== die.rolled)) return false
+    const attackers = die.damagedBy
+    if (attackers === undefined) return die.rolled === die.value
+    if (!Array.isArray(attackers) || attackers.length !== die.rolled - die.value ||
+        new Set(attackers).size !== attackers.length) return false
+    return attackers.every(id => {
+      if (!integer(id, 1, latestEvent) || id === die.id) return false
+      const attack = history.find(event => event.id === id)
+      return attack === undefined || (attack.kind === 'throw' && attack.side !== die.side)
+    })
   })
 }
 
 function validWager(value: unknown, current: Gem) {
   if (!record(value) || current.reward !== 'wager' || !side(current.winner)) return false
-  if (value.owner !== current.winner || !side(value.turn) || !integer(value.target, 6, 16)) return false
-  if (value.limit !== wagerMs || !between(value.left, Number.MIN_VALUE, wagerMs)) return false
-  if (value.prize !== 'damage' && !among(value.prize, items)) return false
-  return Array.isArray(value.rolls) && value.rolls.length < 3
-    && value.rolls.every(roll => integer(roll, 1, 6))
-    && value.rolls.reduce((sum, roll) => sum + roll, 0) < value.target
+  const { owner, turn, target, phase, bank, prize, rolls, damage } = value
+  if (owner !== current.winner || !integer(target, 6, 16) || !among(prize, items) || damage !== gemDamage(current)) return false
+  if (!Array.isArray(rolls) || rolls.length > 2 || !rolls.every(roll => integer(roll, 1, 6))) return false
+  const sum = rolls.reduce((total, roll) => total + roll, 0)
+  switch (phase) {
+    case 'offer': return turn === owner && bank === 0 && rolls.length === 0
+    case 'winner-turn': return turn === owner && bank === 0 && sum < target
+    case 'steal-turn': return turn === (owner === 0 ? 1 : 0) && integer(bank, 1, target - 1) && sum <= bank
+    default: return false
+  }
 }
 
 function validState(value: unknown): value is State {
   if (!record(value) || !among(value.phase, ['play', 'wager']) || value.winner !== null) return false
-  const { phase, round, segment, elapsed, hp, charm, inventory, trays, gems, dice, events, wager } = value
-  if (!integer(round, 1) || !integer(segment, 0, roundSegments - 1)) return false
-  const segmentEnd = (segment + 1) * segmentMs
-  if (!between(elapsed, segment * segmentMs, segmentEnd)) return false
+  const { phase, round, segment, elapsed, hp, charm, charmSlot, inventory, trays, spent, gems, dice, queue, rolling, events, wager } = value
+  if (!integer(round, 1) || !integer(segment, 0, rewards.length - 1)) return false
+  const segmentEnd = (segment + 1) * segmentDuration
+  if (!between(elapsed, segment * segmentDuration, segmentEnd)) return false
   if (phase === 'wager' ? elapsed !== segmentEnd : elapsed === segmentEnd) return false
   if (!pair(hp) || !hp.every(value => integer(value, 1, 100))) return false
   if (!pair(charm) || !charm.every(value => integer(value, 0, 3))) return false
   if (!pair(inventory) || !inventory.every(bag => Array.isArray(bag) && bag.length <= 2 && bag.every(item => among(item, items)))) return false
-  if (!pair(trays) || !trays.every(tray => Array.isArray(tray) && tray.length === traySize && tray.every(element => among(element, elements)))) return false
-  if (!validGems(gems, segment, elapsed, phase === 'wager') || !validEvents(events, round)) return false
-  if (!validDice(dice, elapsed, trays, events)) return false
+  if (!pair(charmSlot) || !charmSlot.every((slot, player) => {
+    if (charm[player] === 0) return slot === null
+    const bag = inventory[player] as Item[]
+    return integer(slot, 0, bag.length - 1) && bag[slot] === 'charm'
+  })) return false
+  if (!validGems(gems, segment, elapsed, phase === 'wager') || !validEvents(events, round) ||
+      !validTrays(trays, gems) || !validSpent(spent, trays) ||
+      !validCombat(dice, queue, rolling, elapsed, trays, spent, events)) return false
   return phase === 'wager' ? validWager(wager, gems[segment]) : wager === null
 }
 
@@ -143,5 +225,11 @@ export function parseSoloSnapshot(serialized: string | null, castSize: number): 
   if (!among(data.level, levels) || !pair(data.cast)) return null
   const [player, rival] = data.cast
   if (!integer(player, 0, castSize - 1) || !integer(rival, 0, castSize - 1) || !validState(data.state)) return null
-  return { state: data.state, cast: [player, rival], level: data.level }
+
+  if (data.campaign === undefined) {
+    return player !== rival ? { state: data.state, cast: [player, rival], level: data.level } : null
+  }
+  const campaign = parseCampaign(data.campaign)
+  if (campaign?.status !== 'active' || campaign.player !== player || campaign.opponent !== rival) return null
+  return { state: data.state, cast: [player, rival], level: data.level, campaign }
 }

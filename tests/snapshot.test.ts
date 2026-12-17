@@ -1,55 +1,114 @@
+import { advanceCampaign, createCampaign } from '../src/campaign'
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { act, advance, createGame } from '../src/engine'
 import { parseSoloSnapshot, soloSaveKey } from '../src/snapshot'
 import { defaultTray } from '../src/types'
 import type { Snapshot } from '../src/snapshot'
+import type { Item, Reward, State } from '../src/types'
 
 const zero = () => 0
 const six = () => .99
-const setup = (rng = zero): Snapshot => ({ state: createGame([defaultTray, defaultTray], rng), level: 'normal', cast: [0, 3] })
+const setup = (inventory: [Item[], Item[]] = [[], []]): Snapshot =>
+  ({ state: createGame([defaultTray, defaultTray], six, inventory), level: 'normal', cast: [0, 3] })
 const parse = (data: unknown) => parseSoloSnapshot(JSON.stringify(data), 4)
 
-test('solo save loads the existing storage format and active dice at fractional time', () => {
-  const snapshot = setup()
-  act(snapshot.state, 0, { type: 'throw', slot: 1 }, six)
-  advance(snapshot.state, 44.725, zero)
-  act(snapshot.state, 1, { type: 'throw', slot: 0 }, zero)
-  assert.equal(soloSaveKey, 'rolluminati.duel.2')
+function rewardAt(state: State, segment: number, reward: Reward) {
+  const index = state.gems.findIndex(gem => gem.reward === reward)
+  ;[state.gems[index], state.gems[segment]] = [state.gems[segment], state.gems[index]]
+}
+
+function rejectPatches(snapshot: Snapshot, patches: object[]) {
+  for (const patch of patches) {
+    assert.equal(parse({ ...snapshot, state: { ...snapshot.state, ...patch } }), null, JSON.stringify(patch))
+  }
+}
+
+test('solo saves retain a live die, spent slots, pending Void and both stages of the rolling die', () => {
+  const snapshot = setup([[], ['void']])
+  const state = snapshot.state
+  assert.ok(act(state, 0, { type: 'throw', slot: 1 }, six))
+  advance(state, 650, six)
+  assert.ok(act(state, 1, { type: 'throw', slot: 0 }, zero))
+  assert.ok(act(state, 1, { type: 'use', slot: 0 }, zero))
+  advance(state, 44.725, zero)
+  assert.equal(state.rolling?.rolled, null)
+  assert.equal(state.queue[0]?.element, 'void')
+  assert.deepEqual(state.spent, [[1], [0]])
+  assert.equal(soloSaveKey, 'rolluminati.duel.4')
   assert.deepEqual(parse(snapshot), snapshot)
-  assert.deepEqual(parse({ ...snapshot, version: 2 }), snapshot)
+  advance(state, 500, zero)
+  assert.equal(state.rolling?.rolled, 1)
+  assert.deepEqual(parse({ ...snapshot, version: 4 }), snapshot)
 })
 
-test('expired early-round history and dice carried into the next round are valid', () => {
+test('solo saves retain live counter damage and earned dice across a round reset', () => {
   const snapshot = setup()
   const state = snapshot.state
-  for (let i = 0; i < 5; i++) {
-    for (let slot = 0; slot < 3; slot++) act(state, 0, { type: 'throw', slot }, zero)
-    advance(state, 10_000, zero)
-  }
-  advance(state, 9350.433333, zero)
-  act(state, 0, { type: 'throw', slot: 0 }, six)
-  advance(state, 725.183333, zero)
-  assert.equal(state.round, 2)
-  assert.equal(state.events.length, 16)
-  assert.ok(state.events[0].id > 1)
-  assert.equal(state.dice.length, 1)
+  rewardAt(state, 0, 'grant-generic')
+  assert.ok(act(state, 1, { type: 'throw', slot: 1 }, () => .4))
+  advance(state, 650, () => .4)
+  assert.ok(act(state, 0, { type: 'throw', slot: 0 }, six))
+  advance(state, 1350, six)
+  assert.deepEqual(state.dice[0]?.damagedBy, [state.dice[1]?.id])
   assert.deepEqual(parse(snapshot), snapshot)
+  advance(state, 8000, six)
+  assert.equal(state.trays[0][8], 'generic')
+  assert.ok(act(state, 0, { type: 'throw', slot: 8 }, six))
+  advance(state, 1500, six)
+  assert.deepEqual(parse(snapshot), snapshot)
+
+  // Reach another round and ensure old grants and spent slots are cleared.
+  for (let iteration = 0; iteration < 16; iteration++) {
+    advance(state, 5000, six)
+    if (state.wager) act(state, state.wager.owner, { type: 'cash-out' }, six)
+    assert.deepEqual(parse(snapshot), snapshot)
+  }
+  assert.ok(state.round >= 2)
+  assert.deepEqual(state.spent, [[], []])
+  assert.deepEqual(state.trays[0], defaultTray)
 })
 
-test('solo saves can reopen a wager or steal, including one at the end of a round', () => {
-  const snapshot = setup(six)
+test('solo saves reopen the wager offer, winner turn and steal at the final gem', () => {
+  const snapshot = setup()
   const state = snapshot.state
   advance(state, 50_000, zero)
   act(state, 0, { type: 'throw', slot: 0 }, six)
   advance(state, 10_000, () => .4)
   assert.equal(state.phase, 'wager')
   assert.equal(state.elapsed, 60_000)
-  act(state, 0, { type: 'roll' }, six)
+  assert.equal(state.wager?.phase, 'offer')
   assert.deepEqual(parse(snapshot), snapshot)
-  act(state, 0, { type: 'roll' }, six)
+  assert.ok(act(state, 0, { type: 'wager' }, six))
+  assert.ok(act(state, 0, { type: 'roll' }, six))
+  assert.equal(state.wager?.phase, 'winner-turn')
+  assert.deepEqual(parse(snapshot), snapshot)
+  assert.ok(act(state, 0, { type: 'hold' }, six))
   advance(state, 555.333, zero)
   assert.equal(state.wager?.turn, 1)
+  assert.equal(state.wager?.phase, 'steal-turn')
+  assert.deepEqual(parse(snapshot), snapshot)
+  assert.ok(act(state, 1, { type: 'roll' }, zero))
+  assert.deepEqual(parse(snapshot), snapshot)
+})
+
+test('a roll exactly at its reveal boundary survives a wager and can resume afterward', () => {
+  const snapshot = setup()
+  const state = snapshot.state
+  rewardAt(state, 0, 'wager')
+  act(state, 0, { type: 'throw', slot: 0 }, six)
+  advance(state, 9500, six)
+  act(state, 0, { type: 'throw', slot: 1 }, six)
+  advance(state, 500, zero)
+  assert.equal(state.rolling?.rolled, null)
+  assert.equal(state.rolling?.remain, 800)
+  assert.equal(state.phase, 'wager')
+  assert.deepEqual(parse(snapshot), snapshot)
+  act(state, 0, { type: 'cash-out' }, six)
+  assert.deepEqual(parse(snapshot), snapshot)
+  advance(state, 800, six)
+  assert.equal(state.dice.length, 1)
+  assert.equal(state.dice[0]?.slot, 1)
   assert.deepEqual(parse(snapshot), snapshot)
 })
 
@@ -59,62 +118,147 @@ test('malformed, incomplete and stale solo saves are ignored', () => {
     assert.equal(parseSoloSnapshot(raw, 4), null, String(raw?.slice(0, 15)))
   }
   for (const data of [
-    { ...snapshot, version: 1 },
+    { ...snapshot, version: 2 },
     { ...snapshot, version: 3 },
     { ...snapshot, level: 'legendary' },
     { ...snapshot, cast: [1, 4] },
+    { ...snapshot, cast: [2, 2] },
     { ...snapshot, cast: { 0: 0, 1: 1, length: 2 } },
     { ...snapshot, state: null },
     { ...snapshot, state: { phase: 'play' } },
-    { ...snapshot, state: { ...snapshot.state, charm: undefined } },
+    { ...snapshot, state: { ...snapshot.state, queue: undefined } },
   ]) assert.equal(parse(data), null, JSON.stringify(data))
 })
 
-test('solo saves reject out-of-range clock, HP, tray, and item state', () => {
+test('solo saves reject out-of-range clocks, HP, trays, items and spent slots', () => {
   const snapshot = setup()
-  for (const patch of [
+  rejectPatches(snapshot, [
     { phase: 'over' }, { winner: 0 }, { round: 0 }, { segment: 6 },
     { elapsed: 10_000 }, { elapsed: -0.1 }, { hp: [100, 0] }, { hp: [100, 101] },
     { charm: [0, 3.5] }, { inventory: [[], ['void', 'potion', 'charm']] },
     { inventory: [['heal'], []] }, { trays: [defaultTray.slice(1), defaultTray] },
     { trays: [{ length: defaultTray.length }, defaultTray] },
-  ]) assert.equal(parse({ ...snapshot, state: { ...snapshot.state, ...patch } }), null, JSON.stringify(patch))
+    { trays: [[...defaultTray, 'generic'], defaultTray] },
+    { spent: [[0, 0], []] }, { spent: [[8], []] }, { spent: [[-1], []] },
+  ])
 })
 
-test('solo saves reject invalid dice, control and event references', () => {
+test('solo saves reject invalid dice, combat occupancy, gem grades and event references', () => {
   const snapshot = setup()
   const state = snapshot.state
-  act(state, 0, { type: 'throw', slot: 0 }, six)
-  advance(state, 2000, zero)
+  assert.ok(act(state, 0, { type: 'throw', slot: 0 }, six))
+  advance(state, 2000, six)
+  assert.ok(act(state, 0, { type: 'throw', slot: 1 }, six))
+  assert.ok(act(state, 1, { type: 'throw', slot: 0 }, six))
   const [die] = state.dice
   const [event] = state.events
   const [gem, pending, ...others] = state.gems
-  const patches = [
+  const [entry] = state.queue
+  const rolling = state.rolling!
+  rejectPatches(snapshot, [
     { dice: [die, { ...die, id: 2 }] }, { dice: [{ ...die, expires: state.elapsed }] },
     { dice: [{ ...die, expires: state.elapsed + 10_001 }] }, { dice: [{ ...die, value: 7 }] },
     { dice: [{ ...die, element: 'fire' }] }, { dice: [{ ...die, side: 3 }] },
     { dice: [{ ...die, slot: -1 }] }, { dice: [{ ...die, id: 50 }] },
+    { dice: [{ ...die, damagedBy: [die.id], value: die.value - 1 }] },
     { events: [{ ...event, amount: 5 }] }, { events: [event, event] }, { events: [{ ...event, kind: 'invented' }] },
-    { gems: [{ ...gem, control: [2300, 500] }, pending, ...others] },
-    { gems: [{ ...gem, damage: 1, winner: 0 }, pending, ...others] },
+    { gems: [{ ...gem, control: [2, 1] }, pending, ...others] },
+    { gems: [{ ...gem, control: [1.5, 0] }, pending, ...others] },
+    { gems: [{ ...gem, grade: 'refined', winner: 0 }, pending, ...others] },
     { gems: [gem, { ...pending, control: [1, 0] }, ...others] },
-  ]
-  for (const patch of patches) assert.equal(parse({ ...snapshot, state: { ...state, ...patch } }), null, JSON.stringify(patch))
+    { gems: [gem, { ...pending, reward: gem.reward }, ...others] },
+    { queue: [entry, entry] }, { queue: [{ ...entry, element: 'void' }] },
+    { queue: [{ side: 0, slot: 0, element: die.element }] },
+    { rolling: null }, { rolling: { ...rolling, rolled: 3 } }, { rolling: { ...rolling, remain: -1 } },
+    { rolling: { ...rolling, duration: 720 } }, { rolling: { ...rolling, remain: 600, rolled: null } },
+  ])
 })
 
 test('solo saves reject inconsistent or already resolved wagers', () => {
-  const snapshot = setup(six)
+  const snapshot = setup()
   const state = snapshot.state
+  rewardAt(state, 0, 'wager')
   act(state, 0, { type: 'throw', slot: 0 }, six)
   advance(state, 10_000, () => .4)
   assert.ok(state.wager)
-  for (const patch of [
-    { owner: 1 }, { turn: 8 }, { left: 0 }, { left: 8001 },
-    { limit: 600 }, { prize: 'shield' }, { target: 17 },
-    { rolls: [5, 5] }, { rolls: [6, 6] }, { rolls: [1, 1, 1] }, { rolls: [0] },
-  ]) {
-    assert.equal(parse({ ...snapshot, state: { ...state, wager: { ...state.wager, ...patch } } }), null, JSON.stringify(patch))
+  rejectPatches(snapshot, [
+    { wager: null }, { elapsed: 9999 },
+    ...[
+      { owner: 1 }, { turn: 8 }, { phase: 'timeout' }, { prize: 'shield' }, { target: 17 },
+      { rolls: [5] }, { bank: 1 }, { damage: 24 },
+      { phase: 'winner-turn', rolls: [6, 6] },
+      { phase: 'steal-turn', turn: 1, bank: 0 },
+      { phase: 'steal-turn', turn: 1, bank: 3, rolls: [4] },
+    ].map(patch => ({ wager: { ...state.wager, ...patch } })),
+  ])
+})
+
+test('every in-progress state produced by seeded play remains reloadable', () => {
+  for (const seed of [8, 41, 97]) {
+    let entropy = seed
+    const rng = () => {
+      entropy = (Math.imul(entropy, 1664525) + 1013904223) >>> 0
+      return entropy / 2 ** 32
+    }
+    const snapshot = setup([['void', 'potion'], ['charm', 'feather']])
+    const state = snapshot.state
+    for (let step = 0; step < 300 && state.phase !== 'over'; step++) {
+      if (state.wager) {
+        const { turn, phase, rolls } = state.wager
+        const action = phase === 'offer' ? (rng() < .15 ? 'cash-out' : 'wager') :
+          phase === 'winner-turn' && rolls.length && rng() < .5 ? 'hold' : 'roll'
+        act(state, turn, { type: action }, rng)
+      } else {
+        const side = rng() < .5 ? 0 : 1
+        if (rng() < .15) act(state, side, { type: 'use', slot: 0 }, rng)
+        else act(state, side, { type: 'throw', slot: Math.floor(rng() * state.trays[side].length) }, rng)
+      }
+      advance(state, 300 + rng() * 600, rng)
+      if (state.winner === null) {
+        assert.deepEqual(parse(snapshot), snapshot, `seed ${seed}, step ${step}`)
+      }
+    }
   }
-  assert.equal(parse({ ...snapshot, state: { ...state, elapsed: 9999 } }), null)
-  assert.equal(parse({ ...snapshot, state: { ...state, wager: null } }), null)
+})
+
+test('solo saves preserve an armed charm and reject inconsistent charge and slot pairs', () => {
+  const snapshot = setup([['potion', 'charm'], []])
+  const state = snapshot.state
+  state.hp[0] = 50
+  assert.ok(act(state, 0, { type: 'use', slot: 1 }, zero))
+  assert.deepEqual(state.charmSlot, [1, null])
+  assert.deepEqual(parse(snapshot), snapshot)
+  rejectPatches(snapshot, [
+    { charmSlot: undefined }, { charmSlot: [null, null] }, { charmSlot: [0, null] },
+    { charmSlot: [1, 0] }, { charmSlot: [1.25, null] }, { charm: [0, 0] },
+    { inventory: [['potion', 'void'], []] },
+  ])
+  assert.ok(act(state, 0, { type: 'use', slot: 0 }, zero))
+  assert.deepEqual(state.charmSlot, [0, null])
+  assert.deepEqual(parse(snapshot), snapshot)
+  for (let slot = 0; slot < 3; slot++) {
+    assert.ok(act(state, 0, { type: 'throw', slot }, zero))
+    advance(state, 1300, zero)
+    assert.deepEqual(parse(snapshot), snapshot)
+  }
+  assert.deepEqual(state.charm, [0, 0])
+  assert.deepEqual(state.charmSlot, [null, null])
+  assert.deepEqual(state.inventory[0], [])
+})
+
+test('solo saves validate the campaign and permit the scheduled mirror match', () => {
+  let campaign = createCampaign(0, six)
+  const snapshot: Snapshot = { ...setup(), cast: [0, campaign.opponent], campaign }
+  assert.deepEqual(parse(snapshot), snapshot)
+  const win = { phase: 'over' as const, winner: 0 as const, hp: [88, 0] as [number, number] }
+  for (let stage = 1; stage <= 5; stage++) {
+    campaign = advanceCampaign(campaign, win, six)
+    const duel: Snapshot = { ...snapshot, cast: [campaign.player, campaign.opponent], campaign }
+    assert.deepEqual(parse(duel), duel)
+    assert.equal(parse({ ...duel, cast: [1, campaign.opponent] }), null)
+    assert.equal(parse({ ...duel, campaign: { ...campaign, score: -1 } }), null)
+    assert.equal(parse({ ...duel, campaign: { ...campaign, status: 'lost' } }), null)
+    if (stage === 3) assert.equal(parse({ ...duel, campaign: undefined }), null)
+  }
+  assert.equal(parse({ ...snapshot, campaign: null }), null)
 })

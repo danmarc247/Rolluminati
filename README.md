@@ -28,7 +28,7 @@ Set `HOST` or `PORT` to change the listening address. To host a room over the in
 
 ## Play a duel
 
-- **How to play** opens six interactive lessons. Choose **Read the rules** on the first or last lesson to browse the full rulebook without losing your practice turn.
+- **How to play** opens six interactive lessons. Choose **Read the rules** after the last exercise or open **Settings → Read the rules** at home or during a duel. Solo play stays paused while you read. Private duels continue in real time.
 - **Play vs CPU** starts in Campaign. Choose a duelist, difficulty and eight dice. Open **Stage items** for your equipment. You can queue three dice during the opening countdown.
 - **Exhibition** is a single duel. Tap **Campaign** on the selection screen to open the mode menu, then choose **Exhibition** to pick your opponent and starting items. The same menu opens the local leaderboard.
 - **Private duel** lets one player create a room and the other join using its six-character code. Each player sets their own tray and items. A private match stays live while either player has **Menu** or **Settings** open.

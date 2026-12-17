@@ -43,7 +43,7 @@ function block(text: string) {
   return `<table aria-label="Gem payouts"><thead>${row(header, true)}</thead><tbody>${body.map((line) => row(line)).join('')}</tbody></table>`
 }
 
-export function rulebook(back: () => void) {
+export function rulebook(back: () => void, destination: 'practice' | 'settings' = 'practice') {
   const links = chapters
     .map(
       ({ title }, i) =>
@@ -63,7 +63,7 @@ export function rulebook(back: () => void) {
     <nav aria-label="Chapters">${links}</nav>${entries}${fleuron}
   </div>
   <div class="rule-foot"><button id="rule-index" type="button">Contents</button>
-    <button id="rule-back" type="button" class="action minor-enamel">To practice</button></div>`,
+    <button id="rule-back" type="button" class="action minor-enamel">${destination === 'settings' ? 'Settings' : 'To practice'}</button></div>`,
     back,
     'How to play',
     true,

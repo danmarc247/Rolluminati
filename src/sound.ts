@@ -517,6 +517,7 @@ class Sound {
       nocturne7: 'Mendelssohn — Op. 85 № 1',
       nocturne8: 'Scriabin — Prelude № 1',
       nocturne9: 'Schubert — D. 935 № 2',
+      nocturne10: 'Tchaikovsky — Op. 39 № 16',
       elation: 'Mendelssohn — Scherzo',
       elation3: 'Brahms — Waltz № 10',
       elation4: 'Tchaikovsky — August',
@@ -524,6 +525,7 @@ class Sound {
       elation6: 'Mendelssohn — Folk Song',
       elation8: 'Schubert — D. 817',
       elation9: 'Joplin — Something Doing',
+      elation10: 'Mendelssohn — Inquiétude',
     }
     return short[this.track] ?? titles[this.track]
   }

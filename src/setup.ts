@@ -1,3 +1,4 @@
+import { rulebook } from './rulebook'
 import { chooseAnimal, starter } from './loadouts'
 import { publicAsset } from './public-assets'
 import { buildNumber } from './build'
@@ -104,10 +105,10 @@ export function settings(back: () => void, gallery?: () => void, online = false)
         gallery
           ? `<button class="row" id="gallery">Art &amp; playing tables ${icon('next')}</button>
       <div class="options-footer">
-        <p title="Duel results on this device">${prefs.wins} wins · ${prefs.losses} losses</p>
+        <button class="text-btn" id="settings-rules">Read the rules</button>
         <button class="text-btn" id="credits">Music &amp; credits</button>
       </div>`
-          : ''
+          : '<button id="settings-rules" class="action minor-enamel">Read the rules</button>'
       }
       <button id="done" class="action">Done</button></div>`,
       close,
@@ -129,6 +130,14 @@ export function settings(back: () => void, gallery?: () => void, online = false)
     }
     updateLevel()
     updateTitle()
+    on('#settings-rules', () => {
+      const scroll = panel.scrollTop
+      rulebook(() => {
+        show()
+        panel.scrollTop = scroll
+        get('#settings-rules', panel).focus({preventScroll:true})
+      }, 'settings')
+    }, panel)
     on('#next-track', () => {
       if (!prefs.music) {
         prefs.music = true
@@ -167,6 +176,7 @@ export function settings(back: () => void, gallery?: () => void, online = false)
               <div><dt>Yelling at the machines</dt><dd>Coalbucket</dd></div>
               <div><dt>Everything else</dt><dd>Dillon</dd></div>
             </dl>
+            <p title="Duel results on this device">${prefs.wins} wins · ${prefs.losses} losses</p>
             <p class="postscript">The fox has requested a recount.</p>
             ${fleuron}
             <p class="colophon">Alexander Holm’s <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano</a> · <a class="licence" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a><br>

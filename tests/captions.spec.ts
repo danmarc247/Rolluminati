@@ -110,7 +110,7 @@ for (const viewport of phones)
         )
 
         await captions(page, 'main menu', '.menu-links button')
-        await open(page, '#learn', 'Throw a die')
+        await open(page, '#learn', 'How to win')
         const lessonLabels = `${header}, ${panel} .eyebrow`
         await captions(page, 'intro lesson', lessonLabels)
         await page.locator('#panel [data-slot="0"]').click()

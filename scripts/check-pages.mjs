@@ -86,6 +86,9 @@ async function smoke(target) {
     const settings = page.getByRole('dialog', { name: 'Settings' })
     await expect(settings.getByText(`Build ${build}`, { exact: true })).toBeVisible()
     await playing('moonlight')
+    await settings.locator('#settings-rules').press('Enter')
+    await expect(page.locator('.rule-pages h3')).toHaveCount(8)
+    await page.locator('#rule-back').press('Enter')
     await settings.locator('#credits').press('Enter')
     const creditsURL = await page.locator('#panel .libretto').evaluate(link => link.href)
     assert.equal(creditsURL, new URL('credits.txt', base).href)
@@ -102,10 +105,8 @@ async function smoke(target) {
     await playing('vesper-waltz')
 
     await page.getByRole('button', { name: 'How to play' }).press('Enter')
-    await expect(page.getByRole('heading', { name: 'Throw a die', exact: true })).toBeVisible()
-    await page.locator('#rulebook').press('Enter')
-    await expect(page.locator('.rule-pages h3')).toHaveCount(8)
-    await page.locator('#rule-back').press('Enter')
+    await expect(page.getByRole('heading', { name: 'How to win', exact: true })).toBeVisible()
+    await expect(page.locator('#rulebook')).toHaveCount(0)
     await page.locator('#panel #close').press('Enter')
     await expect(page.locator('#panel')).toBeHidden()
 

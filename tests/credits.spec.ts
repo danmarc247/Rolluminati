@@ -66,7 +66,8 @@ test('compact Settings keeps Done and the credits link in view in both palettes'
     await expect(page.locator('html')).toHaveClass(light === 'day' ? /\bdaylight\b/ : /^(?!.*\bdaylight\b)/)
     await page.evaluate(() => document.fonts.ready)
     await expect.poll(() => panel.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1)
-    for (const button of [credits, done]) {
+    await expect.poll(() => panel.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
+    for (const button of [panel.getByRole('button', { name: 'Read the rules', exact: true }), credits, done]) {
       await expect(button).toBeInViewport({ ratio: 1 })
       const bounds = await button.boundingBox()
       expect(bounds?.height).toBeGreaterThanOrEqual(44)

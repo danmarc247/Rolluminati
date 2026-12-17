@@ -240,7 +240,7 @@ test('tutorial resets on dismissal and a practice bust can lead directly to setu
   await page.keyboard.press('Escape')
   await expect(panel(page)).toBeHidden()
   await learn.click()
-  await expect(heading(page)).toHaveText('Throw a die')
+  await expect(heading(page)).toHaveText('How to win')
   await expect(page.locator('.tutorial-tray button:enabled')).toHaveCount(8)
 
   await page.locator('.tutorial-tray button').first().click()

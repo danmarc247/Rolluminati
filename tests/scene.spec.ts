@@ -59,7 +59,7 @@ test('dialog replacement keeps native focus and closing releases the page', asyn
   await page.locator('#done').press('Enter')
   await expect(dialog).not.toHaveAttribute('open', '')
   await page.locator('#learn').click()
-  await expect(dialog.getByRole('heading', { name: 'Throw a die' })).toBeFocused()
+  await expect(dialog.getByRole('heading', { name: 'How to win' })).toBeFocused()
 })
 
 test('a duplicate action during capture only mounts one scene', async ({ page }) => {
@@ -174,7 +174,7 @@ for (const reduced of [false, true]) {
     }
     await expect(page.locator('[data-panel-curtain]')).toHaveCount(0)
     await page.locator('#learn').click()
-    await expect(page.getByRole('heading', { name: 'Throw a die' })).toBeFocused()
+    await expect(page.getByRole('heading', { name: 'How to win' })).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(page.locator('#panel')).toBeHidden()
     await expect(page.locator('[data-panel-curtain]')).toHaveCount(0)

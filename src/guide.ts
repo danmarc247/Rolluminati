@@ -1,6 +1,6 @@
 import './hints.css'
 import { counterAdvice, flightContact, openingDie, usefulItem, waitingAdvice } from './hints'
-import { prefs } from './preferences'
+import { prefs, motionReduced } from './preferences'
 import type { Side, State } from './types'
 
 // One small chased brass pointer, inside the button so it never consumes a tap.
@@ -20,7 +20,7 @@ const hand = `<svg class="suggestion" viewBox="0 0 56 40" aria-hidden="true" foc
 </svg>`
 
 const waitMessages = {
-  expiry: 'Wait for their die to expire.',
+  expiry: 'Their die is about to expire.',
   secure: 'Gem secured. Save your dice.',
   lost: 'Save a die for the next gem.',
 }
@@ -71,8 +71,14 @@ export class TableGuide {
     const face = flight?.roll.element ?? (index === undefined ? '' : s.trays[side][index])
     let message = advice ? waitMessages[advice] : ''
     if (contact) message = `${capitalize(face)} counters ${capitalize(contact.element)}.`
-    else if (next) message = `Maybe play ${capitalize(face)}…?`
-    if (this.note.textContent !== message) this.note.textContent = message
+    else if (next) message = `Try ${capitalize(face)} to start.`
+    if (this.note.textContent !== message) {
+      const previous = this.note.textContent
+      this.note.textContent = message
+      if (previous && message && !motionReduced()) {
+        this.note.animate([{ opacity: .46 }, { opacity: 1 }], { duration: 230, easing: 'ease-out' })
+      }
+    }
     this.note.classList.toggle('wait-note', Boolean(advice))
     next?.classList.toggle('counter', Boolean(recipient))
     if (this.marked === next) return

@@ -216,3 +216,14 @@
   pointer-events: none;
 }
 .board .zone .lane.mine::before { color: #9fe8dd }
+
+.board[data-light='day'] .opening-note.wait-note {
+  background: #103c40ed;
+  border-color: #83c1b68c;
+  color: #f7e9c8;
+}
+.board[data-light='day'] .landing.counter-recipient::after,
+.board[data-light='day'] .contact-origin {
+  border-color: #e1fff5;
+  box-shadow: 0 0 0 1px #103c40, 0 0 5px #68d2c2aa, inset 0 0 5px #a0f4e580;
+}

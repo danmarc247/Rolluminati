@@ -4,14 +4,12 @@ for (const [width, height] of [
   [320, 568],
   [390, 844],
 ]) {
-  test(`rulebook stays readable and keeps the practice turn at ${width}×${height}`, async ({ page }) => {
+  test(`rulebook stays readable and returns to settings at ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    await page.locator('#learn').click()
-    await page.locator('.tutorial-tray button').first().click()
-    const result = await page.locator('.tutorial-result').textContent()
+    await page.locator('#settings').click()
     for (const theme of ['night', 'day']) {
-      await page.locator('#rulebook').click()
+      await page.locator('#settings-rules').click()
       const book = page.getByRole('region', { name: 'Rules of play' })
       await expect(book.locator('h3')).toHaveCount(8)
       await expect(book.locator('.rule-strategy')).toContainText('rival’s die lifetimes')
@@ -34,10 +32,8 @@ for (const [width, height] of [
         await expect(book.locator('.rule-strategy')).toBeInViewport()
       }
       await page.locator(theme === 'night' ? '#rule-back' : '#close').click()
-      await expect(page.locator('.tutorial-result')).toHaveText(result!)
-      await expect(page.locator('.tutorial-tray button').first()).toBeDisabled()
+      await expect(page.locator('#heading')).toHaveText('Settings')
+      await expect(page.locator('#settings-rules')).toBeFocused()
     }
-    await page.locator('#tutorial-next').click()
-    await expect(page.locator('#heading')).toHaveText('Counter an element')
   })
 }

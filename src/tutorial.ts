@@ -8,7 +8,7 @@ import { get, on, panel, popup, write } from './ui'
 import './tutorial.css'
 
 const titles = [
-  'Throw a die',
+  'How to win',
   'Counter an element',
   'When to wait',
   'Claim a gem',
@@ -81,15 +81,16 @@ export function tutorial(back: () => void, play: () => void): void {
   }
 
   function render(html: string) {
-    const reading = lesson === 0 || lesson === titles.length - 1
-    const footer = reading ? `<button type="button" id="rulebook" class="action minor-enamel">${icon('book')} Read the rules</button>` : fleuron
     popup(
       titles[lesson],
-      `<div class="tutorial">${html}${footer}</div>`,
+      `<div class="tutorial">${html}${fleuron}</div>`,
       exit,
       `Tutorial · ${lesson + 1} of ${titles.length}`,
     )
-    if (reading) on('#rulebook', () => {
+  }
+
+  function enableRules() {
+    on('#rulebook', () => {
       // Preserve the actual tray, listeners and result while the rulebook is open.
       const current = get('.tutorial', panel)
       rulebook(() => {
@@ -129,11 +130,11 @@ export function tutorial(back: () => void, play: () => void): void {
   }
 
   function throwLesson() {
-    render(`<p>Knock your rival from 100 HP to zero. You have eight dice for six gems. Choose any die to take the empty zone.</p>
+    render(`<p>Win by bringing your rival to zero HP. Control the zone longer to win gems and deal damage.</p>
       <div class="tutorial-tray" role="group" aria-label="Practice tray">
         ${defaultTray.map((element, slot) => `<button type="button" data-slot="${slot}" aria-label="Throw ${element} die ${slot + 1}">${tile(element)}</button>`).join('')}
       </div>
-      <p class="tutorial-result" role="status">The zone starts neutral. Each die can be thrown once per round.</p>
+      <p class="tutorial-result" role="status">The zone starts neutral. Tap any die to take control.</p>
       <div class="tutorial-actions"></div>`)
     for (const [slot, element] of defaultTray.entries()) {
       on(
@@ -148,7 +149,7 @@ export function tutorial(back: () => void, play: () => void): void {
           for (const option of panel.querySelectorAll<HTMLButtonElement>('button[data-slot]'))
             option.disabled = true
           result(
-            'You rolled 1 and took control. It lasts 10 seconds. Even a 1 wins time while the other side has nothing.',
+            'You rolled 1 and took control. Your die lasts 10 seconds. You have seven left for this round.',
             button('next', 'Next lesson'),
             'next',
           )
@@ -168,7 +169,7 @@ export function tutorial(back: () => void, play: () => void): void {
         .filter((piece) => piece.side === side)
         .map((piece) => die(piece.element, piece.value))
         .join('')
-    render(`<p>Each element beats the next in the row. Fire takes a pip from Grass, even on a 1. Only dice in contact can counter. A silver Generic die blocks the chain.</p>
+    render(`<p>The raven has Grass. Try Fire to take one pip from it, even if you roll a 1. Each element beats the next. A silver Generic die blocks contact.</p>
       ${duel(die('generic', 0), active(1))}
       <div class="tutorial-cycle">${cycle()}</div>
       <p class="tutorial-result" role="status">Raven has 7 pips. Try Fire against the green 2.</p>
@@ -446,6 +447,8 @@ export function tutorial(back: () => void, play: () => void): void {
           button('play', 'Set up a match') + button('menu', 'Main menu', false),
           'play',
         )
+        get('.tutorial > .fleuron', panel).outerHTML = `<button type="button" id="rulebook" class="action minor-enamel">${icon('book')} Read the rules</button>`
+        enableRules()
         on('#tutorial-play', play, panel)
         on('#tutorial-menu', exit, panel)
       },

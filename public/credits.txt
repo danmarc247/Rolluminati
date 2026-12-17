@@ -1,0 +1,404 @@
+ROLLUMINATI
+Credits and third-party notices
+================================
+
+The cover and character illustrations were made for Rolluminati with OpenAI.
+Vesper Waltz, synthesized character motifs, original cue arrangements, and the
+first Ogive's separate violin layer were made for Rolluminati.
+
+MUSIC AND PIANO SAMPLES
+=======================
+
+Two playlists, ten pieces each. The 20 rendered piano pieces and the sampled
+piano effects use Alexander Holm’s Salamander Grand Piano V3 (Yamaha C5),
+CC BY 3.0 Unported. The project uses Jan Forst’s Ogg packaging of the velocity-5
+and velocity-9 layers, version 1.0.5. Adaptations include changes to tempo,
+phrasing, sample pitch, releases, level, reverb, and encoding.
+Library https://github.com/sfzinstruments/SalamanderGrandPiano
+Ogg packaging https://github.com/darosh/samples-piano
+CC BY 3.0 Unported https://creativecommons.org/licenses/by/3.0/
+CC BY-SA 4.0 International https://creativecommons.org/licenses/by-sa/4.0/
+
+Day — Vesper Waltz and nine encores
+
+vesper-waltz — Vesper Waltz, original Rolluminati composition arranged and
+  performed with the sampled Yamaha C5. This rendering uses voiced chords,
+  phrase-level rubato, shaped dampers and a short stereo room tail.
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+elation — Felix Mendelssohn, Scherzo in E minor, Op. 16 No. 2
+  MIDI by Andrew C. Norman · Mutopia 1653 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1653) · public-domain MIDI
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+elation2 — Scott Joplin, Peacherine Rag
+  MIDI by Antonio Palamà · Mutopia 335 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=335) · public-domain MIDI
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+elation3 — Johannes Brahms, Waltz No. 10, Op. 39
+  MIDI by John Mamoun · Mutopia 2164 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2164) · public-domain MIDI
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+elation4 — Pyotr Ilyich Tchaikovsky, August (Harvest), Op. 37a No. 8
+  MIDI by Till Rettig · Mutopia 803 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=803) · public-domain MIDI
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+elation5 — Edvard Grieg, March of the Dwarfs, Op. 54 No. 3
+  MIDI by Anonymous · Mutopia 2014 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2014) · public-domain MIDI
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+elation6 — Felix Mendelssohn, Folk Song, Op. 53 No. 5
+  MIDI by Stelios Samelis · Mutopia 592 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=592) · public-domain MIDI
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+elation7 — Scott Joplin, Eugenia
+  MIDI by Jefferson dos Santos Felix · Mutopia 496 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=496) · public-domain MIDI
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+elation8 — Franz Schubert, Hungarian Melody, D. 817
+  MIDI by Felix Braun · Mutopia 758 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=758) · public-domain MIDI
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+elation9 — Scott Joplin and Scott Hayden, Something Doing
+  MIDI by Benjamin Bloomfield · Mutopia 1541 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1541) · public-domain MIDI
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+Night — Ogive No. 1 and nine encores
+
+moonlight — Erik Satie, Ogive No. 1
+  MIDI by David Cooke, released by its creator into the public domain.
+  https://commons.wikimedia.org/wiki/File:Erik_Satie_-_Ogive_No.1.mid?uselang=zh-cn
+  Rolluminati sampled-piano render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  moonlight-strings — original Rolluminati synthesis arranged from Satie’s score.
+
+nocturne — Erik Satie, Gnossienne No. 2
+  MIDI by Frédéric Duperray, CC BY-SA 4.0. Mutopia 2130 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2130)
+  Rolluminati render — CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+
+nocturne2 — Erik Satie, Sa Taille from Trois Valses distinguées
+  MIDI by Knute Snortum, CC BY-SA 4.0. Mutopia 2021 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2021)
+  Rolluminati render — CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+
+nocturne3 — Erik Satie, Enfantillages pittoresques
+  MIDI by Frédéric Duperray, CC BY-SA 4.0. Mutopia 2132 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2132)
+  Rolluminati render — CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+
+nocturne4 — Robert Schumann, Romanze in F-sharp major, Op. 28 No. 2
+  MIDI by Rune Zedeler, public domain. Mutopia 314 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=314)
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+nocturne5 — Frédéric Chopin, Prelude in C-sharp minor, Op. 45
+  MIDI by Keith O’Hara, public domain. Mutopia 1776 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1776)
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+nocturne6 — Edvard Grieg, Album Leaf in E minor, Op. 12 No. 7
+  MIDI by Knute Snortum, CC BY-SA 4.0. Mutopia 2194 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2194)
+  Rolluminati render — CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+
+nocturne7 — Felix Mendelssohn, Song Without Words, Op. 85 No. 1
+  MIDI by Ryan Prince, public domain. Mutopia 1744 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1744)
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+nocturne8 — Alexander Scriabin, Prelude in C major, Op. 11 No. 1
+  MIDI by Keith O’Hara, public domain. Mutopia 1779 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1779)
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+nocturne9 — Franz Schubert, Impromptu in A-flat major, D. 935 No. 2
+  MIDI by Ph. Raynaud, public domain. Mutopia 1195 (https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1195)
+  Rolluminati render — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+GAMEPLAY FOLEY AND AMBIENCE
+===========================
+
+The following sources are dedicated under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
+Their excerpts were trimmed, filtered, faded, level-adjusted, and blended
+into original effects or ambient loops and accents with room reflections.
+
+- Kenney Vleugels — Casino Audio. Dice throws, grabs, shakes, and chip
+  handling are mixed into day and night gameplay cues.
+  https://kenney.nl/assets/casino-audio
+- Kenney Vleugels — RPG Audio. Page turns, book opening, door opening, a
+  creak, a metal click, and a latch in cover and gameplay cues and room accents.
+  https://kenney.nl/assets/rpg-audio
+- dsp9000 — Old Church Bell.wav. Night cover change, victory, and room accent.
+  https://freesound.org/people/dsp9000/sounds/76405/
+- PWL — Bell dings/chimes, second chime. Day cover change, gem, and room accent.
+  https://opengameart.org/content/bell-dingschimes
+- senorstudy — Large Empty Church Hall. Night room tone.
+  https://freesound.org/people/senorstudy/sounds/437285/
+- TSP-Talk — Quiet Winter Night with Light Snow & Wind. Night air and room accent.
+  https://freesound.org/people/TSP-Talk/sounds/845502/
+- Nox_Sound — Ambiance_Fountain_Small_Loop_Stereo. Day courtyard loop.
+  https://freesound.org/people/Nox_Sound/sounds/676173/
+- Magnesus — Forest birds – ambient seamless loop. Day courtyard accent.
+  https://freesound.org/people/Magnesus/sounds/723913/
+
+WILDLIFE RECORDINGS
+====================
+
+7 sprites with ten takes each, in Ogg Opus and MP3. Published names
+animal-0, animal-0-b, animal-1, animal-1-b, animal-2, animal-2-b, animal-3.
+The slots contain edited excerpts with filtering, level changes, fades, short
+room reflections, and silence. The badger also received mild spectral noise
+reduction. CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+Fox and raven — original public-domain and CC0 field recordings
+No claim to original U.S. Government works. National Park Service excerpts
+are credited below. https://www.nps.gov/aboutus/disclaimer.htm
+
+- Fox Yellowstone — Shan Burson, National Park Service, recorded March 7, 2008. Yellowstone sound library (https://www.nps.gov/yell/learn/photosmultimedia/sounds-redfox.htm)
+  U.S. public domain as NPS material. NPS ownership policy (https://www.nps.gov/aboutus/disclaimer.htm)
+- Fox Orionid 1 and 2 — iNaturalist contributor orionid, December 2024. The take keys refer to sound records 1272444 and 1272445 in that order. iNaturalist observation (https://www.inaturalist.org/observations/256136210) · Media license metadata (https://api.inaturalist.org/v1/observations/256136210)
+  CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Fox Queens — César Andrés Castillo, recorded March 26, 2019. Sound record 33204. iNaturalist observation (https://www.inaturalist.org/observations/21666273) · Media license metadata (https://api.inaturalist.org/v1/observations/21666273)
+  CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Raven Teton — National Park Service, Grand Teton National Park. Wikimedia Commons recording (https://commons.wikimedia.org/wiki/File:Common_Raven_Grand_Teton_National_Park.ogg)
+  U.S. public domain as NPS material. NPS Sound Gallery (https://www.nps.gov/subjects/sound/gallery.htm)
+- Raven Yellowstone — David Restivo, National Park Service, recorded October 23, 2013. Yellowstone sound library (https://www.nps.gov/yell/learn/photosmultimedia/sounds-raven.htm) · Wikimedia Commons recording (https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Raven_-_001.mp3)
+  U.S. public domain as NPS material. NPS ownership policy (https://www.nps.gov/aboutus/disclaimer.htm)
+- Fox Gibraltar — ksgibraltar
+  CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Sound 2229029. iNaturalist observation (https://www.inaturalist.org/observations/414223277) · Media metadata (https://api.inaturalist.org/v1/observations/414223277)
+- Fox Brini — brini_byghan
+  CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Sound 2080814. iNaturalist observation (https://www.inaturalist.org/observations/383421905) · Media metadata (https://api.inaturalist.org/v1/observations/383421905)
+- Raven Swabluu — swabluu
+  CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Sound 2230737. iNaturalist observation (https://www.inaturalist.org/observations/415003274) · Media metadata (https://api.inaturalist.org/v1/observations/415003274)
+- Raven Pierce — elinpierce
+  CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Sound 2183404. iNaturalist observation (https://www.inaturalist.org/observations/405563254) · Media metadata (https://api.inaturalist.org/v1/observations/405563254)
+- Raven Kempf — valentinkempf
+  CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Sound 2185810. iNaturalist observation (https://www.inaturalist.org/observations/406086529) · Media metadata (https://api.inaturalist.org/v1/observations/406086529)
+- Raven Herzog — nikherzog
+  CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Sound 2207457. iNaturalist observation (https://www.inaturalist.org/observations/410494603) · Media metadata (https://api.inaturalist.org/v1/observations/410494603)
+
+Hare and badger
+
+The hare uses recordings of real snowshoe hares (Lepus americanus) in the wild. The two original files are examples of chewing and hopping captured by collar-mounted microphones. Twenty non-overlapping cuts alternate between the two recordings. These are movement sounds for the character. Chewing supplement (https://doi.org/10.3389/fevo.2019.00154.s001) · Hopping supplement (https://doi.org/10.3389/fevo.2019.00154.s002)
+
+Hare recordings © 2019 Emily K. Studd, Melanie R. Boudreau, Yasmine N. Majchrzak, Allyson K. Menzies, Michael J. L. Peers, Jacob L. Seguin, Sarah G. Lavergne, Rudy Boonstra, Dennis L. Murray, Stan Boutin, and Murray M. Humphries. Use of Acceleration and Acoustics to Classify Behavior, Generate Time Budgets, and Evaluate Responses to Moonlight in Free-Ranging Snowshoe Hares, Frontiers in Ecology and Evolution 7, article 154. The original supplements and derived hare sprites are licensed under CC BY 4.0. Paper (https://doi.org/10.3389/fevo.2019.00154) · CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+The badger uses ten non-overlapping cuts from European Badger (Meles meles), recorded by Aubrey John Williams at Chobham Place, Surrey, England, on 24 February 1975. The recording is © The British Library Board, shelfmark W1CDR0001490 BD4. The original and derived badger sprite are licensed under CC BY-SA 4.0. Original field recording (https://commons.wikimedia.org/wiki/File:European_Badger_(Meles_meles)_(W1CDR0001490_BD4).ogg) · CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+
+FONT NOTICES
+=============
+
+The font software below is licensed under the SIL Open Font License 1.1.
+https://openfontlicense.org/open-font-license-official-text/
+
+Alegreya Sans — Fontsource 5.3.1
+https://fontsource.org/fonts/alegreya-sans
+Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-ThinItalic.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-Light.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-LightItalic.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-Regular.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-Italic.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-Medium.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-MediumItalic.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-Bold.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-BoldItalic.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-ExtraBold.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-ExtraBoldItalic.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-Black.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+AlegreyaSans-BlackItalic.ttf: Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+
+Almendra — Fontsource 5.3.1
+https://fontsource.org/fonts/almendra
+Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
+Almendra-Italic.ttf: Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
+Almendra-Bold.ttf: Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
+Almendra-BoldItalic.ttf: Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
+
+Cormorant Garamond — Fontsource 5.3.1
+https://fontsource.org/fonts/cormorant-garamond
+Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+CormorantGaramond-Italic[wght].ttf: Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+
+Grenze Gotisch — Fontsource 5.3.1
+https://fontsource.org/fonts/grenze-gotisch
+Copyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)
+
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+SOFTWARE NOTICES
+=================
+
+three.js 0.187.0 — MIT
+https://threejs.org/
+
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+ws 8.23.3 — MIT
+https://github.com/websockets/ws
+
+Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
+Copyright (c) 2013 Arnout Kazemier and contributors
+Copyright (c) 2016 Luigi Pinca and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Vite client runtime helpers 8.4.4 — MIT
+https://vite.dev/
+
+MIT License
+
+Copyright (c) 2019-present, VoidZero Inc. and Vite contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+tsx server loader 4.23.16 — MIT
+https://tsx.is/
+
+MIT License
+
+Copyright (c) Hiroki Osame <hiroki.osame@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -542,6 +542,69 @@
 .board .zone {
   animation-delay: 0.25s;
 }
+@property --zone-control-tint {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: #7779866c;
+}
+.board .zone {
+  --zone-control-tint: #7779866c;
+  --zone-edge: #b6b7ba73;
+  background: radial-gradient(ellipse at 50% 46%, var(--zone-control-tint), transparent 81%);
+  transition: --zone-control-tint 620ms var(--out), border-color 620ms var(--out);
+}
+.board .zone[data-control='mine'] {
+  --zone-control-tint: rgb(30 144 255 / calc(.39 * var(--dominance, 1)));
+  --zone-edge: #7ab8ea92;
+}
+.board .zone[data-control='theirs'] {
+  --zone-control-tint: rgb(255 69 0 / calc(.37 * var(--dominance, 1)));
+  --zone-edge: #db7a6985;
+}
+.board[data-light='day'] .zone {
+  --zone-control-tint: #989791a0;
+  --zone-edge: #d3d0c382;
+}
+.board[data-light='day'] .zone[data-control='mine'] {
+  --zone-control-tint: rgb(30 144 255 / calc(.53 * var(--dominance, 1)));
+  --zone-edge: #92cdfeaa;
+}
+.board[data-light='day'] .zone[data-control='theirs'] {
+  --zone-control-tint: rgb(255 69 0 / calc(.48 * var(--dominance, 1)));
+  --zone-edge: #f0a08a91;
+}
+@media (prefers-reduced-motion: reduce) {
+  .board .zone {
+    transition: none;
+  }
+}
+.board .cpu-supply:not([hidden]) {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: clamp(10px, 4cqw, 26px);
+  display: flex;
+  align-items: center;
+  gap: clamp(2px, 0.7cqw, 4px);
+  padding: 1px 2px 3px;
+  border-bottom: 1px solid #b98f5447;
+  color: #dec395;
+}
+.board .cpu-supply .reserve-label {
+  margin-inline-end: 2px;
+  font: 700 9px/1 var(--body);
+  letter-spacing: 0.08em;
+}
+.board .cpu-supply .tile {
+  width: clamp(11px, min(4.1cqw, 2.15dvh), 17px);
+  flex: none;
+}
+.board .cpu-supply .tile::after {
+  animation: none;
+}
+.board[data-light='day'] .cpu-supply {
+  color: #f0d7a9;
+  border-color: #e0b37163;
+}
 .board .round-dial {
   animation-delay: 0.52s;
 }
@@ -808,18 +871,18 @@ dialog .palette .tile {
 @keyframes roll-face {
   from {
     opacity: 0;
-    transform: translate(calc(var(--flight-spin) * 55%), calc(var(--flight-direction) * 138%))
-      rotate(calc(var(--flight-spin) * 258deg)) scale(.85);
+    transform: translate(calc(var(--flight-spin) * var(--flight-arc) * 55%), calc(var(--flight-direction) * 138%))
+      rotate(calc(var(--flight-spin) * var(--flight-turns) * 258deg)) scale(.85);
   }
   13% { opacity: 1; }
   28.75% {
-    transform: translate(calc(var(--flight-spin) * 38%), calc(var(--flight-direction) * 69% - 51%))
-      rotate(calc(var(--flight-spin) * 154deg)) scale(1.15);
+    transform: translate(calc(var(--flight-spin) * var(--flight-arc) * 38%), calc(var(--flight-direction) * 69% - var(--flight-lift) * 58%))
+      rotate(calc(var(--flight-spin) * var(--flight-turns) * 154deg)) scale(1.15);
     animation-timing-function: cubic-bezier(.39, .03, .76, .46);
   }
   57.5% {
-    transform: translate(calc(var(--flight-spin) * 17%), calc(var(--flight-direction) * 16%))
-      rotate(calc(var(--flight-spin) * 49deg));
+    transform: translate(calc(var(--flight-spin) * var(--flight-arc) * 17%), calc(var(--flight-direction) * 16%))
+      rotate(calc(var(--flight-spin) * var(--flight-turns) * 49deg));
     animation-timing-function: cubic-bezier(.18, .64, .48, 1);
   }
   71.8% {
@@ -1218,3 +1281,10 @@ dialog .palette .tile {
 .board .carry span[data-item]:not([data-item='']) {
   animation: queue-in 0.48s var(--out);
 }
+
+.wager-receipt strong {
+  color: var(--bone);
+  font: 400 clamp(22px, 6vw, 29px)/1.16 var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.wager-receipt > p:first-child { color: var(--bone); font-size: 1.1em }

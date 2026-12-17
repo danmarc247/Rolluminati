@@ -212,7 +212,7 @@ test.describe('native dice flight timing', () => {
     await expect(page.locator('.total.mine b')).toHaveText('6')
     await page.locator('#cash').press('Enter')
     await expect(page.locator('#wager')).toBeHidden()
-    await expect(page.locator('#heading')).toHaveText('Wager passed')
+    await expect(page.locator('#heading')).toHaveText('Safe Strike')
     await expect(face).toHaveCSS('animation-play-state', 'paused')
     await page.clock.fastForward(1200)
     await expect(face).toHaveCSS('animation-play-state', 'paused')

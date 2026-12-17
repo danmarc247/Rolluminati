@@ -232,13 +232,13 @@ export function tutorial(back: () => void, play: () => void): void {
     const offer = game.wager!
     const target = offer.target
     const before = [...game.hp]
-    render(`<p>Cash out to continue safely, or stake the gem’s damage and an item. With up to three rolls, try to reach exactly ${target}.</p>
+    render(`<p>Take the Safe Strike to deal ${offer.damage} damage without a prize. If you wager, use up to three rolls to reach exactly ${target}.</p>
       <div class="tutorial-wager">
         ${jewelTrail('tutorial-target', target, 'Wager total')}
         <div class="tutorial-throw-wells" role="group" aria-label="Practice rolls">${throwWells()}</div>
       </div>
       <p class="tutorial-result" role="status">Win the wager to deal ${offer.damage} damage and claim a ${prizes[offer.prize]}.</p>
-      <div class="tutorial-actions">${button('stake', 'Stake')}${button('cash', 'Cash out', false)}</div>`)
+      <div class="tutorial-actions">${button('stake', 'Stake')}${button('cash', 'Safe Strike', false)}</div>`)
 
     function finish(message: string) {
       result(message, button('next', 'Next lesson'), 'next')
@@ -250,7 +250,7 @@ export function tutorial(back: () => void, play: () => void): void {
       () => {
         if (!act(game, 0, { type: 'cash-out' }, low)) return
         sound.accent('pass', 0.68)
-        finish('You cashed out and kept playing. No damage or item changed hands.')
+        finish(`Your safe strike dealt ${before[1] - game.hp[1]} damage. No prize.`)
       },
       panel,
     )

@@ -63,7 +63,7 @@ The side with more samples wins. Purity is the number of winning samples divided
 | 9 | Mythic | 5 | 1.30 | 21 | 14 |
 | 10 | Mythic | 5 | 1.30 | 23 | 16 |
 
-The clock credits control each second. HP changes when a gem resolves, after the tenth sample. Damage cannot reduce HP below zero. Ordinary damage rounds `18 × purity × multiplier` to the nearest integer. Healing rounds `12 × purity × multiplier` and caps the recipient at 100 HP. Each round shuffles exactly one of each gem below.
+Dillon confirmed that the clock credits control each second and HP changes when the gem resolves. Ordinary hits lock in after the tenth sample. Wager hits wait for the outcome. Damage cannot reduce HP below zero. Ordinary damage rounds `18 × purity × multiplier` to the nearest integer. Healing rounds `12 × purity × multiplier` and caps the recipient at 100 HP. Each round shuffles exactly one of each gem below.
 
 | Gem | Clear claimant's payout |
 | --- | --- |
@@ -72,17 +72,19 @@ The clock credits control each second. HP changes when a gem resolves, after the
 | Generic grant | Apply ordinary damage and append one Generic die to the claimant's available tray. |
 | Random grant | Apply ordinary damage and append one random non-Generic elemental die. |
 | Counter grant | Apply ordinary damage. Draw from the opponent's unspent elemental dice and append an element that beats the sampled die. If the eligible tray is empty, append a random elemental die. |
-| Wager | Open an offer for the ordinary damage and an item. Pay damage only if the ensuing wager succeeds. |
+| Wager | Offer a guaranteed normal hit or a wager. The current at-risk branch offers damage and a random item. |
 
 For a clear claimant, the initial roll on a granted die is fresh, just like any other legal throw. Any unspent granted dice disappear when the next round starts.
 
 ## Wager
 
+**Designer ruling.** Safe Strike always deals ordinary damage without an item. Dillon also described different random stakes. In his damage-multiplier example, a bust can open a steal that turns the hit back on the claimant. The multiplier, distribution, qualification for a steal, and failed-steal outcomes are still open. The table below describes the prototype risk branch in this build while those details are pending.
+
 The target is a uniformly drawn integer from 6–16. The displayed item is drawn from the same four-item pool for every offer. Combat time, expiry, and all queued rolls freeze while the offer and any turns are open. Human turns have no countdown. The sole claimant chooses before either side can roll.
 
 | State or action | Resolution |
 | --- | --- |
-| Cash Out | Close the wager, pay zero HP damage, and grant no item. The original's safe-strike prompt implies damage, but its result handler applies none. |
+| Safe Strike (pass) | Deal the ordinary grade and purity damage to the opponent, with no prize. This may knock them out or trigger a Feather. |
 | Wager | Start the claimant's turn. The claimant can roll up to three six-sided dice. |
 | Claimant hits target exactly | Pay full grade damage and award the displayed item if the claimant has a free slot. |
 | Claimant goes above target | The claimant takes 6 HP of self-damage. Finish immediately. |
@@ -132,7 +134,7 @@ The original campaign score is the sum of the player's remaining HP across victo
 | Normal | Can reserve a Generic opener at countdown 1 and waits for a quiet opponent to commit. Keeps one CPU throw pending, looks for counters and safe follow-ups, and saves dice when a lead is stable or a later gem offers more value. |
 | Hard | Reacts rapidly, considers queue position, live and future pressure, counter availability, control already secured, item timing, and how much of its finite tray remains. Compares six legal next-roll outcomes against holding, including steal odds and lethal bust risk. |
 
-All three levels commit through the same actions as a human. They use the actual six-sided roll distribution and can lose. The repeatable baseline tests ran 120 duels per condition. A casual policy won 84 against Easy, 41 against Normal, and 21 against Hard. A policy that forecasts queued throws and expiry and avoids unfavorable elemental matchups won 59 against Hard. Every run reached a knockout.
+All three levels commit through the same actions as a human. They use the actual six-sided roll distribution and can lose. The repeatable baseline tests ran 120 duels per condition. A casual policy won 78 against Easy, 40 against Normal, and 22 against Hard. A policy that forecasts queued throws and expiry and avoids unfavorable elemental matchups won 59 against Hard. Every run reached a knockout.
 
 A private duel uses a case-insensitive six-character room code on one server, one host and one guest. The server validates both loadouts, starts with a three-second countdown, owns the clock, RNG, action ordering, and outcome, and publishes shared state at 50 ms intervals. It uses the connection's assigned side even if a client supplies a different side. The clock stays live while a player opens a leave dialog. A disconnect ends the room for both players. Waiting rooms expire in 15 minutes, active rooms after an hour, and finished rooms after two minutes. Online games use the same finite trays, gem grade math, and wagers as solo. They do not use CPU, local solo saves, or campaign progression. See [Private multiplayer](docs/MULTIPLAYER.md) for hosting.
 
@@ -146,7 +148,7 @@ A private duel uses a case-insensitive six-character room code on one server, on
 | Countdown and queue | CPU reservations can bypass the human waiting limit. The item handlers have no countdown guard. | Both sides obey a single three-place queue. Solo countdown accepts only dice reservations. |
 | Simultaneous tick and landing | A global tick samples the existing board before aging its dice. Roll landing uses a separate animation callback. | At a simultaneous tick and landing, sample and expire first, then land the incoming die. |
 | Void clearing | Queues a special die, stages approximately one second of dissolution, and can consume the item on queue-full or discard it on full-board placement. | Clear logically at Void landing, keep the item when the queue refuses it, and permit Void to clear a full board. Later queue entries survive. |
-| Wager safe path | Copy offers a guaranteed strike, but the result handler applies no damage. | Preserve the observed no-damage behavior and describe it as a pass. |
+| Wager safe path | Copy offers a guaranteed strike, but the result handler applies no damage. | Follow Dillon’s ruling. Safe Strike deals the normal hit without an item. |
 | CPU policy | One behavior set with reactive throw timing, selective preparation during countdown, and situational item decisions. | Normal follows the observed countdown, reaction and wager cadence. Its Potion policy also considers ≤50% HP, the healing gem and a probability gate. Easy and Hard keep their custom strategies. |
 | Online | Exhibition flow is local human versus CPU. | Server-authoritative private two-human room with synchronized engine, same configured trays every round, and explicit room lifetime. |
 

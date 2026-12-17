@@ -54,7 +54,10 @@ test('all 66 attainable control splits have the expected grade, purity, and payo
       if (reward === 'wager' && winner !== null) {
         assert.equal(s.wager?.damage, damage[max], context)
         assert.ok(act(s, winner, { type: 'cash-out' }, six))
+        expected[1 - winner] -= damage[max]
         assert.deepEqual(s.hp, expected, context)
+        assert.equal(gem.damage, damage[max], context)
+        assert.deepEqual(s.inventory, [[], []], context)
         assert.equal(s.events.at(-1)?.kind, 'pass', context)
       }
       assert.equal(s.wager, null, context)

@@ -1,6 +1,6 @@
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
 import { flightDuration } from './types'
-import { dissolveDuration } from './flight'
+import { castMotion, dissolveDuration } from './flight'
 import { counterTarget, queueFull, scores } from './engine'
 import { icon, names, muteStroke, portrait, rewardName, tile } from './art'
 import { get, many, on, stage, write } from './ui'
@@ -30,6 +30,7 @@ type Total = { node: HTMLElement; pips: HTMLElement; control: HTMLElement }
 
 export class Board {
   private root: HTMLElement
+  private glowStrength = -1
   private surface: HTMLElement
   private tray: HTMLElement
   private clock: HTMLElement
@@ -47,6 +48,8 @@ export class Board {
   private wagerBox: HTMLElement
   private queueStrip: HTMLElement
   private queueKey = ''
+  private cpuSupply: HTMLElement | null
+  private supplyKey = ''
   private traySlots: number[] = []
   private flashTimer = 0
   private leadTimer = 0
@@ -56,7 +59,7 @@ export class Board {
   private held = false
   private flashAnimation?: Animation
   private renderer?: ReturnType<typeof mountDice>
-  private diceView?: { dice: Die[]; flight?: { duration: number; remain: number } }
+  private diceView?: { dice: Die[]; flight?: { duration: number; remain: number; round: number } }
   private slots: HTMLButtonElement[] = []
   private cooldowns: HTMLElement[] = []
   private spots = new Map<number, Spot>()
@@ -110,7 +113,8 @@ export class Board {
           </div>
           ${player(cast[this.enemy], false)}
         </div>
-        <div class="zone">
+        <div class="zone" data-control="neutral">
+          ${online ? '' : '<div class="cpu-supply" role="img" hidden></div>'}
           <div class="lane theirs"></div>
           <div class="round-dial">
             <div class="total mine"><small>You</small><b>0</b><span>0.0 s</span></div>
@@ -143,6 +147,7 @@ export class Board {
     </section>`
     this.root = get('.board', stage)
     this.surface = get('.zone', this.root)
+    this.cpuSupply = this.surface.querySelector('.cpu-supply')
     this.tray = get('.tray', this.root)
     this.lanes = [get('.lane.mine', this.root), get('.lane.theirs', this.root)]
     this.portraitNodes = many('.fighter', this.root)
@@ -327,7 +332,7 @@ export class Board {
         break
       case 'pass':
         sound.accent('pass')
-        say(name + ' passed')
+        say(name + ' took the safe strike')
         break
       case 'stolen':
         sound.accent('stolen')
@@ -429,8 +434,13 @@ export class Board {
   progress(s: State) {
     for (const die of s.dice) {
       const life = this.spots.get(die.id)?.life
-      if (life)
-        life.style.transform = 'scaleX(' + Math.max(0, (die.expires - s.elapsed) / 10000).toFixed(4) + ')'
+      if (life) {
+        // Keep the fill smooth between V1 clock ticks. A legacy save can
+        // still contain a fractional expiry from a previous build.
+        const remaining = die.expires - s.elapsed
+        const ratio = Math.min(1, Math.max(0, remaining / 10000))
+        life.style.transform = 'scaleX(' + ratio.toFixed(4) + ')'
+      }
     }
     const position = Math.min(100, Math.max(0, (s.elapsed - s.segment * 10000) / 100))
     if (Math.abs(position - this.lastArc) >= 0.3 || (position === 100 && this.lastArc !== 100)) {
@@ -497,6 +507,14 @@ export class Board {
     }
     const total = scores(s)
     const leading = total[mine] - total[enemy]
+    const zoneControl = leading > 0 ? 'mine' : leading < 0 ? 'theirs' : 'neutral'
+    if (this.surface.dataset.control !== zoneControl) this.surface.dataset.control = zoneControl
+    // Equal totals leave grey felt. A one-sided roll has maximum colour, even on a 1.
+    const share = Math.abs(leading) / (total[0] + total[1] || 1)
+    if (share !== this.glowStrength) {
+      this.glowStrength = share
+      this.surface.style.setProperty('--dominance', String(share))
+    }
     for (const [i, side] of ([mine, enemy] as const).entries()) {
       const contender = this.control[i]
       inscribe(contender.pips, total[side])
@@ -565,6 +583,20 @@ export class Board {
                 `<span class="queued ${team(d.side === mine)} ${!i && s.rolling ? 'rolling' : ''}" title="${d.side === mine ? 'You' : this.remoteName} · ${d.element}">${d.element === 'void' ? icon('dice') : tile(d.element)}</span>`,
             )
             .join('')
+    }
+    if (this.cpuSupply) {
+      const ready = s.trays[enemy].filter((_, slot) => !s.spent[enemy].includes(slot))
+      const supplyKey = ready.join()
+      if (supplyKey !== this.supplyKey) {
+        this.supplyKey = supplyKey
+        this.cpuSupply.hidden = !ready.length
+        const label = `CPU reserve, ${ready.length} ${ready.length === 1 ? 'die' : 'dice'}: ${ready.join(', ')}`
+        this.cpuSupply.ariaLabel = ready.length ? label : null
+        this.cpuSupply.title = ready.length ? label : ''
+        this.cpuSupply.innerHTML = ready.length
+          ? `<span class="reserve-label" aria-hidden="true">CPU</span>${ready.map(tile).join('')}`
+          : ''
+      }
     }
     const tray = s.trays[mine].join() + '!' + s.round
     if (this.trayKey !== tray) {
@@ -642,7 +674,7 @@ export class Board {
           sound.cue('throw')
           this.silentRoll = true
         }
-        this.syncDice([...s.dice, flying], roll)
+        this.syncDice([...s.dice, flying], { duration: roll.duration, remain: roll.remain, round: s.round })
       } else this.syncDice(s.dice)
       this.slots.forEach((b, i) =>
         b.classList.toggle('counter', !!counterTarget(s, mine, s.trays[mine][this.traySlots[i]])),
@@ -705,7 +737,7 @@ export class Board {
     const button = this.slots[i]
     if (button && !button.disabled) this.act({ type: 'throw', slot: this.traySlots[i] })
   }
-  private syncDice(dice: Die[], flight?: { duration: number; remain: number }) {
+  private syncDice(dice: Die[], flight?: { duration: number; remain: number; round: number }) {
     const ids = new Set(dice.map((die) => die.id))
     const animateExit = !motionReduced()
     // Sample all outgoing positions before removing anything from the flex lanes.
@@ -778,7 +810,11 @@ export class Board {
             const duration = flightDuration(flight.duration)
             node.style.setProperty('--flight-duration', duration + 'ms')
             node.style.setProperty('--flight-delay', flight.remain - duration + 'ms')
-            node.style.setProperty('--flight-spin', (die.slot + die.rolled) % 2 ? '-1' : '1')
+            const motion = castMotion(die.slot, die.rolled, die.side, flight.round)
+            node.style.setProperty('--flight-spin', String(motion.spin))
+            node.style.setProperty('--flight-lift', String(motion.lift))
+            node.style.setProperty('--flight-turns', String(motion.turns))
+            node.style.setProperty('--flight-arc', String(motion.arc))
           }
           node.innerHTML = `<div class="landing" data-id="${die.id}" role="img"><span></span></div>
             <div class="life" aria-hidden="true"><i></i></div><i class="element-tag">${icon(die.element)}</i>`
@@ -874,12 +910,12 @@ export class Board {
         mine
           ? `<div class="choices">${
               offer
-                ? '<button id="accept" class="action primary">Wager</button><button id="cash" class="action">Pass</button>'
+                ? '<button id="accept" class="action primary">Wager</button><button id="cash" class="action">Safe Strike</button>'
                 : '<button id="roll" class="action primary">Roll</button>' +
                   (steal
                     ? ''
                     : '<button id="hold" class="action" ' + (!total ? 'disabled' : '') + '>Hold</button>')
-            }</div><small>${offer ? 'Pass to end the gem without a payout.' : steal ? 'A tie leaves the prize with the winner.' : 'Over ' + w.target + ' costs 6 HP.'}</small>`
+            }</div><small>${offer ? 'Safe Strike deals ' + w.damage + ' HP damage without a prize.' : steal ? 'A tie leaves the prize with the winner.' : 'Over ' + w.target + ' costs 6 HP.'}</small>`
           : '<p>Waiting for your rival…</p>'
       }
     </article>`

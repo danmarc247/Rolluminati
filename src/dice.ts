@@ -19,7 +19,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { Die, Element, Side } from './types'
 import { elements, flightDuration, boardLimit } from './types'
 import { motionReduced } from './preferences'
-import { dissolveDuration, dissolvePose, flightPose, FlightClock } from './flight'
+import { castMotion, dissolveDuration, dissolvePose, flightPose, FlightClock } from './flight'
 
 const enamel: Record<Element, string> = {
   water: '#134c80',
@@ -143,6 +143,7 @@ function carve(element: Element, anisotropy: number) {
 type Piece = {
   mesh: Mesh<RoundedBoxGeometry, MeshStandardMaterial>
   die: Die
+  motion: ReturnType<typeof castMotion>
   born: number
   duration: number
   hit: number
@@ -334,7 +335,7 @@ export function mountDice(host: HTMLElement) {
       update(
         _dice: Die[],
         _side: Side,
-        _flight?: { duration: number; remain: number },
+        _flight?: { duration: number; remain: number; round?: number },
         _dissolve?: boolean,
       ) {},
       holdFlight(_held: boolean) {},
@@ -443,7 +444,8 @@ export function mountDice(host: HTMLElement) {
       const airborne = die.id < 0
       const elapsed = (airborne ? clock.read(now) : now) - piece.born
       const t = reduced ? 1 : Math.max(0, Math.min(1, elapsed / piece.duration))
-      const path = flightPose(t)
+      const motion = piece.motion
+      const path = flightPose(t, motion)
       // A three-phase contact begins at rest, peaks over the first 90 ms
       // and settles into its new pip value without a one-frame jump.
       const recoil = reduced ? 1 : Math.min(1, Math.max(0, (now - piece.hit) / 306))
@@ -451,12 +453,11 @@ export function mountDice(host: HTMLElement) {
         recoil < 0.3
           ? 0.5 - 0.5 * Math.cos((Math.PI * recoil) / 0.3)
           : 0.5 + 0.5 * Math.cos((Math.PI * (recoil - 0.3)) / 0.7)
-      const h = size * (0.87 * path.height + 0.22 * kick)
-      const seed = die.slot * 17 + die.rolled * 7 + (local ? 0 : 19)
-      const spin = seed % 2 === 0 ? 1 : -1
+      const h = size * (motion.lift * path.height + 0.16 * kick)
+      const {spin} = motion
       const sense = local ? -1 : 1
-      const arc = spin * size * path.across * (0.73 + 0.18 * (seed % 4))
-      const origin = width * (0.32 + 0.36 * ((seed % 11) / 10))
+      const arc = spin * size * path.across * motion.arc
+      const origin = width * motion.origin
       const centreX = x + path.along * (origin - x) + arc
       // A newly restored die is already at rest. Only the Atelier throws
       // a group at once, from staggered origins near their own places.
@@ -466,19 +467,19 @@ export function mountDice(host: HTMLElement) {
       shadows.add(driftX, centreY, size, h)
       mesh.position.set(driftX, centreY + h * 0.49, size + h)
       mesh.rotation.set(
-        0.195 + kick * 0.43 + path.rock,
-        -0.21 + kick * 0.32,
-        spin * (0.045 + (seed % 5) * 0.032 + path.rock * 0.53),
+        0.195 + kick * 0.31 + path.rock,
+        -0.21 + kick * 0.2 - spin * path.rock * 0.45,
+        spin * (motion.lean + path.rock * 0.53),
       )
       // Spin about a single tilted axis. Interpolating three Euler angles
       // separately can reverse the apparent direction halfway through a roll.
       if (t < 1) {
-        axis.set(sense, spin * (0.34 + 0.085 * (seed % 6)), spin * 0.32).normalize()
-        const revolutions = (piece.duration < 600 ? 0.88 : 1.23) + (seed % 7) * 0.053
+        axis.set(sense, spin * motion.axisY, spin * motion.axisZ).normalize()
+        const revolutions = motion.turns * (piece.duration < 600 ? 0.84 : 1.15)
         rotation.setFromAxisAngle(axis, path.rotation * Math.PI * 2 * revolutions)
         mesh.quaternion.premultiply(rotation)
       }
-      mesh.scale.setScalar(size * 0.84 + h * 0.19)
+      mesh.scale.setScalar(size * 0.84 + h * 0.115)
       if ((t < 1 && (!airborne || !clock.held)) || recoil < 1 || point.moving) moving = true
     }
     for (const exit of exits) {
@@ -580,7 +581,7 @@ export function mountDice(host: HTMLElement) {
       clock.hold(held, performance.now())
       if (pieces.size) draw()
     },
-    update(dice: Die[], local: Side, flight?: { duration: number; remain: number }, dissolve = false) {
+    update(dice: Die[], local: Side, flight?: { duration: number; remain: number; round?: number }, dissolve = false) {
       const now = performance.now()
       const ids = new Set(dice.map((die) => die.id))
       let layoutChanged = false
@@ -640,6 +641,7 @@ export function mountDice(host: HTMLElement) {
         pieces.set(die.id, {
           mesh,
           die: { ...die },
+          motion: castMotion(die.slot, die.rolled, die.side, flight?.round),
           local: die.side === local,
           born: start,
           duration,

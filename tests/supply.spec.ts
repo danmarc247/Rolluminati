@@ -1,0 +1,158 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { act, advance, createGame } from '../src/engine'
+import { parseSoloSnapshot, soloSaveKey } from '../src/snapshot'
+import { defaultTray } from '../src/types'
+import type { State } from '../src/types'
+
+const six = () => .99
+const supply = (page: Page) => page.locator('.cpu-supply')
+
+async function openSaved(page: Page, state: State) {
+  const saved = JSON.stringify({ state, cast: [0, 3], level: 'easy' })
+  expect(parseSoloSnapshot(saved, 4)).toBeTruthy()
+  await page.addInitScript(({ key, saved }) => {
+    localStorage.setItem(key, saved)
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      this.muted = true
+      return play.call(this)
+    }
+  }, { key: soloSaveKey, saved })
+  await page.goto('/')
+  await page.locator('#solo').press('Enter')
+  await expect(page.locator('#continue')).toBeVisible()
+  await page.clock.install()
+  await page.clock.pauseAt(new Date(Date.now() + 1000))
+  await page.locator('#continue').press('Enter')
+  await expect(page.locator('.board')).toBeVisible()
+  await page.clock.fastForward(3100)
+  await expect(page.locator('.board')).toHaveClass(/\blive\b/)
+}
+
+async function clearOfCombat(page: Page) {
+  const layout = await supply(page).evaluate((row) => {
+    const rect = row.getBoundingClientRect()
+    const zone = row.parentElement!.getBoundingClientRect()
+    const tiles = [...row.querySelectorAll('.tile')].map((tile) => tile.getBoundingClientRect())
+    const combatants = [...row.parentElement!.querySelectorAll('.spot, .round-dial')]
+    return {
+      inside: rect.left >= zone.left && rect.right <= zone.right && rect.top >= zone.top,
+      minimumSize: Math.min(...tiles.map((tile) => tile.width)),
+      rowWidth: rect.width,
+      rowHeight: rect.height,
+      rows: new Set(tiles.map((tile) => Math.round(tile.top))).size,
+      overlaps: combatants.filter((element) => {
+        const box = element.getBoundingClientRect()
+        return rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top
+      }).length,
+    }
+  })
+  expect(layout.inside).toBe(true)
+  expect(layout.minimumSize).toBeGreaterThanOrEqual(10)
+  expect(layout.rows).toBe(1)
+  expect(layout.overlaps).toBe(0)
+  return layout
+}
+
+test('CPU reserve fits eleven enamel faces on compact phones in both lighting modes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const state = createGame([defaultTray, defaultTray], six)
+  for (const [segment, reward] of ['grant-generic', 'grant-random', 'grant-counter'].entries()) {
+    const original = state.gems.findIndex((gem) => gem.reward === reward)
+    ;[state.gems[segment], state.gems[original]] = [state.gems[original], state.gems[segment]]
+    assertThrow(segment)
+    advance(state, 10_000, six)
+  }
+  advance(state, 3_000, six)
+  // Refill the awarded hand to test the display's maximum visual capacity.
+  state.spent[1] = []
+  await openSaved(page, state)
+  await expect(supply(page)).toHaveAccessibleName(`CPU reserve, 11 dice: ${state.trays[1].join(', ')}`)
+  await expect(supply(page).locator('.tile')).toHaveCount(11)
+  await expect(supply(page).locator('button')).toHaveCount(0)
+  const measurements = []
+  for (const viewport of [{ width: 320, height: 568 }, { width: 667, height: 375 }]) {
+    await page.setViewportSize(viewport)
+    await expect(supply(page).locator('.tile')).toHaveCount(11)
+    const before = await clearOfCombat(page)
+    await page.locator('#light').press('Enter')
+    await expect(page.locator('.board')).toHaveAttribute('data-light', viewport.width === 320 ? 'day' : 'night')
+    const after = await clearOfCombat(page)
+    expect(after).toEqual(before)
+    measurements.push({ ...viewport, ...after })
+    await page.clock.runFor(40)
+    await expect(page.locator('#light')).toBeEnabled()
+  }
+  await test.info().attach('CPU reserve geometry', {
+    body: JSON.stringify(measurements, null, 2),
+    contentType: 'application/json',
+  })
+
+  function assertThrow(slot: number) {
+    if (!act(state, 1, { type: 'throw', slot }, six)) throw new Error('Could not construct granted CPU hand')
+  }
+})
+
+test('the known element leaves the miniatures as soon as the CPU spends it', async ({ page }) => {
+  const state = createGame([defaultTray, defaultTray], six)
+  state.spent[1] = [0, 1, 2, 3, 4, 5, 6]
+  await openSaved(page, state)
+  await expect(supply(page)).toHaveAccessibleName('CPU reserve, 1 die: grass')
+  await expect(supply(page).locator('.tile.grass')).toHaveCount(1)
+  await expect.poll(async () => {
+    await page.clock.fastForward(350)
+    return supply(page).isHidden()
+  }).toBe(true)
+  await expect(supply(page).locator('.tile')).toHaveCount(0)
+  await expect(page.locator('.queued.theirs .tile.grass')).toBeVisible()
+})
+
+test('a friendly lead gives the zone a blue wash in both palettes with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const state = createGame([defaultTray, defaultTray], six)
+  expect(act(state, 0, { type: 'throw', slot: 0 }, six)).toBe(true)
+  advance(state, 650, six)
+  await openSaved(page, state)
+  const zone = page.locator('.zone')
+  await expect(zone).toHaveAttribute('data-control', 'mine')
+  await expect(zone).toHaveCSS('background-image', /rgba?\(30, 144, 255/)
+  await expect(zone).toHaveCSS('--dominance', '1')
+  await expect(page.locator('.total.mine b')).toHaveText('6')
+  await expect(page.locator('.total.theirs b')).toHaveText('0')
+  await page.locator('#light').press('Enter')
+  await expect(zone).toHaveCSS('background-image', /rgba?\(30, 144, 255/)
+  await expect(zone).toHaveAttribute('data-control', 'mine')
+})
+
+test('private rooms omit the CPU reserve for both seats', async ({ page, context }) => {
+  const guest = await context.newPage()
+  try {
+    await Promise.all([page.goto('/'), guest.goto('/')])
+    await page.locator('#duel').press('Enter')
+    await page.locator('#create').press('Enter')
+    const roomCode = page.locator('#room-code')
+    await expect(roomCode).toHaveText(/[A-HJ-NP-Z2-9]{6}/)
+    const code = (await roomCode.innerText()).match(/[A-HJ-NP-Z2-9]{6}/)![0]
+    await guest.locator('#duel').press('Enter')
+    await guest.getByRole('textbox', { name: 'Room code' }).fill(code)
+    await guest.getByRole('button', { name: 'Join room' }).press('Enter')
+    for (const peer of [page, guest]) {
+      await expect(peer.locator('.board')).toBeVisible()
+      await expect(supply(peer)).toHaveCount(0)
+      await expect(peer.locator('.zone')).toHaveAttribute('data-control', 'neutral')
+      await expect(peer.locator('.zone')).toHaveCSS('background-image', /rgba?\(119, 121, 134/)
+    }
+    await page.locator('.tray .slot').first().click()
+    await expect(page.locator('.zone')).toHaveAttribute('data-control', 'mine')
+    await expect(guest.locator('.zone')).toHaveAttribute('data-control', 'theirs')
+    await expect(guest.locator('.zone')).toHaveCSS('background-image', /rgba?\(255, 69, 0/)
+    const face = await page.locator('.total.mine b').textContent()
+    expect(face).toMatch(/^[1-6]$/)
+    await expect(page.locator('.total.theirs b')).toHaveText('0')
+    await expect(guest.locator('.total.mine b')).toHaveText('0')
+    await expect(guest.locator('.total.theirs b')).toHaveText(face!)
+  } finally {
+    await guest.close()
+  }
+})

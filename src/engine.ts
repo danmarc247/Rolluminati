@@ -251,8 +251,10 @@ function resolveGem(s: State, rng: () => number) {
 function finishWager(s: State, result: 'cash-out' | 'stolen' | 'bust' | 'paid', rng: () => number) {
   const wager = s.wager!
   const owner = wager.owner
-  if (result === 'cash-out') record(s, 'pass', owner)
-  else if (result === 'stolen') record(s, 'stolen', opponent(owner))
+  if (result === 'cash-out') {
+    s.gems[s.segment].damage = hurt(s, opponent(owner), wager.damage)
+    record(s, 'pass', owner)
+  } else if (result === 'stolen') record(s, 'stolen', opponent(owner))
   else if (result === 'bust') {
     record(s, 'bust', owner, 6)
     hurt(s, owner, 6)

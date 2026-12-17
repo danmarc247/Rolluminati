@@ -26,18 +26,36 @@ function openWager(owner: Side, target: number, inventory?: State['inventory']) 
   return state
 }
 
-test('wager targets include each integer from 6 through 16; safe choice pays no damage', () => {
+test('wager targets include each integer from 6 through 16 and cashing out deals damage without a prize', () => {
   for (let target = 6; target <= 16; target++) {
-    const s = openWager(0, target)
-    assert.equal(act(s, 1, { type: 'cash-out' }), false)
-    assert.equal(act(s, 0, { type: 'roll' }), false)
-    assert.ok(act(s, 0, { type: 'cash-out' }))
+    const owner: Side = target % 2 === 0 ? 0 : 1
+    const rival = owner === 0 ? 1 : 0
+    const s = openWager(owner, target)
+    assert.equal(act(s, rival, { type: 'cash-out' }), false)
+    assert.equal(act(s, owner, { type: 'roll' }), false)
+    assert.ok(act(s, owner, { type: 'cash-out' }))
     assert.equal(s.phase, 'play')
-    assert.deepEqual(s.hp, [100, 100])
+    assert.equal(s.hp[owner], 100)
+    assert.equal(s.hp[rival], 77)
+    assert.equal(s.gems[0].damage, 23)
+    assert.deepEqual(s.inventory, [[], []])
     assert.equal(s.events.at(-1)?.kind, 'pass')
   }
 })
 
+test('lethal cash-out damage respects Feather before resolving knockout', () => {
+  for (const revive of [false, true]) {
+    const s = openWager(1, 10, [revive ? ['feather'] : [], []])
+    s.hp[0] = 5
+    assert.ok(act(s, 1, { type: 'cash-out' }))
+    assert.deepEqual(s.hp, [revive ? 10 : 0, 100])
+    assert.equal(s.gems[0].damage, 5)
+    assert.equal(s.winner, revive ? null : 1)
+    assert.equal(s.phase, revive ? 'play' : 'over')
+    assert.deepEqual(s.inventory, [[], []])
+    assert.equal(s.events.find((event) => event.kind === 'pass')?.side, 1)
+  }
+})
 test('an exact hit pays full segment damage and one item, only once', () => {
   for (const full of [false, true]) {
     const s = openWager(0, 11, full ? [['void', 'feather'], []] : [['void'], []])

@@ -185,13 +185,16 @@ test('private rooms pair two players and apply only valid actions on the assigne
   action(guest, { type: 'throw', slot: 0 }, 0)
   await both(state => state.round === 2 && state.rolling?.slot === 0)
   now = 73000
-  await both(state => state.round === 2 && state.wager?.phase === 'offer')
+  const offered = await both(state => state.round === 2 && state.wager?.phase === 'offer')
   assert.notEqual(guards.wager, offerGuard)
   action(host, { type: 'cash-out' }, 1, guards.wager)
   await expectStale(guest, { type: 'cash-out' }, offerGuard, state => state.wager?.phase === 'offer')
   action(guest, { type: 'cash-out' }, 0, guards.wager)
   const cashed = await both(state => state.round === 2 && state.wager === null && state.segment === 1)
   assert.deepEqual(cashed.inventory[1], ['void', 'potion'])
+  assert.equal(cashed.hp[0], offered.hp[0] - offered.wager!.damage)
+  assert.equal(cashed.hp[1], offered.hp[1])
+  assert.equal(cashed.gems[0].damage, offered.wager!.damage)
   assert.equal(cashed.events.filter(event => event.kind === 'pass').at(-1)?.side, 1)
 
   guest.ws.close()

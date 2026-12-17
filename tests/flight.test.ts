@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { flightPose, FlightClock } from '../src/flight'
+import { castMotion, flightPose, FlightClock } from '../src/flight'
 import { flightDuration, openingRollDuration, standardRollDuration } from '../src/types'
 
 test('flight and reveal share the two V1 deadlines', () => {
@@ -53,4 +53,30 @@ test('a resumed three-dimensional throw loses no flight time during holds or rep
   clock.hold(false, 3521)
   assert.equal(clock.read(3800) - born, 800)
   assert.equal(clock.held, false)
+})
+
+test('motion varies by roll without gameplay RNG, losing energy through contacts and finishing at rest', () => {
+  const arcs = new Set<number>()
+  for (const side of [0, 1]) for (let slot = 0; slot < 11; slot++) for (let face = 1; face <= 6; face++) {
+    const motion = castMotion(slot, face, side, 2)
+    assert.deepEqual(motion, castMotion(slot, face, side, 2))
+    assert.notEqual(motion.first, castMotion(slot, face, side, 3).first)
+    arcs.add(motion.first)
+    const {first, second} = motion
+    assert.ok(first > 0.53 && first < second && second < 1)
+    assert.equal(flightPose(first, motion).height, 0)
+    assert.equal(flightPose(second, motion).height, 0)
+    const peaks = [first/2, (first + second)/2, (second + 1)/2].map(t=>flightPose(t,motion).height)
+    assert.ok(peaks[0] > peaks[1] && peaks[1] > peaks[2] && peaks[2] > 0)
+    for (const contact of [first, second, 1]) {
+      const after = flightPose(Math.min(1, contact + 1e-6), motion)
+      const before = flightPose(contact - 1e-6, motion)
+      for (const key of ['height', 'rotation', 'rock', 'along', 'across'] as const) {
+        assert.ok(Math.abs(after[key] - before[key]) < 0.00002)
+      }
+    }
+    const finish = flightPose(0.9999, motion)
+    assert.ok(finish.rotation < 0.000001 && finish.height < 0.000001)
+  }
+  assert.equal(arcs.size, 132)
 })

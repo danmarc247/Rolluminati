@@ -2,6 +2,8 @@
 
 Dillon’s explicit design notes govern the rebuild. The published prototype helps settle questions left open by the notes. The [playable rules](../RULES.md) describe the build, including the complete damage table. This comparison records evidence and unresolved design questions. It does not propose a new mechanic.
 
+**Text and structure differ.** The detailed inventory covers [setup and menus](TEXT-SETUP.md), [battle and wagers](TEXT-COMBAT.md), and [recaps, progression and scores](TEXT-OUTCOMES.md). See the [original](https://rolluminati.netlify.app/) for its wording. Additional controls, character names, room play, tutorial and the absence of speech in this version affect multiple screens.
+
 ## What the two versions agree on
 
 - An empty or tied zone awards no time. A lone 1 takes it. Every whole second, the higher total earns exactly one second of control. The crest on the left belongs to the player. The original renders the lead blue for the player, orange-red for the CPU, and grey for neither. The glow scales with the difference in totals divided by the combined total.
@@ -12,14 +14,14 @@ Dillon’s explicit design notes govern the rebuild. The published prototype hel
 - Potion heals up to 20. Feather revives at 10. Charm raises each of the next three ordinary faces to at least 3. An unspent charge stays with the item when disarmed at a round break. Void clears both sides. A grant aimed against the rival samples a remaining elemental slot, excludes Generic and falls back to a random element if necessary.
 - Exhibition permits mirror matches. Campaign draws the other three duelists in random order followed by the player’s mirror. The stage items are Charm, Potion, Feather and Void in order. A new challenger restores both sides to 100 HP. Endless avoids mirrors and gives the rival two different items. Victories add remaining player HP to the run score. The leaderboard is local.
 
-## Decisions for Dillon
+## Designer rulings and open decisions
 
 | Question | Designer description or visible text | Published implementation | Current build |
 | --- | --- | --- | --- |
-| When does a hit land? | The example describes a continuous stream of fire. | The clock records control each second. Ordinary HP settles at the ten-second boundary. | Same. Ongoing light and control feedback have no separate HP effect. |
+| When does a hit land? | Dillon confirmed that HP falls only at gem resolution. | The clock records control each second. Ordinary HP settles at the ten-second boundary. | Same. Ongoing light and control feedback have no separate HP effect. |
 | How long is a die live? | Dillon specifies ten seconds. | Starts at ten, scores before decrement, and scores again when already at zero. A 0.65 s landing can contribute at seconds 1–11. | Exactly ten combat seconds. The same die scores at seconds 1–10 and expires at 10.65 s. |
-| What if the claimant busts? | The first description offered a steal on bust. | Bust costs the claimant 6 HP and ends the wager. A steal follows a hold or third short roll only. | Follows the published result until Dillon rules otherwise. |
-| Does Cash Out deal damage? | The original prompt offers a safe strike. | The result branch closes without damage or item. | No payout. |
+| What if the claimant busts? | Dillon confirmed that it depends on the random stake. A stolen multiplier can send the hit back at the claimant. | Bust costs the claimant 6 HP and ends the wager. A steal follows a hold or third short roll only. | The old risk branch remains pending exact odds, multipliers and steal conditions. |
+| Does Cash Out deal damage? | Dillon confirmed a safe normal attack. | The result branch closes without damage or item. | Safe Strike deals normal damage and no item. |
 | What does a steal win? | The opening description mentions wagering for damage or items. | An exact target or failed steal pays grade damage plus an item if space permits. A successful steal denies both. The stealer receives neither. | Same. The stealer must strictly beat the bank without exceeding the target. An equal bank on the final roll fails. |
 | Should both sides lose at once? | No explicit tie breaker for a simultaneous knockout. | The finalizer awards the CPU the win when it sees both at zero. | Check both Feathers first. If neither survives, the second seat wins. That is the CPU or private guest. |
 
@@ -50,9 +52,9 @@ On 17 December 2026 the [published game](https://rolluminati.netlify.app/) still
 | --- | ---: | --- |
 | Gem evaluation | 66 of 66 agree | Every pair of nonnegative controlled-second counts summing to at most ten. Compared winner, tie, grade, grade score and purity. |
 | Two-die contacts | 2,592 of 2,592 agree | All six types and all six faces on each side, both throwing orders. Compared each surviving die’s owner, element and value. |
-| Wager decisions | 16,458 of 16,458 agree | 2,724 distinct decision states for targets 6–16. Compared offer, legal holds, all six faces, player to act, bank, rolls and terminal result mapping using a full-purity, player-owned offer with free inventory. |
+| Wager decisions | 16,447 agree, 11 deliberate differences | 2,724 distinct decision states for targets 6–16. Compared offer, legal holds, all six faces, player to act, bank, rolls and terminal result mapping using a full-purity, player-owned offer with free inventory. |
 
-These comparisons ran the published grading, contact and wager decision functions in isolation against the rebuild’s public actions. The wager check merged equivalent states by target, phase, totals and roll counts. It checked terminal effects against the independently inspected payout mapping. It did not replay the full browser for each input or measure timing. Ongoing tests include [payouts and contacts](../tests/parity.test.ts), [Dillon’s examples](../tests/battle-audit.test.ts), [round and queue boundaries](../tests/regressions.test.ts), [CPU decisions](../tests/cpu-timing.test.ts) and [browser wagers](../tests/play.spec.ts).
+These comparisons ran the published grading, contact and wager decision functions in isolation against the rebuild’s public actions. All 16,458 transitions matched the prototype before the designer correction. The 11 pass cases now deal normal damage, one for each target from 6 to 16. The wager check merged equivalent states by target, phase, totals and roll counts. It checked terminal effects against the independently inspected payout mapping. It did not replay the full browser for each input or measure timing. Ongoing tests include [payouts and contacts](../tests/parity.test.ts), [Dillon’s examples](../tests/battle-audit.test.ts), [round and queue boundaries](../tests/regressions.test.ts), [CPU decisions](../tests/cpu-timing.test.ts) and [browser wagers](../tests/play.spec.ts).
 
 ### Timing observations
 

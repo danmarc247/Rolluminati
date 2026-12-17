@@ -429,7 +429,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     if (!ended && s.phase === 'over') finish()
   }
   function beforeWager() {
-    return s.wager ? { board: { ...s }, event: s.events.at(-1)?.id ?? 0 } : undefined
+    return s.wager ? { board: { ...s }, hp: [...s.hp], event: s.events.at(-1)?.id ?? 0 } : undefined
   }
   function acknowledgeResult(before: ReturnType<typeof beforeWager>) {
     if (!before || s.wager) return false
@@ -440,7 +440,10 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     const outcome = events.find((event) => event.kind === 'pass' || event.kind === 'stolen' || event.kind === 'bust')
     const damage = events.find((event) => event.kind === 'hit')?.amount ?? 0
     const prize = events.find((event) => event.kind === 'prize')?.item
-    const face = events.find((event) => event.kind === 'roll')?.amount
+    const rollTotal = wager.rolls.reduce((sum, roll) => sum + roll, 0)
+    const revived = events.find((event) => event.kind === 'item' && event.item === 'feather')
+    const hitSide = outcome?.kind === 'bust' ? wager.owner : 1 - wager.owner
+    const target = hitSide === me ? 'Your HP' : names[game.cast[hitSide]] + '’s HP'
     const owner = wager.owner === me ? 'You' : names[game.cast[wager.owner]]
     const rival = wager.owner === me ? names[game.cast[1 - me]] : 'You'
     const prizeNames = {
@@ -452,8 +455,8 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     let title = 'Wager won'
     let detail = `${owner} won the wager and dealt ${damage} HP damage.`
     if (outcome?.kind === 'pass') {
-      title = 'Wager passed'
-      detail = `${owner} passed. No damage or prize.`
+      title = 'Safe Strike'
+      detail = `${owner} dealt ${damage} HP damage. No prize.`
     } else if (outcome?.kind === 'stolen') {
       title = 'Wager stolen'
       detail = `${rival} stole the wager. No damage or prize.`
@@ -475,14 +478,20 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     store()
     popup(
       title,
-      `<div class="stack"><p>${detail}</p>
-        ${face ? `<p>Final roll · ${face}</p>` : ''}
+      `<div class="stack wager-receipt">
+        <p>${detail}</p>
+        ${wager.rolls.length ? `<p>${wager.rolls.join(' + ')}${wager.rolls.length > 1 ? ' = ' + rollTotal : ''} · Target ${wager.target}${wager.bank ? ' · Bank ' + wager.bank : ''}</p>` : ''}
+        ${damage ? `<strong>${target} · ${before.hp[hitSide]} → ${s.hp[hitSide]}</strong>` : ''}
+        ${revived ? '<p>Revive Feather restored 10 HP.</p>' : ''}
         ${outcome ? '' : `<p>${prize ? 'Prize won · ' + prizeNames[prize] : 'Inventory full. The item was left behind.'}</p>`}
         <button id="wager-continue" class="action primary">Continue</button></div>`,
       null,
       'Wager result',
     )
     const next = get<HTMLButtonElement>('#wager-continue')
+    next.onkeydown = (event) => {
+      if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault()
+    }
     next.onclick = () => {
       if (!acknowledgingWager || closed) return
       acknowledgingWager = false

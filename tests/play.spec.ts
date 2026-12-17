@@ -161,24 +161,30 @@ test('a bust costs six HP and waits for Continue before resuming the sampled clo
   await expect(page.locator('#clock')).toHaveText('0:49')
 })
 
-test('a lethal wager waits for acknowledgment before showing the knockout', async ({ page }) => {
-  const game = heldGem('wager')
-  game.hp[1] = 4
-  advance(game, 200, () => 0)
-  await load(page, game)
-  await tap(page, 'r')
-  await tap(page, 'r')
-  await expect(page.locator('#heading')).toHaveText('Wager won')
-  await expect(page.locator('#panel')).toContainText('dealt 4 HP damage')
-  await expect(page.locator('#panel')).toContainText('Healing Potion')
-  await page.clock.fastForward(2000)
-  await expect(page.locator('#heading')).toHaveText('Wager won')
-  await expect(page.locator('.outcome')).toHaveCount(0)
-  await page.locator('#wager-continue').press('Enter')
-  await page.clock.fastForward(925)
-  await expect(page.locator('.outcome')).toContainText('Renard wins in round 1.')
-  expect(await page.evaluate((k) => localStorage.getItem(k), soloSaveKey)).toBeNull()
-})
+for (const safe of [false, true]) {
+  const title = safe ? 'Safe Strike' : 'Wager won'
+  test(`a lethal ${title} waits for acknowledgment before showing the knockout`, async ({ page }) => {
+    const game = heldGem('wager')
+    game.hp[1] = 4
+    advance(game, 200, () => 0)
+    await load(page, game)
+    if (safe) await tap(page, 'h')
+    else {
+      await tap(page, 'r')
+      await tap(page, 'r')
+    }
+    await expect(page.locator('#heading')).toHaveText(title)
+    await expect(page.locator('#panel')).toContainText('dealt 4 HP damage')
+    await expect(page.locator('#panel')).toContainText(safe ? 'No prize.' : 'Healing Potion')
+    await page.clock.fastForward(2000)
+    await expect(page.locator('#heading')).toHaveText(title)
+    await expect(page.locator('.outcome')).toHaveCount(0)
+    await page.locator('#wager-continue').press('Enter')
+    await page.clock.fastForward(925)
+    await expect(page.locator('.outcome')).toContainText('Renard wins in round 1.')
+    expect(await page.evaluate((k) => localStorage.getItem(k), soloSaveKey)).toBeNull()
+  })
+}
 
 test('knockout clears the save and rematch resets damage, hand and timer', async ({ page }) => {
   const game = heldGem('damage')
@@ -203,4 +209,21 @@ test('the enabled elemental counter catches light and its rim clears on use', as
   await slot.click({ force: true })
   await expect(slot).toBeDisabled()
   await expect(slot.locator('.tile')).not.toHaveCSS('filter', /drop-shadow/)
+})
+
+test('a quick CPU safe strike stays readable until the player continues', async ({ page }) => {
+  const game = heldGem('wager', 1)
+  advance(game, 200, six)
+  await load(page, game)
+  await page.clock.fastForward(800)
+  await expect(page.locator('#heading')).toHaveText('Safe Strike')
+  await expect(page.locator('.wager-receipt')).toContainText('Blaireau dealt 23 HP damage')
+  await expect(page.locator('.wager-receipt strong')).toHaveText('Your HP · 100 → 77')
+  await page.locator('#wager-continue').dispatchEvent('keydown', { key: 'Enter', repeat: true })
+  await page.clock.fastForward(60_000)
+  await expect(page.locator('#wager-continue')).toBeFocused()
+  await expect(page.locator('#clock')).toHaveText('0:50')
+  await tap(page, 'Enter')
+  await page.clock.fastForward(1100)
+  await expect(page.locator('#clock')).toHaveText('0:49')
 })

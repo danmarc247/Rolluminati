@@ -59,7 +59,7 @@ test('the five tutorial lessons can be completed using their practice controls',
   await expect(status).toContainText('gained a Generic die')
   await next.click()
   await expect(panel.getByRole('heading', { name: 'Play the wager' })).toBeVisible()
-  await expect(panel.getByRole('button', { name: 'Cash out' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Safe Strike' })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Roll', exact: true })).toHaveCount(0)
   await panel.getByRole('button', { name: 'Stake', exact: true }).click()
   const hold = panel.getByRole('button', { name: 'Hold', exact: true })
@@ -172,7 +172,7 @@ test('a CPU duel accepts click and number keys and resumes from a saved pause', 
 })
 
 for (const stake of [false, true]) {
-  test(`a saved V1 wager can ${stake ? 'pay on the exact target' : 'pass without paying'}`, async ({
+  test(`a saved V1 wager can ${stake ? 'pay on the exact target' : 'deal ordinary damage with Safe Strike'}`, async ({
     page,
   }) => {
     const state = createGame([defaultTray, defaultTray], () => 0.99)
@@ -206,18 +206,19 @@ for (const stake of [false, true]) {
       await wager.locator('#roll').click()
       await expect(page.locator('#flash .final-face')).toHaveAccessibleName('Final roll 6')
     } else {
-      await wager.locator('#cash').click()
+      await expect(wager).toContainText(`Safe Strike deals ${damage} HP damage without a prize.`)
+      await wager.getByRole('button', { name: 'Safe Strike' }).click()
     }
     await expect(wager).toBeHidden()
-    await expect(page.locator('#heading')).toHaveText(stake ? 'Wager won' : 'Wager passed')
-    await expect(page.locator('#panel')).toContainText(stake ? 'Healing Potion' : 'No damage or prize.')
+    await expect(page.locator('#heading')).toHaveText(stake ? 'Wager won' : 'Safe Strike')
+    await expect(page.locator('#panel')).toContainText(stake ? 'Healing Potion' : `You dealt ${damage} HP damage. No prize.`)
     await page.locator('#wager-continue').click()
 
     await page.locator('#table-menu').click()
     await page.locator('#save-exit').click()
     const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, soloSaveKey)
     expect(saved.segment).toBe(1)
-    expect(saved.hp).toEqual([100, stake ? 100 - damage : 100])
+    expect(saved.hp).toEqual([100, 100 - damage])
     expect(saved.inventory[0]).toEqual(stake ? ['potion'] : [])
   })
 }

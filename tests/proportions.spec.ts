@@ -102,11 +102,9 @@ test('the two printed covers keep their native ratios through focus, lighting ch
         expect(Math.abs(info.width - before[i].width)).toBeLessThan(0.5)
         expect(Math.abs(info.height - before[i].height)).toBeLessThan(0.5)
       }
-      const error = await page.locator('.lake-paint').evaluate((el) => {
-        const { width, height } = el.getBoundingClientRect()
-        return Math.abs((width * 820) / 1024 - height)
-      })
-      expect(error).toBeLessThan(0.5)
+      // The unbroken lower pane must remain part of the same registered Vitrail plate.
+      await expect(page.locator('.day-print .lake')).toHaveCount(0)
+      await expect(page.locator('.day-print > picture img')).toHaveCount(1)
     })
   }
 })

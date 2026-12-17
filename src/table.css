@@ -330,7 +330,7 @@
 }
 .board .element-tag {
   background: radial-gradient(circle at 32% 22%, #fff3, #0003 70%), var(--die);
-  color: #fff3d4;
+  color: var(--pip, #fff3d4);
   border-color: #dab278;
   box-shadow:
     0 0 0 1px #271406,
@@ -683,9 +683,6 @@
 }
 .board .choices #cash {
   --gx1: 514;
-}
-.generic {
-  --die: #846440;
 }
 .tile.generic {
   --ix: 777;

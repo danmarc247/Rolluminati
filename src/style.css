@@ -289,24 +289,8 @@ a {
 .flame {
   left: 79.7%;
   top: 46.3%;
-  width: 18%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  background: radial-gradient(#ffe49e88 0%, #ff94314a 18%, #fc6f1000 68%);
-  animation: flicker 2.73s ease-in-out infinite alternate;
-}
-.flame:before {
-  content: '';
-  position: absolute;
-  left: 48%;
-  top: 38%;
-  width: 5%;
-  height: 19%;
-  background: #ffedab;
-  border-radius: 90% 5% 70% 30%;
-  box-shadow: 0 0 8px #f97e26;
-  animation: swish 1.47s ease-in-out infinite alternate;
-  transform-origin: 50% 100%;
 }
 .motes {
   z-index: -1;
@@ -335,35 +319,6 @@ a {
   62% { transform: translate(2.4%, .3%); }
   65%, 84% { transform: translate(-.5%, -.6%); }
   90% { transform: translate(.6%, .9%); }
-}
-@keyframes flicker {
-  0%,
-  73% {
-    opacity: 0.47;
-  }
-  12%,
-  42%,
-  80% {
-    opacity: 0.89;
-  }
-  30%,
-  55% {
-    opacity: 0.63;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-@keyframes swish {
-  0% {
-    transform: scaleY(0.9) skew(-7deg);
-  }
-  38% {
-    transform: scaleY(1.2) skew(9deg);
-  }
-  100% {
-    transform: scaleY(0.81) skew(4deg);
-  }
 }
 @keyframes beat {
   0%,
@@ -422,7 +377,6 @@ a {
   .flame {
     left: 45.1%;
     top: 68.1%;
-    width: 10%;
   }
 }
 @media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/5) {
@@ -767,19 +721,24 @@ dialog p b {
   border-radius: 6px;
 }
 .water {
-  --die: #2678a4;
+  --die: #66aaff;
 }
 .fire {
-  --die: #b7472c;
+  --die: #ff6666;
 }
 .grass {
-  --die: #4a804c;
+  --die: #228b22;
 }
 .ground {
-  --die: #986335;
+  --die: #8b4513;
 }
 .electric {
-  --die: #8561a4;
+  --die: #ffff00;
+  --pip: #281b0a;
+}
+.generic {
+  --die: #cccccc;
+  --pip: #201d24;
 }
 .tile {
   display: grid;

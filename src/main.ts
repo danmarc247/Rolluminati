@@ -8,7 +8,7 @@ import '@fontsource/almendra/latin-400.css'
 import '@fontsource/grenze-gotisch/latin-500.css'
 import './style.css'
 import './enamel.css'
-import { daylightFace, lake } from './daylight'
+import { daylightFace } from './daylight'
 import { animateCover } from './cover'
 import { atmosphere } from './ambient'
 import { fleuron, muteStroke, names, portrait } from './art'
@@ -38,6 +38,7 @@ function scene(name: string) {
   return `<picture><source media="(max-aspect-ratio: 1/1)" srcset="/art/${name}-mobile.webp"><img alt="" fetchpriority="${name === 'opening' ? 'high' : 'low'}" src="/art/${name}.webp" draggable="false"></picture>`
 }
 const spark = '<i class="flash" aria-hidden="true"></i>'
+const dayMedallion = '<i class="day-medallion" aria-hidden="true"></i>'
 
 export function home() {
   closePanel()
@@ -66,9 +67,9 @@ export function home() {
       ${fleuron}
       <div class="tools">
         <button id="eclipse" aria-label="Switch to ${day ? 'night' : 'day'}" title="Day / Night"><i aria-hidden="true" class="sun-sparks"></i></button>
-        <button id="art" aria-label="Art gallery" title="Art gallery">${spark}</button>
-        <button id="sound" title="Music" aria-label="${prefs.music ? 'Mute' : 'Play'} music">${muteStroke}</button>
-        <button id="settings" title="Settings" aria-label="Settings"><i class="gear"></i>${spark}</button>
+        <button id="art" aria-label="Art gallery" title="Art gallery">${dayMedallion}${spark}</button>
+        <button id="sound" title="Music" aria-label="${prefs.music ? 'Mute' : 'Play'} music">${dayMedallion}${muteStroke}</button>
+        <button id="settings" title="Settings" aria-label="Settings">${dayMedallion}<i class="gear">${dayMedallion}</i>${spark}</button>
       </div>
     </nav>
   </section>`
@@ -129,7 +130,6 @@ export function home() {
   const paper = get('.paper', cover)
   const switcher = get<HTMLButtonElement>('#eclipse')
   animateCover(cover)
-  lake(cover)
   let nightPicture = get<HTMLPictureElement>(':scope > picture', paper)
   let dayPicture = get<HTMLPictureElement>('.day-print picture', paper)
   gild(get('img', nightPicture), false)

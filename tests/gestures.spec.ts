@@ -18,12 +18,12 @@ test('only the exposed cover plate moves between dissolves', async ({ page }) =>
   const cover = page.locator('.cover.paired')
   const night = cover.locator('.paper > .players .portrait-motion .muzzle')
   const day = cover.locator('.day-print .portrait-motion .muzzle')
-  const lake = cover.locator('.day-print .lake .lily.left')
+  const poppy = cover.locator('.day-print .portrait-motion [data-poppy="footnote"] i')
   const sky = cover.locator('#eclipse')
   const expectRest = async (light: 'night' | 'day') => {
     await expect(night).toHaveCSS('animation-play-state', light === 'night' ? 'running' : 'paused')
     await expect(day).toHaveCSS('animation-play-state', light === 'day' ? 'running' : 'paused')
-    await expect(lake).toHaveCSS('animation-play-state', light === 'day' ? 'running' : 'paused')
+    await expect(poppy).toHaveCSS('animation-play-state', light === 'day' ? 'running' : 'paused')
   }
   await expectRest('night')
   for (const light of ['day', 'night'] as const) {

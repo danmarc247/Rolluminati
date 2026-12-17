@@ -21,13 +21,14 @@ import { elements, flightDuration, boardLimit } from './types'
 import { motionReduced } from './preferences'
 import { castMotion, dissolveDuration, dissolvePose, flightPose, FlightClock } from './flight'
 
+// Reference combat face pigments, before table lighting and the brass ridge.
 const enamel: Record<Element, string> = {
-  water: '#134c80',
-  fire: '#9e1d18',
-  grass: '#12613e',
-  ground: '#8f4917',
-  electric: '#5a267f',
-  generic: '#866236',
+  water: '#1e90ff',
+  fire: '#ff4500',
+  grass: '#228b22',
+  ground: '#8b4513',
+  electric: '#ffff00',
+  generic: '#ffffff',
 }
 const pips = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]]
 const faceSize = 192
@@ -91,9 +92,10 @@ function carveFace(p: CanvasRenderingContext2D, element: Element, value: number)
     const x = 48 + 48 * (pip % 3),
       y = 48 + 48 * Math.floor(pip / 3)
     const inset = p.createLinearGradient(x, y - 15, x, y + 14)
-    inset.addColorStop(0, '#ad8d58')
-    inset.addColorStop(0.35, '#ffefd2')
-    inset.addColorStop(1, '#fffae4')
+    const light = element === 'electric' || element === 'generic'
+    inset.addColorStop(0, light ? '#0e0a11' : '#ad8d58')
+    inset.addColorStop(0.35, light ? '#21181a' : '#ffefd2')
+    inset.addColorStop(1, light ? '#443131' : '#fffae4')
     p.fillStyle = inset
     p.strokeStyle = '#211c15'
     p.lineWidth = 4.8

@@ -7,7 +7,9 @@
 .jewel.heal {
   --gleam: #61efb3;
 }
-.tile.electric,
+.tile.electric {
+  --gleam: #fff063;
+}
 .jewel.wager {
   --gleam: #ce96ff;
 }
@@ -21,7 +23,7 @@
   --gleam: #ff8266;
 }
 .tile.generic {
-  --gleam: #ffd39c;
+  --gleam: #e8ebfb;
 }
 .jewel.grant-random {
   --gleam: #6ce3d3;
@@ -146,3 +148,36 @@
     scale: 0.85;
   }
 }
+
+/* Keep the original brass frame around the new yellow and silver intaglios. */
+body .tile:is(.electric, .generic) > svg.icon {
+  display: block;
+  width: 87%;
+  height: 87%;
+  position: absolute;
+  inset: 6.5%;
+  padding: 8%;
+  z-index: -1;
+  border-radius: 17%;
+  color: var(--pip);
+  box-shadow: inset 0 0 0 1px #6d481b, inset 0 0 5px #31211e8f;
+  background:
+    linear-gradient(135deg, #fff7, transparent 32%, #23110014 67%, #fff4),
+    repeating-linear-gradient(31deg, #5c440505 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 45% 30%, #fff68f, #f8ce14 54%, #9a5a05);
+}
+body .tile.electric > svg.icon {
+  fill: #43300c;
+  stroke: #371c0b;
+  stroke-width: 1.25;
+}
+body .tile.generic > svg.icon {
+  background:
+    linear-gradient(135deg, #fff9, transparent 32%, #23110014 67%, #fff7),
+    radial-gradient(ellipse at 48% 32%, #fffef6, #d6d7dc 52%, #797985);
+  padding: 6%;
+}
+.board :is(.electric, .generic) .landing span {
+  text-shadow: 0 1px 2px #fff6;
+}
+

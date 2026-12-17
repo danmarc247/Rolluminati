@@ -594,8 +594,8 @@ dialog .palette button {
 
 .board .landing span {
   background:
-    linear-gradient(145deg, #0002, transparent 58%, #0004), color-mix(in srgb, var(--die), black 26%);
-  color: #fff7d9;
+    linear-gradient(145deg, #fff1, transparent 58%, #0004), var(--die);
+  color: var(--pip, #fff7d9);
   text-shadow: 0 1px 3px #000;
 }
 .board #round {

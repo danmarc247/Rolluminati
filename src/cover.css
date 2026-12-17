@@ -66,8 +66,8 @@
   transition: visibility 0s 3.6s;
 }
 /* Park the obscured print at its current phase until its next dissolve. */
-.cover[data-resting-plate='night'] .day-print :is(.joint, .digit, .poppy-head i, .living-eye, .living-eye b, .lily, .calligraphy i),
-.cover[data-resting-plate='night'] .day-print :is(.living-eye, .lake)::after,
+.cover[data-resting-plate='night'] .day-print :is(.joint, .digit, .poppy-head i, .living-eye, .living-eye b, .calligraphy i),
+.cover[data-resting-plate='night'] .day-print .living-eye::after,
 .cover[data-resting-plate='night'] .day-print .living-eye::before,
 .cover[data-resting-plate='day'] .paper > .players .living-eye::before,
 .cover[data-resting-plate='night'] .day-print .calligraphy::before,
@@ -79,9 +79,9 @@
 .cover[data-resting-plate='day'] .nightlight::after {
   animation-play-state: paused;
 }
-.cover.paired[data-motion-asleep] :is(.joint, .digit, .poppy-head i, .living-eye b, .lily, .flame, .motes i),
+.cover.paired[data-motion-asleep] :is(.joint, .digit, .poppy-head i, .living-eye b, .flame, .motes i),
 .cover.paired[data-motion-asleep] :is(.living-eye, .flame)::before,
-.cover.paired[data-motion-asleep] :is(.living-eye, .nightlight, .lake)::after {
+.cover.paired[data-motion-asleep] :is(.living-eye, .nightlight)::after {
   animation-play-state: paused;
 }
 .joint {
@@ -477,14 +477,14 @@
   animation: candle-breathe 14.8s -3.6s ease-in-out infinite;
 }
 .cover.paired .nightlight .flame::before {
+  content: '';
+  position: absolute;
   left: 44%;
   top: 33%;
   width: 12%;
   height: 23%;
   border-radius: 50%;
   background: radial-gradient(ellipse at center, #fff4c539, #ffd48316 48%, #ffd48300 74%);
-  box-shadow: none;
-  animation: none;
 }
 .nightlight::before {
   content: '';
@@ -546,7 +546,7 @@
       radial-gradient(ellipse 18% 22% at 20% 47%, #ffb35b19, #e595320a 34%, #e5953200);
   }
 }
-.still .nightlight :is(.flame, .flame::before),
+.still .nightlight .flame,
 .still .nightlight::after {
   animation: none !important;
 }

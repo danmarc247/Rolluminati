@@ -49,12 +49,13 @@ async function daylight(page: Page) {
   await expect(scene).toHaveClass(/\bday\b/)
   await expect(switcher).toBeEnabled({ timeout: 8000 })
   await expect(scene.locator('.sunrise')).toHaveCSS('opacity', '1')
-  await expect(scene.locator('.lake')).toBeVisible()
-  await expect(scene.locator('.lake')).toHaveCSS('background-image', /lilies\.webp/)
-  const lake = await scene.locator('.lake').boundingBox()
-  const painting = await scene.locator('.day-print > picture').boundingBox()
-  expect(lake!.y - painting!.y).toBeCloseTo(painting!.height * 0.6304, 0)
-  expect(lake!.y + lake!.height).toBeCloseTo(painting!.y + painting!.height, 0)
+  await expect(scene.locator('.lake')).toHaveCount(0)
+  await expect(scene.locator('.day-print > picture img')).toBeVisible()
+  await expect
+    .poll(() =>
+      scene.locator('.day-print > picture img').evaluate((node: HTMLImageElement) => node.currentSrc),
+    )
+    .toContain('/art/vitrail-mobile.webp')
 }
 
 async function enamel(page: Page, day: boolean) {
@@ -82,76 +83,47 @@ async function enamel(page: Page, day: boolean) {
   expect(paints[2][1]).toBeGreaterThan(Math.max(paints[0][1], paints[1][1]) + 55)
 }
 
-async function leftLilyTouch(page: Page) {
-  const pad = page.locator('.lake .lily.left')
-  await expect(pad).toBeVisible()
-  const rect = await pad.boundingBox()
-  expect(rect).not.toBeNull()
-  const x = rect!.x + rect!.width * 0.2
-  const y = rect!.y + rect!.height / 2
-  expect(
-    await page.evaluate(
-      ({ x, y }) => {
-        const hit = document.elementFromPoint(x, y)
-        return !!hit?.closest('.cover') && !hit.closest('button,a,input')
-      },
-      { x, y },
-    ),
-  ).toBe(true)
-  await page.touchscreen.tap(x, y)
-  return pad
-}
-
 test.describe('flowers with motion', () => {
   test.use({ reducedMotion: 'no-preference', hasTouch: true })
 
-  test('a lily ripples once per entry and a second touch continues its bend', async ({ page }) => {
+  test('the original ivory pane stays clear while a second touch continues the poppy bend', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await cover(page)
     await page.locator('#eclipse').tap()
     await daylight(page)
-    const result = await page.locator('.cover').evaluate(async (scene) => {
-      const water = scene.querySelector('.lake')!
-      const pad = water.querySelector('.lily.left')!
-      const box = pad.getBoundingClientRect()
-      const x = box.x + box.width * 0.25
-      const y = box.y + box.height * 0.5
-      const move = async (clientX: number, clientY: number) => {
-        scene.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX, clientY }))
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-      }
-      const ripples = () => water.querySelectorAll('b').length
-      const bends = () => pad.getAnimations().filter((animation) => animation.id === 'lily-touch')
-
-      await move(x, y)
-      const afterEntry = ripples()
-      await move(x + 1, y)
-      await move(x + 2, y)
-      const whileInside = ripples()
-
-      await move(x, water.getBoundingClientRect().top - 2)
-      await move(x, y)
-      const afterReturn = ripples()
+    const petal = flower(page, true, false, 'footnote')
+    const result = await petal.evaluate((parent) => {
+      const head = parent.querySelector('i')!
+      const box = parent.getBoundingClientRect()
+      const touch = () =>
+        parent.closest('.cover')!.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            clientX: box.left + box.width * 0.55,
+            clientY: box.top + box.height * 0.5,
+            pointerType: 'touch',
+          }),
+        )
+      const bends = () => head.getAnimations().filter((a) => a.id === 'flower-touch')
+      touch()
       const previous = bends()[0]!
       previous.pause()
-      previous.currentTime = 625
-      const rotateBeforeTouch = Number.parseFloat(getComputedStyle(pad).rotate)
-      scene.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', clientX: x, clientY: y }))
-      const [current, ...others] = bends()
-      const firstFrame = (current.effect as KeyframeEffect).getKeyframes()[0]
+      previous.currentTime = 370
+      const start = getComputedStyle(head).rotate
+      touch()
+      const current = bends()[0]!
       return {
-        counts: [afterEntry, whileInside, afterReturn, ripples()],
-        previousCancelled: previous.playState === 'idle',
-        overlap: others.length,
-        rotateBeforeTouch,
-        rotateAfterTouch: Number.parseFloat(String(firstFrame.rotate)),
+        start,
+        next: (current.effect as KeyframeEffect).getKeyframes()[0].rotate,
+        count: bends().length,
+        cancelled: previous.playState === 'idle',
       }
     })
-    expect(result.counts).toEqual([1, 1, 2, 3])
-    expect(result.previousCancelled).toBe(true)
-    expect(result.overlap).toBe(0)
-    expect(Math.abs(result.rotateBeforeTouch)).toBeGreaterThan(1)
-    expect(result.rotateAfterTouch).toBeCloseTo(result.rotateBeforeTouch, 4)
+    expect(result.count).toBe(1)
+    expect(result.cancelled).toBe(true)
+    expect(Math.abs(parseFloat(result.start))).toBeGreaterThan(1)
+    expect(parseFloat(String(result.next))).toBeCloseTo(parseFloat(result.start), 3)
   })
 
   for (const wide of [false, true]) {
@@ -206,7 +178,7 @@ test.describe('flowers with motion', () => {
     await expect.poll(async () => (await sample()).alpha).not.toBe(first.alpha)
   })
 
-  test('the completed day transition reveals three enamel faces and the left lily responds without a click-through action', async ({
+  test('the completed day transition reveals three enamel faces and the lower poppy responds without a click-through action', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -216,8 +188,6 @@ test.describe('flowers with motion', () => {
     await page.locator('#eclipse').tap()
     await daylight(page)
     await enamel(page, true)
-    const lake = page.locator('.lake')
-    expect(await lake.evaluate((el) => getComputedStyle(el, '::after').animationName)).toBe('waterline')
 
     await page.locator('.cover').evaluate((el) => {
       el.dataset.buttonClicks = '0'
@@ -231,11 +201,10 @@ test.describe('flowers with motion', () => {
         { capture: true },
       )
     })
-    const pad = await leftLilyTouch(page)
-    await expect
-      .poll(() => pad.evaluate((el) => el.getAnimations().some((animation) => animation.id === 'lily-touch')))
-      .toBe(true)
-    await expect(lake.locator('b').first()).toBeVisible()
+    const pad = flower(page, true, false, 'footnote')
+    const at = await center(pad)
+    await page.touchscreen.tap(at.x, at.y)
+    await expect.poll(() => reactions(pad)).toBe(1)
     await expect(page.locator('.cover.day')).toHaveAttribute('data-button-clicks', '0')
     await expect(page.locator('dialog[open], .casting, .board')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Play vs CPU' })).toBeEnabled()
@@ -247,7 +216,7 @@ test.describe('flowers with motion', () => {
 test.describe('still daylight', () => {
   test.use({ reducedMotion: 'reduce', hasTouch: true })
 
-  test('reduced motion keeps the lake and enamel visible and suppresses lily touch effects', async ({
+  test('reduced motion keeps the ivory and enamel visible and suppresses flower touch effects', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -255,10 +224,11 @@ test.describe('still daylight', () => {
     await page.locator('#eclipse').tap()
     await daylight(page)
     await enamel(page, true)
-    const pad = await leftLilyTouch(page)
+    const pad = flower(page, true, false, 'footnote')
+    await page.touchscreen.tap(22, 805)
     await expect(page.locator('.cover.day')).toBeVisible()
     await expect(page.locator('dialog[open], .casting, .board')).toHaveCount(0)
-    await expect(page.locator('.lake b')).toHaveCount(0)
+    await expect(pad).toBeHidden()
     expect(
       await pad.evaluate((el) => el.getAnimations().filter((animation) => animation.playState === 'running')),
     ).toHaveLength(0)

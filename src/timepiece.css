@@ -88,11 +88,15 @@
 }
 .chronometer b {
   position: relative;
-  padding-top: 0.11em;
-  transform: translateY(clamp(-2.75px, -0.032em, -1.5px));
+  /* The display face's numeral ink sits below the middle of its line box. */
+  transform: translateY(-0.071em);
   text-shadow:
     0 2px 3px #160900,
     0 0 18px #f6c26c88;
+}
+/* The 3 has a descending bowl in Almendra. Center its own ink. */
+.chronometer b[data-digit='3'] {
+  transform: translateY(-0.11em);
 }
 .chronometer:after {
   content: '';

@@ -1,0 +1,28 @@
+/* A separate enamel pass preserves the engraved silhouettes, clipped gear
+   and night lacquer while the daylight artwork fades into place. */
+.cover .tools .day-medallion {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url('/art/enamel.webp') no-repeat;
+  background-size: calc(102400% / var(--w)) calc(153600% / var(--h));
+  background-position: calc(var(--x) * 100% / (1024 - var(--w))) calc(var(--y) * 100% / (1536 - var(--h)));
+  filter: url('/art/day-enamel.svg#ivory');
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 2.66s var(--drift), visibility 0s 2.66s;
+}
+
+.cover .invitation .tools #eclipse::after {
+  filter: url('/art/day-enamel.svg#ivory') drop-shadow(0 2px 2px #4e29134d);
+}
+
+.cover.day .tools .day-medallion {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: .85s, 0s;
+}
+
+.cover.day .tools #settings .gear {
+  filter: none;
+}

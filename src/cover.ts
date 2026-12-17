@@ -69,6 +69,8 @@ const portraitPoppies: Poppy[][] = [
     ['arch', 0, 365, 136, 121, 31, 475],
     ['left', 0, 894, 242, 207, 53, 1090],
     ['right', 568, 948, 267, 202, 715, 1137],
+    ['footnote', 0, 1689, 128, 99, 51, 1786],
+    ['bud', 714, 1707, 85, 78, 802, 1720],
   ],
 ]
 const widePoppies: Poppy[][] = [
@@ -298,7 +300,7 @@ export function animateCover(cover: HTMLElement) {
       acknowledge(target.id === 'solo', false)
     }
   })
-  // Group the glass, its animated figures and lake for a single opacity fade.
+  // Group the glass, its animated figures and flowers for a single opacity fade.
   const day = pictures[1]
   const players = day.nextElementSibling!
   const veil = document.createElement('div')

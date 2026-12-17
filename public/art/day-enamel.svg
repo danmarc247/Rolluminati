@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <filter id="ivory" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feColorMatrix in="SourceGraphic" result="enamelMask" values="
+      0 0 0 0 0
+      0 0 0 0 0
+      0 0 0 0 0
+      -7 -2 5 0 1.65" />
+    <feComponentTransfer in="SourceGraphic" result="brass">
+      <feFuncR type="linear" slope=".88" intercept=".035" />
+      <feFuncG type="linear" slope=".76" intercept=".025" />
+      <feFuncB type="linear" slope=".66" intercept=".02" />
+    </feComponentTransfer>
+    <feColorMatrix in="SourceGraphic" result="porcelain" values="
+      .42 .27 .1 0 .855
+      .31 .31 .1 0 .772
+      .26 .23 .13 0 .612
+      0 0 0 0 1" />
+    <feComposite in="porcelain" in2="enamelMask" operator="in" result="lightEnamel" />
+    <feComposite in="lightEnamel" in2="SourceAlpha" operator="in" result="cutEnamel" />
+    <feComposite in="cutEnamel" in2="brass" operator="over" />
+  </filter>
+</svg>

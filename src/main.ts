@@ -126,12 +126,12 @@ export function home() {
       () => {
         changeScene(() => {
           closePanel()
-          atelier(backHome, rememberCover)
+          atelier(backHome, rememberCover, () => nightCover)
         })
       },
     ),
   )
-  on('#art', () => changeScene(() => atelier(backHome, rememberCover)))
+  on('#art', () => changeScene(() => atelier(backHome, rememberCover, () => nightCover)))
   const syncSound = () => {
     const b = get('#sound')
 
@@ -217,5 +217,5 @@ export function home() {
 }
 prelude(() => {
   home()
-  if (location.hash === '#atelier') atelier(() => changeScene(home), rememberCover)
+  if (location.hash === '#atelier') atelier(() => changeScene(home), rememberCover, () => nightCover)
 })

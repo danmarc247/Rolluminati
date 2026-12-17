@@ -87,6 +87,8 @@ The browser loads [the player chapters](#player-rulebook) from this README at bu
 <!-- rulebook -->
 ### Choose a Duel
 
+**Read the score.** After the first gem, the teal and red badges on the portraits count gems claimed this round. The six jewels show who claimed each one. Ties and empty segments add nothing to either count. The HP bars decide the duel.
+
 **Start at 100 HP.** Win by reducing your rival to zero. You have eight dice to contest six gems in a minute. A lead of one pip captures time just as fast as a lead of ten. Save dice for a moment when they can change who leads.
 
 **Campaign is the default for a new solo game.** Pick your duelist and eight dice. The game draws the other three duelists in a random order. Your fourth opponent is your own reflection. Knock out all four to reach Endless.

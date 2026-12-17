@@ -33,7 +33,11 @@ const specimens = [
   ['Almendra', 'An eclipse at dusk', '1234567890'],
 ]
 
-export function atelier(back: () => void, onCoverSelected?: (cover: string) => void): void {
+export function atelier(
+  back: () => void,
+  onCoverSelected: (cover: string) => void,
+  nightCover: () => string,
+): void {
   let index = Math.max(
     0,
     covers.findIndex((cover) => cover.id === prefs.cover),
@@ -253,7 +257,7 @@ export function atelier(back: () => void, onCoverSelected?: (cover: string) => v
       pendingCover = undefined
       requestedIndex = index
       next.remove()
-      light.disabled = false
+      light.disabled = !!coverFade
       showCaption()
       notify('This cover could not be loaded.')
       return
@@ -297,7 +301,7 @@ export function atelier(back: () => void, onCoverSelected?: (cover: string) => v
 
   light.onclick = () => {
     const day = prefs.cover !== 'vitrail'
-    void showCover(covers.findIndex((cover) => cover.id === (day ? 'vitrail' : 'nocturne')), day)
+    void showCover(covers.findIndex((cover) => cover.id === (day ? 'vitrail' : nightCover())), day)
   }
   on('.atelier-back', exit, root)
   on('.atelier-prev', () => rotateCover(-1), root)
@@ -306,7 +310,7 @@ export function atelier(back: () => void, onCoverSelected?: (cover: string) => v
     '.atelier-select-cover',
     () => {
       prefs.cover = covers[index].id
-      onCoverSelected?.(prefs.cover)
+      onCoverSelected(prefs.cover)
       light.ariaLabel = prefs.cover === 'vitrail' ? 'Switch to night' : 'Switch to day'
       save()
       showCaption()

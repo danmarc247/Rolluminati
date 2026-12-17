@@ -78,6 +78,7 @@ for (const draft of [true, false]) {
         await click(page, 'save')
       } else await click(page, 'keep-dice')
       await expect(page.locator('#round')).toHaveText('Round 2')
+      await expect(page.locator('.gem-count:visible')).toHaveCount(0)
       await expect(page.locator('#curtain')).toBeVisible()
       await page.clock.fastForward(3100)
       expect((await snapshot(page)).trays[0][0]).toBe(draft ? 'generic' : 'water')
@@ -169,6 +170,7 @@ test('the last gem and all previous control splits survive the new deal and edit
   await expect(record.locator('li b')).toHaveText(['You','Tie','–','CPU','You','Tie'])
   await expect(record.locator('li span:last-child')).toHaveText(['6–2','4–4','0–0','1–8','5–4','3–3'])
   await expect(record.locator('div b')).toHaveText(['You 2','CPU 1'])
+  await expect(page.locator('.gem-count')).toHaveText(['2 gems', '1 gem'])
   for (const palette of ['night','day']) {
     await expect(page.locator('#round-save')).toBeInViewport({ratio:.99})
     await expect(page.locator('.board')).toHaveAttribute('data-light', palette)

@@ -23,7 +23,7 @@ import './hands.css'
 const seconds = (ms: number) => (ms / 1000).toFixed(1)
 const team = (mine: boolean) => (mine ? 'mine' : 'theirs')
 const player = (id: number, mine: boolean) => `<div class="fighter ${team(mine)}">
-  <div class="faces">${portrait(id)}${portrait(id)}${veil}<em></em></div>
+  <div class="faces">${portrait(id)}${portrait(id)}${veil}<em></em><span class="gem-count" hidden></span></div>
   <div class="caption">${mine ? 'You' : names[id]}</div><div class="hp"><i></i></div><b>100 HP</b>
 </div>`
 
@@ -539,6 +539,15 @@ export class Board {
       this.root.dataset.reward = gem.reward
       inscribe(get('#reward'), rewardName[gem.reward], 'reward')
       write(get('#gem-label'), `Gem ${segment + 1} of 6`)
+      const hasResult = roundGems.some(g => g.grade !== 'unrevealed')
+      this.portraitNodes.forEach((node, i) => {
+        const badge = get('.gem-count', node)
+        const side = i === 0 ? mine : this.enemy
+        const count = roundGems.filter(g => g.grade !== 'unrevealed' && g.winner === side).length
+        badge.hidden = !hasResult
+        write(badge, count + (count === 1 ? ' gem' : ' gems'))
+        badge.title = (i === 0 ? 'You' : this.remoteName) + ' · gems claimed this round'
+      })
       this.timeline.innerHTML = roundGems
         .map((g, i) => {
           const settled = g.grade !== 'unrevealed'

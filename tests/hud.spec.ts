@@ -43,7 +43,10 @@ async function startHud(page: Page, slotCount: 9 | 10 | 11) {
   const resume = page.locator('#continue')
   await expect(resume).toBeVisible()
   const epoch = new Date('2026-01-01T00:00:00Z')
-  const paint = await page.evaluateHandle(() => window.requestAnimationFrame.bind(window))
+  const paint = await page.evaluateHandle(() => {
+    const raf = window.requestAnimationFrame.bind(window)
+    return () => new Promise<void>(resolve => raf(() => raf(() => resolve())))
+  })
   await page.clock.install({ time: epoch })
   await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
   await resume.press('Enter')
@@ -56,9 +59,10 @@ async function startHud(page: Page, slotCount: 9 | 10 | 11) {
       await page.clock.fastForward(25)
       return page.locator('.chronometer > b').textContent()
     }).toBe('3')
-    // Give mobile WebKit a paint after the scene swap, before sampling ink.
-    await paint.evaluate(raf => new Promise<void>(resolve => raf(() => raf(() => resolve()))))
+    await page.evaluate(async () => { await document.fonts.ready })
     for (const digit of [3, 2, 1]) {
+      // Advancing the simulated clock changes text before the compositor paints it.
+      await paint.evaluate(frame => frame())
       await expectCountdownInk(page, digit)
       if (digit > 1) {
         await page.clock.fastForward(1000)
@@ -68,6 +72,7 @@ async function startHud(page: Page, slotCount: 9 | 10 | 11) {
   }
   await page.clock.fastForward(countdownRemaining)
   await expect(page.locator('.board')).toHaveClass(/\blive\b/)
+  return paint
 }
 
 async function expectTimerLift(timer: Locator) {
@@ -316,7 +321,7 @@ for (const [width, height, slotCount] of [
 
     test('retains the carries and full controls in both palettes', async ({ page }) => {
       if (width === 390) test.setTimeout(60_000)
-      await startHud(page, slotCount)
+      const paint = await startHud(page, slotCount)
       const board = page.locator('.board')
       const table = board.locator('.table')
       const header = board.locator('.gem-heading')
@@ -347,6 +352,7 @@ for (const [width, height, slotCount] of [
             first.textContent = '0'
             second.textContent = '4'
           })
+          await paint.evaluate(frame => frame())
           await expectScoreNumeralInk(page, palette)
         }
         await board.locator('.total > b').evaluateAll(([first, second]) => {

@@ -114,3 +114,24 @@
     background:linear-gradient(90deg,#956435,#f4d395,#956435);
   }
 }
+
+/* Each count belongs to its portrait, separate from HP and zone strength. */
+.board .faces .gem-count:not([hidden]) {
+  position:absolute;
+  z-index:3;
+  left:50%;
+  bottom:-3px;
+  transform:translateX(-50%);
+  white-space:nowrap;
+  padding:0 6px;
+  background:linear-gradient(#196667,#093236);
+  color:#cafff1;
+  font:700 clamp(10px,1.5dvh,14px)/1.22 var(--body);
+  border-radius:50% / 24%;
+  box-shadow:0 0 0 1px #d9b477,0 2px 4px #100905;
+  pointer-events:none;
+}
+.board .theirs .faces .gem-count:not([hidden]) {
+  background:linear-gradient(#923f28,#4b1512);
+  color:#ffe1c1;
+}

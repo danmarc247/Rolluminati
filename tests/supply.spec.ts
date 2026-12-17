@@ -22,6 +22,7 @@ async function openSaved(page: Page, state: State) {
   await page.goto('/')
   await page.locator('#solo').press('Enter')
   await expect(page.locator('#continue')).toBeVisible()
+  const paint = await page.evaluateHandle(() => window.requestAnimationFrame.bind(window))
   const epoch = new Date('2026-01-03T00:00:00Z')
   await page.clock.install({ time: epoch })
   await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
@@ -29,6 +30,7 @@ async function openSaved(page: Page, state: State) {
   await expect(page.locator('.board')).toBeVisible()
   await page.clock.fastForward(3100)
   await expect(page.locator('.board')).toHaveClass(/\blive\b/)
+  return paint
 }
 
 async function clearOfCombat(page: Page) {
@@ -69,13 +71,15 @@ test('CPU reserve fits eleven enamel faces on compact phones in both lighting mo
   advance(state, 3_000, six)
   // Refill the awarded hand to test the display's maximum visual capacity.
   state.spent[1] = []
-  await openSaved(page, state)
+  const paint = await openSaved(page, state)
   await expect(supply(page)).toHaveAccessibleName(`CPU reserve, 11 dice: ${state.trays[1].join(', ')}`)
   await expect(supply(page).locator('.tile')).toHaveCount(11)
   await expect(supply(page).locator('button')).toHaveCount(0)
   const measurements = []
   for (const viewport of [{ width: 320, height: 568 }, { width: 667, height: 375 }]) {
     await page.setViewportSize(viewport)
+    await paint.evaluate(raf => new Promise<void>(resolve => raf(() => raf(() => resolve()))))
+    await expect.poll(() => page.locator('.board').evaluate(node => Math.round(node.getBoundingClientRect().height))).toBe(viewport.height)
     await expect(supply(page).locator('.tile')).toHaveCount(11)
     const before = await clearOfCombat(page)
     await page.locator('#light').press('Enter')
@@ -166,14 +170,17 @@ test('settled gems identify both sides, a tie and neutral while the tray sorts i
     state.gems[state.segment].control=[...control]
     advance(state,10000,six)
   }
-  await openSaved(page,state)
+  const paint = await openSaved(page,state)
   await expect(page.locator('.jewel .claim')).toHaveText(['You','CPU','Tie','–'])
+  await expect(page.locator('.gem-count')).toHaveText(['1 gem', '1 gem'])
   const sort=page.locator('#sort-hand')
   const order=()=>page.locator('.tray .slot').evaluateAll(nodes=>nodes.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(n=>n.getAttribute('data-slot')))
   const original=await order()
   for (const [width,height] of [[320,568],[390,844],[430,932]]) {
     await page.setViewportSize({width,height})
     await page.clock.runFor(250)
+    await paint.evaluate(raf => new Promise<void>(resolve => raf(() => raf(() => resolve()))))
+    await expect.poll(() => page.locator('.board').evaluate(node => Math.round(node.getBoundingClientRect().height))).toBe(height)
     if(process.env.HAND_SHOTS) await page.screenshot({path:'.cache/hand'+width+'.png'})
     const tray = page.locator('.tray')
     await expect(tray).toBeVisible()

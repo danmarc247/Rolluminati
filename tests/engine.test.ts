@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { act, advance, beats, createCpu, createGame, scores } from '../src/engine'
-import { defaultTray } from '../src/types'
+import { defaultTray, traySize } from '../src/types'
 import type { Element, Pair } from '../src/types'
 
 const zero = () => 0
@@ -27,6 +27,14 @@ test('counters stack on the newest opposing die and slots reopen exactly at expi
   advance(s, 1, zero)
   assert.deepEqual(scores(s), [0, 0])
   assert.equal(act(s, 0, { type: 'throw', slot: 0 }, six), true)
+})
+
+test('the eighth slot is playable and the next slot is out of bounds', () => {
+  const s = createGame(trays, zero)
+  assert.equal(traySize, 8)
+  assert.equal(s.gems.length, 6)
+  assert.ok(act(s, 0, { type: 'throw', slot: 7 }, zero))
+  assert.equal(act(s, 0, { type: 'throw', slot: 8 }, zero), false)
 })
 
 test('control accrues only for the leader, including across expirations mid-segment', () => {
@@ -60,7 +68,7 @@ test('owner bust hands a fresh wager to the opponent and timeout banks the prize
   const s = createGame(trays, six)
   act(s, 0, { type: 'throw', slot: 0 }, six)
   advance(s, 10_000, () => 0.5)
-  assert.equal(s.wager?.prize, 'shield')
+  assert.equal(s.wager?.prize, 'potion')
   assert.equal(act(s, 1, { type: 'roll' }, six), false)
   for (let i = 0; i < 3; i++) act(s, 0, { type: 'roll' }, six)
   assert.equal(s.wager?.turn, 1)
@@ -69,11 +77,13 @@ test('owner bust hands a fresh wager to the opponent and timeout banks the prize
   advance(s, 8500, zero)
   assert.equal(s.phase, 'play')
   assert.equal(s.elapsed, 10_500)
-  assert.equal(s.shields[1], 10)
+  assert.deepEqual(s.inventory[1], ['potion'])
+  assert.ok(act(s, 1, { type: 'use', slot: 0 }))
+  assert.equal(s.hp[1], 100)
   act(s, 0, { type: 'throw', slot: 0 }, six)
   advance(s, 9500, () => 0.5)
-  assert.equal(s.shields[1], 0)
-  assert.equal(s.hp[1], 83)
+  assert.deepEqual(s.inventory[1], [])
+  assert.equal(s.hp[1], 87)
 })
 
 test('double damage can end the match and freeze future actions', () => {
@@ -122,4 +132,34 @@ test('healing is applied to the claimant and capped at starting HP', () => {
   advance(s, 10_000, zero)
   assert.deepEqual(s.hp, [100, 86])
   assert.ok(s.events.some(entry => entry.kind === 'heal' && entry.amount === 5))
+})
+
+test('charm floors three throws, void clears the board, and feather revives once', () => {
+  const s = createGame(trays, zero, [['charm', 'void'], ['feather']])
+  assert.equal(act(s, 1, { type: 'use', slot: 0 }), false)
+  assert.ok(act(s, 0, { type: 'use', slot: 0 }))
+  for (let slot = 0; slot < 4; slot++) assert.ok(act(s, 0, { type: 'throw', slot }, zero))
+  assert.deepEqual(s.dice.map(die => die.value), [3, 3, 3, 1])
+  assert.ok(act(s, 0, { type: 'use', slot: 0 }))
+  assert.deepEqual(s.dice, [])
+  s.hp[1] = 4
+  assert.ok(act(s, 0, { type: 'throw', slot: 0 }, six))
+  advance(s, 10_000, zero)
+  assert.equal(s.hp[1], 10)
+  assert.equal(s.phase, 'play')
+  assert.deepEqual(s.inventory[1], [])
+  assert.ok(act(s, 0, { type: 'throw', slot: 0 }, six))
+  advance(s, 10_000, zero)
+  assert.equal(s.phase, 'over')
+})
+
+test('the third wager roll automatically banks a legal total', () => {
+  const s = createGame(trays, six)
+  act(s, 0, { type: 'throw', slot: 0 }, six)
+  advance(s, 10_000, zero)
+  assert.equal(s.wager?.target, 6)
+  assert.equal(s.wager?.prize, 'damage')
+  for (let i = 0; i < 3; i++) assert.ok(act(s, 0, { type: 'roll' }, zero))
+  assert.equal(s.phase, 'play')
+  assert.equal(s.hp[1], 75)
 })

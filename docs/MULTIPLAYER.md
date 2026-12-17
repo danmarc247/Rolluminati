@@ -2,6 +2,8 @@
 
 Open Rolluminati and choose private multiplayer. The host creates a room and shares the six-character code with one friend. The guest enters the code on the same Rolluminati server. Both players get a three-second countdown when the guest joins. Room codes are case-insensitive.
 
+Both players can choose a duelist before joining. When both choose the same character, the host keeps that choice and the guest plays as the next character in the cast. The server sends both players the resolved pair before the countdown begins. A player joining without a character choice defaults to Renard for the host or Corbeau for the guest.
+
 ## Run locally
 
 Run `npm install` and `npm run dev`. Open the URL Vite prints in two browser windows to try hosting and joining. To play over a local network during development, run `npm run dev -- --host` and have both players open the host machine's local network URL.

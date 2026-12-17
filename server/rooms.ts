@@ -2,9 +2,9 @@ import { randomInt } from 'node:crypto'
 import type { Server } from 'node:http'
 import { performance } from 'node:perf_hooks'
 import { WebSocket, WebSocketServer } from 'ws'
-import { act, advance, createGame } from '../src/engine'
-import { elements } from '../src/types'
-import type { Action, Element, Side, State } from '../src/types'
+import { act, advance, createGame } from '../src/engine.ts'
+import { elements, items, traySize } from '../src/types.ts'
+import type { Action, Element, Item, Pair, Side, State } from '../src/types.ts'
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const codeLength = 6
@@ -14,10 +14,13 @@ const matchLifetime = 60 * 60_000
 const resultLifetime = 2 * 60_000
 const countdown = 3_000
 const tickInterval = 50
+const animalCount = 4
 
 type Peer = {
   ws: WebSocket
   tray: Element[]
+  inventory: Item[]
+  animal: number
   side: Side
   lastPong: number
   rateWindow: number
@@ -36,16 +39,16 @@ type Room = {
 }
 
 function readTray(value: unknown): Element[] | undefined {
-  if (!Array.isArray(value) || value.length !== 6) return
+  if (!Array.isArray(value) || value.length !== traySize) return
   if (value.every(die => elements.includes(die))) return value as Element[]
 }
 
 function readAction(value: unknown): Action | undefined {
   if (typeof value !== 'object' || value === null || !('type' in value)) return
   if (value.type === 'roll' || value.type === 'hold') return { type: value.type }
-  if (value.type === 'throw' && 'slot' in value && typeof value.slot === 'number' &&
-      Number.isInteger(value.slot) && value.slot >= 0 && value.slot < 6) {
-    return { type: 'throw', slot: value.slot }
+  if ((value.type === 'throw' || value.type === 'use') && 'slot' in value && typeof value.slot === 'number' &&
+      Number.isInteger(value.slot) && value.slot >= 0 && value.slot < (value.type === 'throw' ? traySize : 2)) {
+    return { type: value.type, slot: value.slot }
   }
 }
 
@@ -100,7 +103,7 @@ export function attachRooms(server: Server) {
 
   wss.on('connection', (ws: WebSocket) => {
     const now = performance.now()
-    const peer: Peer = { ws, tray: [], side: 0, lastPong: now, rateWindow: now, messages: 0 }
+    const peer: Peer = { ws, tray: [], inventory: [], animal: 0, side: 0, lastPong: now, rateWindow: now, messages: 0 }
     const handshake = setTimeout(() => ws.close(1008, 'Room request timed out.'), 5_000)
     ws.on('error', () => ws.terminate())
     ws.on('pong', () => { peer.lastPong = performance.now() })
@@ -128,9 +131,20 @@ export function attachRooms(server: Server) {
         if (message.type !== 'join') return
         clearTimeout(handshake)
         const tray = readTray(message.tray)
-        if (!tray) return ws.close(1008, 'Choose six dice before joining.')
+        if (!tray) return ws.close(1008, 'Choose eight dice before joining.')
+        const inventory: unknown = message.items === undefined ? [] : message.items
+        if (!Array.isArray(inventory) || inventory.length > 2 || !inventory.every(item => items.includes(item))) {
+          return ws.close(1008, 'Choose up to two valid items before joining.')
+        }
+        const animal: unknown = message.animal
+        if (animal !== undefined &&
+            (typeof animal !== 'number' || !Number.isInteger(animal) || animal < 0 || animal >= animalCount)) {
+          return ws.close(1008, 'Choose a valid duelist before joining.')
+        }
         peer.tray = tray
+        peer.inventory = inventory
         if (message.code === undefined) {
+          peer.animal = animal ?? 0
           if (rooms.size >= maxRooms) return ws.close(1013, 'Rooms are full. Try again shortly.')
           let code: string
           do {
@@ -149,12 +163,15 @@ export function attachRooms(server: Server) {
         if (room.host.ws.readyState !== WebSocket.OPEN) return ws.close(1008, 'The host left the room.')
         room.guest = peer
         peer.side = 1
+        const choice = animal ?? 1
+        peer.animal = choice === room.host.animal ? (choice + 1) % animalCount : choice
         peer.room = room
         room.startsAt = now + countdown
         room.expires = now + matchLifetime
         send(ws, { type: 'room', code, side: 1 })
-        send(room.host.ws, { type: 'start' })
-        send(ws, { type: 'start' })
+        const cast: Pair<number> = [room.host.animal, peer.animal]
+        send(room.host.ws, { type: 'start', cast })
+        send(ws, { type: 'start', cast })
         return
       }
 
@@ -176,7 +193,7 @@ export function attachRooms(server: Server) {
         end(room, 'This room has expired.')
       } else if (room.guest && room.startsAt !== undefined && now >= room.startsAt) {
         if (!room.state) {
-          room.state = createGame([room.host.tray, room.guest.tray])
+          room.state = createGame([room.host.tray, room.guest.tray], undefined, [room.host.inventory, room.guest.inventory])
           room.lastTick = now
         } else {
           if (room.state.phase === 'over') continue

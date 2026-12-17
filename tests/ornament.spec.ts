@@ -1,0 +1,85 @@
+import { expect, test } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { defaultTray } from '../src/types'
+
+async function waitForGesture(page: Page, ornament: Locator, gesture: 'mouth' | 'wing') {
+  await expect.poll(async () => {
+    await page.clock.fastForward(400)
+    return await ornament.getAttribute('data-gesture') ?? ''
+  }, { intervals: [20, 40, 100], timeout: 8000 }).toMatch(new RegExp('\\b' + gesture + '\\b'))
+  // Move off the zero-displacement first frame into the eased gesture.
+  await page.clock.fastForward(400)
+}
+
+function swatch(ornament: Locator, region: [number, number, number, number]) {
+  return ornament.evaluate((node: HTMLCanvasElement, region) => {
+    const { data } = node.getContext('2d')!.getImageData(...region)
+    let hash = 0
+    for (let i = 0; i < data.length; i += 4) {
+      hash = Math.imul(hash, 31) + data[i]
+      hash = Math.imul(hash, 31) + data[i + 1]
+      hash = Math.imul(hash, 31) + data[i + 2]
+    }
+    return hash
+  }, region)
+}
+
+async function expectRegistration(ornament: Locator, left: number, top: number, width: number, height: number) {
+  const measured = await ornament.evaluate((node) => {
+    const paper = node.closest('.paper')!.getBoundingClientRect()
+    const detail = node.getBoundingClientRect()
+    return {
+      x: (detail.left - paper.left) / paper.width,
+      y: (detail.top - paper.top) / paper.height,
+      width: detail.width / paper.width,
+      height: detail.height / paper.height,
+    }
+  })
+  expect(measured.x).toBeCloseTo(left, 3)
+  expect(measured.y).toBeCloseTo(top, 3)
+  expect(measured.width).toBeCloseTo(width, 3)
+  expect(measured.height).toBeCloseTo(height, 3)
+}
+
+test('night ornament mouth and wing move autonomously while the artwork stays registered', async ({ page }) => {
+  test.setTimeout(45_000)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.addInitScript((tray) => {
+    Math.random = () => 0.25
+    localStorage.setItem('rolluminati.1', JSON.stringify({
+      tray, difficulty: 'easy', animal: 0, opponent: 1, music: false, ambience: false, effects: false,
+      reduce: false, cover: 'nocturne', field: 'eclipse', wins: 0, losses: 0, inventory: [],
+    }))
+  }, defaultTray)
+  const epoch = new Date('2026-01-03T00:00:00Z')
+  await page.clock.install({ time: epoch })
+  await page.clock.pauseAt(new Date(epoch.getTime() + 10_000))
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const ornament = page.locator('.corner-ornament')
+  await expect.poll(async () => {
+    await page.clock.fastForward(250)
+    return page.evaluate(() => document.querySelector('.corner-ornament')?.getAttribute('width'))
+  }).toBe('134')
+  await expectRegistration(ornament, 718 / 864, 1658 / 1821, 134 / 864, 91 / 1821)
+  const mouth = await swatch(ornament, [10, 55, 24, 21])
+  const wing = await swatch(ornament, [64, 15, 58, 38])
+
+  await waitForGesture(page, ornament, 'mouth')
+  if (process.env.ORNAMENT_PROOF) await page.screenshot({ path: test.info().outputPath('mouth.png') })
+  expect(await swatch(ornament, [10, 55, 24, 21])).not.toBe(mouth)
+  expect(await swatch(ornament, [64, 15, 58, 38])).toBe(wing)
+  await waitForGesture(page, ornament, 'wing')
+  if (process.env.ORNAMENT_PROOF) await page.screenshot({ path: test.info().outputPath('wing.png') })
+  expect(await swatch(ornament, [64, 15, 58, 38])).not.toBe(wing)
+  expect(await swatch(ornament, [10, 55, 24, 21])).toBe(mouth)
+
+  await page.setViewportSize({ width: 1250, height: 830 })
+  await expect(ornament).toHaveAttribute('width', '127')
+  await expectRegistration(ornament, 1444 / 1586, 840 / 992, 127 / 1586, 78 / 992)
+  await waitForGesture(page, ornament, 'mouth')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(ornament).toHaveCSS('opacity', '0')
+  await page.clock.fastForward(30_000)
+  await expect(ornament).not.toHaveAttribute('data-gesture', /\S/)
+})

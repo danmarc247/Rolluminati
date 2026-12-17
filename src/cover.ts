@@ -1,4 +1,5 @@
 import { sound } from './sound'
+import { coverOrnament } from './cover-ornament'
 import './cover.css'
 import './fit.css'
 
@@ -311,7 +312,12 @@ export function animateCover(cover: HTMLElement) {
   const gesture = touchPoppies(cover, veil, wideLayout, quiet)
   const currentPlate = () => (cover.classList.contains('day') ? 'day' : 'night')
   cover.dataset.restingPlate = currentPlate()
-  const syncAwake = () => cover.toggleAttribute('data-motion-asleep', document.hidden)
+  const night = pictures[0]
+  const ornament = coverOrnament(cover, night.nextElementSibling as HTMLElement, night.querySelector('img')!, wideLayout, quiet)
+  const syncAwake = () => {
+    cover.toggleAttribute('data-motion-asleep', document.hidden)
+    ornament.refresh()
+  }
   syncAwake()
   document.addEventListener('visibilitychange', syncAwake)
   let destination = currentPlate()
@@ -319,6 +325,7 @@ export function animateCover(cover: HTMLElement) {
     if (!cover.isConnected) {
       sky.disconnect()
       document.removeEventListener('visibilitychange', syncAwake)
+      ornament.stop()
       clearTimeout(timer)
       cancelAnimationFrame(frame)
       return
@@ -327,6 +334,7 @@ export function animateCover(cover: HTMLElement) {
     destination = currentPlate()
     const next = destination
     delete cover.dataset.restingPlate
+    ornament.refresh()
     // Both sets of figures continue moving while their prints are exposed.
     // Read the transition once after the class change, not on steady-state frames.
     void getComputedStyle(veil).opacity
@@ -334,7 +342,10 @@ export function animateCover(cover: HTMLElement) {
       return 'transitionProperty' in animation && animation.transitionProperty === 'opacity'
     })
     const settle = () => {
-      if (cover.isConnected && destination === next) cover.dataset.restingPlate = next
+      if (cover.isConnected && destination === next) {
+        cover.dataset.restingPlate = next
+        ornament.refresh()
+      }
     }
     if (fade) void fade.finished.then(settle, settle)
     else settle()

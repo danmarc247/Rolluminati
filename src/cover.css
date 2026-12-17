@@ -46,9 +46,21 @@
 .day-print .players {
   --plate: url('/art/vitrail-mobile.webp');
 }
+.corner-ornament {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.still .corner-ornament {
+  opacity: 0 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .corner-ornament {
+    opacity: 0 !important;
+  }
+}
 .cover:not(.day) .day-print,
 .cover.paired.day .paper > picture,
-.cover.day .nightlight,
 .cover.day .paper > .players {
   visibility: hidden;
   transition: visibility 0s 3.6s;
@@ -448,7 +460,32 @@
     transform: rotate(-1.24deg);
   }
 }
-/* One irregular flame illuminates the cuffs, feathers, muzzle and glass. */
+/* Keep the halo and its reflections on the same dissolve. The transparent
+   layer is parked only after the opposing print has fully arrived. */
+.cover.paired .nightlight {
+  opacity: 1;
+  transition: opacity 2.66s var(--drift);
+}
+.cover.paired.day .nightlight {
+  opacity: 0;
+  transition-delay: 0.85s;
+}
+.cover.paired .nightlight .flame {
+  width: 28%;
+  background: radial-gradient(ellipse 42% 48% at center,
+    #ffe7b44a 0%, #ffc17a32 15%, #fa9a431b 39%, #e8822610 60%, #d5741b05 82%, #d5741b00 100%);
+  animation: candle-breathe 14.8s -3.6s ease-in-out infinite;
+}
+.cover.paired .nightlight .flame::before {
+  left: 44%;
+  top: 33%;
+  width: 12%;
+  height: 23%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #fff4c539, #ffd48316 48%, #ffd48300 74%);
+  box-shadow: none;
+  animation: none;
+}
 .nightlight::before {
   content: '';
   position: absolute;
@@ -461,12 +498,22 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 13% 6% at 61% 38%, #ffb03b47, transparent),
-    radial-gradient(ellipse 17% 9% at 76% 32%, #ff97213b, transparent),
-    radial-gradient(ellipse 14% 6% at 33% 31%, #ffb14724, transparent),
-    radial-gradient(ellipse 19% 5% at 61% 53%, #ffbd563b, transparent),
-    radial-gradient(ellipse 12% 6% at 23% 49%, #ff92242a, transparent);
-  animation: flicker 2.73s ease-in-out infinite alternate;
+    radial-gradient(ellipse 29% 14% at 74% 44%, #f9ac452b, #f8a54217 29%, #e78d2c08 63%, #e78d2c00),
+    radial-gradient(ellipse 30% 9% at 63% 53%, #ffc37527, #e99e4314 27%, #d18a3007 62%, #d18a3000),
+    radial-gradient(ellipse 15% 11% at 23% 49%, #ffb55d24, #e99f4310 32%, #e99f4305 66%, #e99f4300),
+    radial-gradient(ellipse 24% 12% at 36% 34%, #ffb35b16, #e595320a 34%, #e5953200);
+  animation: candle-breathe 17.1s -3.2s ease-in-out infinite;
+}
+@keyframes candle-breathe {
+  0%, 100% { opacity: 0.97; }
+  11% { opacity: 0.945; }
+  24% { opacity: 0.99; }
+  30% { opacity: 0.955; }
+  34% { opacity: 0.975; }
+  51% { opacity: 0.94; }
+  67% { opacity: 0.985; }
+  72% { opacity: 0.95; }
+  88% { opacity: 0.995; }
 }
 .motes i:nth-child(4n) {
   animation-name: constellation;
@@ -488,8 +535,29 @@
   }
 }
 @media (min-aspect-ratio: 1001/1000) {
+  .cover.paired .nightlight .flame {
+    width: 17%;
+  }
   .nightlight::after {
-    inset: -10% 44% -46% 0;
+    background:
+      radial-gradient(ellipse 23% 28% at 39% 61%, #f9ac4527, #f8a54213 29%, #e78d2c07 63%, #e78d2c00),
+      radial-gradient(ellipse 26% 14% at 35% 77%, #ffc37525, #e99e4312 29%, #d18a3007 64%, #d18a3000),
+      radial-gradient(ellipse 13% 16% at 14% 82%, #ffb55d24, #e99f4310 32%, #e99f4305 64%, #e99f4300),
+      radial-gradient(ellipse 18% 22% at 20% 47%, #ffb35b19, #e595320a 34%, #e5953200);
+  }
+}
+.still .nightlight :is(.flame, .flame::before),
+.still .nightlight::after {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover.paired .nightlight,
+  .cover.paired.day .nightlight {
+    transition: none;
+  }
+  .nightlight .flame,
+  .nightlight::after {
+    animation: none;
   }
 }
 @media (max-height: 545px) and (orientation: portrait) {

@@ -1,0 +1,101 @@
+.board .opening-note {
+  position: absolute;
+  pointer-events: none;
+  inset: auto 0 3.5%;
+  color: #ffe4ad;
+  text-shadow: 0 1px 3px #100a07;
+  text-align: center;
+  font: italic 600 clamp(17px, 2.4dvh, 23px) / 1.15 var(--serif);
+  opacity: 0;
+  transition: opacity 0.27s ease-out;
+}
+.board .opening-note:not(:empty) {
+  opacity: 1;
+}
+.board #items button.recommended:enabled::before {
+  box-shadow:
+    inset 0 0 0 1px #fff3bd9e,
+    inset 0 0 10px #ffc75635,
+    0 0 8px #f4ae4970;
+}
+.board #items button.recommended:enabled::after {
+  content: '';
+  position: absolute;
+  inset: 4px 1px;
+  pointer-events: none;
+  border-radius: 17px 7px 16px 8px;
+  box-shadow:
+    0 0 12px #ffd376ad,
+    inset 0 0 5px #ffe4a95c;
+  opacity: 0.64;
+}
+.board .slot .suggestion {
+  position: absolute;
+  top: 20%;
+  left: calc(50% + var(--slot) * 0.26);
+  pointer-events: none;
+  width: clamp(29px, 9vw, 42px);
+  height: auto;
+  z-index: 2;
+  overflow: visible;
+  filter: drop-shadow(0 1px 2px #0f0903) drop-shadow(0 0 4px #ffbd5791);
+}
+.board .slot:has(.suggestion) {
+  z-index: 3;
+}
+.board .slot.mark-left .suggestion {
+  left: auto;
+  right: calc(50% + var(--slot) * 0.26);
+  scale: -1 1;
+}
+.board .slot:has(.suggestion) .tile {
+  box-shadow: 0 0 13px #ffd57880;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .board #items button.recommended:enabled::after {
+    animation: item-advice 2.7s ease-in-out alternate infinite;
+  }
+  html:not(.still) .board .slot .suggestion {
+    animation:
+      hint-in 0.31s ease-out both,
+      hint-nod 1.28s 0.31s ease-in-out alternate infinite;
+  }
+  html:not(.still) .board .opening-note:not(:empty) {
+    animation: hint-in 0.37s ease-out both;
+  }
+}
+@keyframes item-advice {
+  from {
+    opacity: 0.13;
+  }
+  to {
+    opacity: 0.94;
+  }
+}
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+@keyframes hint-nod {
+  from {
+    transform: translate(1px, -1px);
+  }
+  to {
+    transform: translate(-3px, 1px);
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  .board .opening-note {
+    font-size: 14px;
+    bottom: 2%;
+  }
+  .board .slot .suggestion {
+    width: 29px;
+  }
+}

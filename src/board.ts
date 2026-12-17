@@ -1,3 +1,4 @@
+import { TableGuide } from './guide'
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
 import { flightDuration } from './types'
 import { castMotion, deliveries, dissolveDuration, type Flight } from './flight'
@@ -49,6 +50,7 @@ export class Board {
   private flashes: HTMLElement
   private curtain: HTMLElement
   private countdownDigit: HTMLElement
+  private guide: TableGuide
   private items: HTMLElement
   private kitKey = ''
   private hand: HTMLElement
@@ -161,6 +163,7 @@ export class Board {
     </section>`
     this.root = get('.board', stage)
     this.surface = get('.zone', this.root)
+    this.guide = new TableGuide(this.surface)
     this.cpuSupply = this.surface.querySelector('.cpu-supply')
     this.tray = get('.tray', this.root)
     this.lanes = [get('.lane.mine', this.root), get('.lane.theirs', this.root)]
@@ -354,6 +357,7 @@ export class Board {
       case 'stolen':
         sound.accent('stolen')
         say(name + ' stole the wager')
+        this.flashes.dataset.stolenEvent = String(e.id)
         break
       case 'roll':
         sound.cue('throw')
@@ -380,7 +384,9 @@ export class Board {
       case 'prize':
         if (e.kind === 'prize') sound.accent('prize')
         else if (e.item) sound.accent(e.item)
-        say(name + (e.kind === 'item' ? ' used ' : ' won ') + e.item)
+        if (e.kind !== 'prize' || Number(this.flashes.dataset.stolenEvent) !== e.id - 1) {
+          say(name + (e.kind === 'item' ? ' used ' : ' won ') + e.item)
+        }
         break
       case 'round':
         sound.accent('round')
@@ -683,7 +689,14 @@ export class Board {
     const roll = s.rolling
     const inAir = roll?.rolled != null && roll.element !== 'void'
     const flightId = inAir ? -(2 + roll.slot + 16 * roll.side) : 0
-    const signature = s.dice.map((d) => d.id + ':' + d.value).join('|') + '!' + this.trayKey + ':' + flightId
+    const signature =
+      Number(prefs.hints) +
+      ':' +
+      s.dice.map((d) => d.id + ':' + d.value).join('|') +
+      '!' +
+      this.trayKey +
+      ':' +
+      flightId
     if (signature !== this.signature) {
       this.signature = signature
       if (roll?.rolled != null && roll.element !== 'void') {
@@ -710,7 +723,10 @@ export class Board {
         })
       } else this.syncDice(s.dice)
       this.slots.forEach((b, i) =>
-        b.classList.toggle('counter', !!counterTarget(s, mine, s.trays[mine][this.traySlots[i]])),
+        b.classList.toggle(
+          'counter',
+          prefs.hints && !!counterTarget(s, mine, s.trays[mine][this.traySlots[i]]),
+        ),
       )
     }
     this.progress(s)
@@ -777,6 +793,7 @@ export class Board {
       })
       while (this.items.childElementCount > inventory.length) this.items.lastElementChild!.remove()
     }
+    this.guide.update(s, mine, playing, this.slots, this.items)
     this.wager(s, live)
     // The resolving roll may empty the wager in this very update. Keep
     // its face with the result, without holding inputs or delaying a steal.
@@ -929,14 +946,14 @@ export class Board {
       this.wagerKey = ''
       return
     }
-    const key = w.phase + '-' + w.turn + '-' + w.rolls.join()
+    const key = w.phase + '-' + w.turn + '-' + w.bank + '-' + w.rolls.join()
     if (this.wagerKey === key) return
     const entering = box.hidden || !this.wagerKey.startsWith(w.phase + '-' + w.turn + '-')
     if (w.phase === 'steal-turn' && !this.wagerKey.startsWith('steal-turn')) sound.accent('steal', 0.72)
     const mine = w.turn === this.me
-    const owner = w.owner === this.me
     const offer = w.phase === 'offer'
     const steal = w.phase === 'steal-turn'
+    const afterBust = steal && w.bank === 0
     const total = w.rolls.reduce((sum, n) => sum + n, 0)
     this.wagerKey = key
     const items = {
@@ -945,7 +962,7 @@ export class Board {
       feather: 'Revive Feather',
       void: 'Void Die',
     }
-    const full = s.inventory[w.owner].length >= 2
+    const full = s.inventory[w.turn].length >= 2
     const oldFocus = box.contains(document.activeElement)
     this.hand.inert = true
     box.hidden = false
@@ -955,22 +972,28 @@ export class Board {
         : this.remoteName + ' decides'
       : mine
         ? steal
-          ? 'Steal the gem'
+          ? 'Steal the item'
           : 'Your roll'
         : this.remoteName + ' rolls'
     const guide = offer
-      ? 'Roll up to three dice. Hit the target to win. A bust costs 6 HP.'
-      : steal
-        ? `Beat ${w.bank} without going over ${w.target} to deny the prize.`
-        : 'Hit the target or hold. Hold below it and your rival gets a chance to steal.'
+      ? 'Match the target in up to three rolls to win the item and land the hit.'
+      : afterBust
+        ? mine
+          ? `${this.remoteName} went over. Match ${w.target} in up to three rolls to steal the item.`
+          : `You went over. ${this.remoteName} must match ${w.target} to steal the item.`
+        : steal
+          ? mine
+            ? `Beat ${w.bank} without going over ${w.target} to steal the item. You have up to three rolls.`
+            : `${this.remoteName} must beat ${w.bank} without going over ${w.target} to steal the item.`
+          : 'Match the target to win. Holding early, falling short, or going over gives your rival a chance to steal.'
     box.innerHTML = `<article class="stake" role="region" aria-label="Wager">
       <div class="vitals"><span>You · ${s.hp[this.me]} HP</span><span>${this.remoteName} · ${s.hp[this.enemy]} HP</span></div>
-      <div class="eyebrow">${steal ? 'Steal attempt' : 'Wager'} · ${w.damage} damage</div>
+      <div class="eyebrow">${steal ? 'Steal attempt' : 'Item wager'}</div>
       <h2>${title}</h2>
       <div class="bet-total">${offer ? '<span>Target</span> ' + w.target : total + ' <span>/ ' + w.target + '</span>'}</div>
       <div class="bet-rolls">${[0, 1, 2].map((i) => `<span class="${i === w.rolls.length - 1 ? 'fresh' : ''}">${w.rolls[i] || '·'}</span>`).join('')}</div>
       <p>${guide}</p>
-      <small>${full ? (owner ? 'Your' : this.remoteName + '’s') + ' inventory is full.' : 'Prize · ' + items[w.prize]}</small>
+      <small>Prize · ${items[w.prize]}${full ? ' · ' + (mine ? 'Your' : this.remoteName + '’s') + ' inventory is full' : ''}</small>
       ${
         mine
           ? `<div class="choices">${
@@ -980,7 +1003,7 @@ export class Board {
                   (steal
                     ? ''
                     : '<button id="hold" class="action" ' + (!total ? 'disabled' : '') + '>Hold</button>')
-            }</div><small>${offer ? 'Safe Strike deals ' + w.damage + ' HP damage without a prize.' : steal ? 'A tie leaves the prize with the winner.' : 'Over ' + w.target + ' costs 6 HP.'}</small>`
+            }</div><small>${offer ? 'Safe Strike deals ' + w.damage + ' HP damage without a prize.' : steal ? 'Neither duelist takes damage during the steal.' : 'A bust costs no HP.'}</small>`
           : '<p>Waiting for your rival…</p>'
       }
     </article>`

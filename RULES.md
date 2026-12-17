@@ -8,6 +8,8 @@ Both players start at 100 HP. Take the zone by beating the rival’s live pip to
 
 The empty zone is grey and the clock keeps running. The first landed die takes control, even on a 1. Your total is on the left and your rival’s on the right. The zone turns blue for you and orange-red for your rival. The zone glows more strongly for a larger proportional lead. Equal totals return it to grey. The seconds already banked stay with their respective players.
 
+**When to hold.** Dillon’s advice is to budget eight dice across six gems. Check how long your opponent’s dice will stay in play before you spend another. Suppose their 5 is about to expire and your 2 will outlast it. You can let them take a second, then regain control without spending a die. If the gem is almost lost, accepting a small hit can leave you better equipped for the next one. Waiting simply lets the clock run.
+
 ## Start a duel
 
 | Mode | Duelist and dice | Starting items |
@@ -16,7 +18,7 @@ The empty zone is grey and the clock keeps running. The first landed die takes c
 | Campaign | Select one duelist. The other three duelists appear in random order, followed by a mirror match. Each new challenger starts at 100 HP, as does the player. Set your first eight-die loadout, then keep or edit it between rounds. | The stage supplies the player's item. The original does not give the CPU a stage item. See the [Campaign table](#campaign-and-endless). |
 | Private duel | Each human brings a duelist, eight dice, and their own loadout to a two-seat room. Each keeps their own choice, including when both choose the same animal. | Zero to two items per player. |
 
-Selections can repeat an element. The original editor begins with zero counted dice before the first loadout. Clear empties the draft, Shuffle draws eight, and Confirm requires eight. Redux always offers eight ready starter dice, in slot order Water, Fire, Grass, Ground, Electric, Fire, Water, Grass. You can begin with that hand without opening the editor. Subsequent edits start from the saved hand, and all eight selected dice start ready each round. Tray dice have no combat value until a throw resolves. Each fight opens at 100 HP per side, round 1, with no board dice, a fresh six-gem order, and a countdown.
+Selections can repeat an element. The original editor begins with zero counted dice before the first loadout. Clear empties the draft, Shuffle draws eight, and Confirm requires eight. Redux always offers eight ready starter dice, in slot order Water, Fire, Grass, Ground, Electric, Fire, Water, Grass. You can begin with that hand without opening the editor. Subsequent edits start from the saved hand, and all eight selected dice start ready each round. Tray dice have no combat value until a throw resolves. Each fight opens at 100 HP per side, with no board dice, a fresh six-gem order, and a countdown. The round counter starts at 1 for a new fight and continues across subsequent Endless opponents.
 
 ## Combat clock and dice
 
@@ -72,27 +74,28 @@ Dillon confirmed that the clock credits control each second and HP changes when 
 | Generic grant | Apply ordinary damage and append one Generic die to the claimant's available tray. |
 | Random grant | Apply ordinary damage and append one random non-Generic elemental die. |
 | Counter grant | Apply ordinary damage. Draw from the opponent's unspent elemental dice and append an element that beats the sampled die. If the eligible tray is empty, append a random elemental die. |
-| Wager | Offer a guaranteed normal hit or a wager. The current at-risk branch offers damage and a random item. |
+| Wager | Offer a guaranteed normal hit or an item wager. An exact claimant roll adds the offered item to the normal hit if there is room. |
 
 For a clear claimant, the initial roll on a granted die is fresh, just like any other legal throw. Any unspent granted dice disappear when the next round starts.
 
 ## Wager
 
-**Designer ruling.** Safe Strike always deals ordinary damage without an item. Dillon also described different random stakes. In his damage-multiplier example, a bust can open a steal that turns the hit back on the claimant. The multiplier, distribution, qualification for a steal, and failed-steal outcomes are still open. The table below describes the prototype risk branch in this build while those details are pending.
+Dillon confirmed item-only wagers. The outcome can award one item from the regular inventory. Safe Strike or an exact claimant roll can also deal the ordinary hit for the gem. Wagering never adds a damage multiplier or sends a hit back at the claimant.
 
-The target is a uniformly drawn integer from 6–16. The displayed item is drawn from the same four-item pool for every offer. Combat time, expiry, and all queued rolls freeze while the offer and any turns are open. Human turns have no countdown. The sole claimant chooses before either side can roll.
+The target is a uniformly drawn integer from 6–16. An independent draw selects Healing Potion, Revive Feather, Lucky Charm or Void Die with equal odds. Combat time, expiry and pending combat rolls freeze during the offer and both turns. Human turns have no time limit. The gem claimant chooses before either side can roll. Each attempt starts at zero and allows up to three six-sided rolls.
 
 | State or action | Resolution |
 | --- | --- |
-| Safe Strike (pass) | Deal the ordinary grade and purity damage to the opponent, with no prize. This may knock them out or trigger a Feather. |
-| Wager | Start the claimant's turn. The claimant can roll up to three six-sided dice. |
-| Claimant hits target exactly | Pay full grade damage and award the displayed item if the claimant has a free slot. |
-| Claimant goes above target | The claimant takes 6 HP of self-damage. Finish immediately. |
-| Claimant Holds or rolls three times below target | Bank the claimant's positive total as the benchmark and open the opponent's steal turn. |
-| Stealer beats the bank without exceeding target | Deny both damage and item. The stealer receives no additional reward. |
-| Stealer exceeds target or uses three rolls without beating the bank | Pay the claimant's original full grade damage and the item if there is space. Matching the bank does not steal it. |
+| Safe Strike (pass) | Deal the ordinary grade and purity damage to the opponent without awarding an item. This may knock them out or trigger a Feather. |
+| Claimant hits target exactly | Deal the ordinary hit and award the displayed item if the claimant has a free slot. The wager ends immediately. |
+| Claimant exceeds target | No HP penalty. The opponent gets a fresh steal attempt and must match the target exactly. |
+| Claimant Holds or runs out of rolls below target | Bank the claimant's total. The opponent gets a fresh steal attempt and must strictly beat that total without exceeding the target. An exact target qualifies. |
+| Stealer meets the applicable condition | End the wager immediately. Award the item to the stealer if they have a free slot. Neither side takes damage. |
+| Stealer exceeds the target or uses all three rolls without qualifying | End the wager without changing either inventory or either HP total. |
 
-Only the claimant can Hold, after at least one roll. Lucky Charm applies to combat dice only. An inventory at capacity still permits the full damage payout. Solo play holds the result, combat clock and pending throws until Continue. A room advances automatically after resolution. Play then proceeds to the next gem, the next round, or the knockout result as appropriate.
+The claimant can Hold after a roll below target. The stealer can only roll. Lucky Charm affects combat dice. A full inventory leaves an item behind and leaves the rest of the outcome in force. Solo applies the result, then holds the visible scene and pending combat until Continue. A private room advances automatically after resolution. Play then proceeds to the next gem, the next round, or the knockout result as appropriate.
+
+At seven seconds of control the ordinary hit is 14 HP. Suppose the target is 9. A Safe Strike deals 14 HP with no item. A claimant who rolls 4 and 5 deals 14 HP and wins the item if they have space. If the claimant Holds at 6, the stealer wins the item with 7, 8 or 9. A tie at 6 on the third roll fails. If the claimant rolls 6 and 5, the stealer must match 9 exactly. A final total of 8 or an overshoot gives neither duelist anything.
 
 ## Items and knockout
 
@@ -122,7 +125,7 @@ In solo, the reference shows an HP recap. **Continue with Dice** keeps the saved
 
 The first setup applies the item for that stage before combat. In the reference, starting another round against the same challenger reissues the stage kit, replacing the player's current items, including any earned item still in hand. A new challenger clears both inventories, supplies the new stage item, restores both sides to 100 HP, and resets the round number to 1. The CPU can win items from wagers. Early campaign wins advance the challenger. A player knockout ends the attempted run. The original's **Retry Stage** action resets cast, loadout, and run and returns to setup.
 
-The reference offers **Begin Endless Mode** after the mirror win. Endless pairs the player each match with a fresh random non-mirror opponent and restores both sides to 100 HP. The player starts Endless with an empty inventory, can configure a loadout before each opponent, and carries their unused items from prior Endless wins. Every new Endless match begins with two distinct CPU items drawn from the four-item catalog. In the original, the confirmation step overrides the temporary CPU loadout that can contain duplicates. An Endless win increments the streak. An Endless loss opens the score form, which rejects a blank or whitespace-only name and displays saved names as literal text.
+The reference offers **Begin Endless Mode** after the mirror win. Endless pairs the player each match with a fresh random non-mirror opponent and restores both sides to 100 HP. The player starts Endless with an empty inventory, can configure a loadout before each opponent, and carries their unused items from prior Endless wins. Redux preserves a partially used Lucky Charm’s remaining charges in its selected carry slot. It starts the next match disarmed and must be armed again. The round count advances from the last round of the previous Endless win. Every new Endless match begins with two distinct CPU items drawn from the four-item catalog. In the original, the confirmation step overrides the temporary CPU loadout that can contain duplicates. An Endless win increments the streak. An Endless loss opens the score form, which rejects a blank or whitespace-only name and displays saved names as literal text.
 
 The original campaign score is the sum of the player's remaining HP across victorious Campaign and Endless matches. A loss contributes zero. The post-Endless-loss flow offers the local leaderboard. It stores a player-entered name of up to 20 characters, score, and metadata on that browser and retains the 100 highest entries. Redux also keeps its leaderboard on the current device. Open it from the Game mode menu, or after saving an Endless score.
 
@@ -131,10 +134,10 @@ The original campaign score is the sum of the player's remaining HP across victo
 | CPU level | Approach |
 | --- | --- |
 | Easy | Random available dice, simpler reactions, and a conservative offer or hold policy. |
-| Normal | Can reserve a Generic opener at countdown 1 and waits for a quiet opponent to commit. Keeps one CPU throw pending, looks for counters and safe follow-ups, and saves dice when a lead is stable or a later gem offers more value. |
-| Hard | Reacts rapidly, considers queue position, live and future pressure, counter availability, control already secured, item timing, and how much of its finite tray remains. Compares six legal next-roll outcomes against holding, including steal odds and lethal bust risk. |
+| Normal | Can reserve a Generic opener at countdown 1 or in response to a player reservation. Forecasts landings, expiry and control before committing, limits early spending, and reserves dice for later gems. It waits 3 seconds on a wager offer and 800 ms per roll decision. |
+| Hard | Reacts rapidly, considers queue position, live and future pressure, counter availability, control already secured, item timing, and how much of its finite tray remains. Compares Safe Strike with the expected value of a wager and evaluates all six next-roll outcomes before deciding whether to Hold. The calculation accounts for item room and each steal condition. Normal also uses expected value for Hold. |
 
-All three levels commit through the same actions as a human. They use the actual six-sided roll distribution and can lose. The repeatable baseline tests ran 120 duels per condition. A casual policy won 78 against Easy, 40 against Normal, and 22 against Hard. A policy that forecasts queued throws and expiry and avoids unfavorable elemental matchups won 59 against Hard. Every run reached a knockout.
+All three levels commit through the same actions as a human. They use the actual six-sided roll distribution and can lose. The repeatable baseline tests ran 120 duels per condition. A casual policy won 85 against Easy, 11 against Normal, and 5 against Hard. A policy that forecasts queued throws and expiry and avoids unfavorable elemental matchups won 52 against Hard. Every run reached a knockout.
 
 A private duel uses a case-insensitive six-character room code on one server, one host and one guest. The server validates both loadouts, starts with a three-second countdown, owns the clock, RNG, action ordering, and outcome, and publishes shared state at 50 ms intervals. It uses the connection's assigned side even if a client supplies a different side. The clock stays live while a player opens a leave dialog. A disconnect ends the room for both players. Waiting rooms expire in 15 minutes, active rooms after an hour, and finished rooms after two minutes. Online games use the same finite trays, gem grade math, and wagers as solo. They do not use CPU, local solo saves, or campaign progression. See [Private multiplayer](docs/MULTIPLAYER.md) for hosting.
 
@@ -149,7 +152,8 @@ A private duel uses a case-insensitive six-character room code on one server, on
 | Simultaneous tick and landing | A global tick samples the existing board before aging its dice. Roll landing uses a separate animation callback. | At a simultaneous tick and landing, sample and expire first, then land the incoming die. |
 | Void clearing | Queues a special die, stages approximately one second of dissolution, and can consume the item on queue-full or discard it on full-board placement. | Clear logically at Void landing, keep the item when the queue refuses it, and permit Void to clear a full board. Later queue entries survive. |
 | Wager safe path | Copy offers a guaranteed strike, but the result handler applies no damage. | Follow Dillon’s ruling. Safe Strike deals the normal hit without an item. |
-| CPU policy | One behavior set with reactive throw timing, selective preparation during countdown, and situational item decisions. | Normal follows the observed countdown, reaction and wager cadence. Its Potion policy also considers ≤50% HP, the healing gem and a probability gate. Easy and Hard keep their custom strategies. |
+| Wager bust and steals | The claimant bust ends the attempt with a 6 HP penalty. A failed steal after a bank pays the claimant, and a successful steal only denies payment. | A bust opens an exact-target item steal without HP loss. A banked total opens a steal that must beat the bank. A successful thief gets the item if there is room. A failed steal pays neither duelist. |
+| CPU policy | One behavior set with reactive throw timing, selective preparation during countdown, and situational item decisions. | Normal follows the observed countdown, reaction and wager cadence. Normal uses Potion at 23 HP or below, or at 50 HP or below outside the Heal gem. Easy and Hard keep their custom strategies. |
 | Online | Exhibition flow is local human versus CPU. | Server-authoritative private two-human room with synchronized engine, same configured trays every round, and explicit room lifetime. |
 
 The rules and parity tests cover finite inventory and queue timing, all attainable control splits, all adjacent elemental pairings, knockouts, all wager branches, and an independently adjudicated room. The original trace is summarized in the [reference notes](docs/REFERENCE.md).

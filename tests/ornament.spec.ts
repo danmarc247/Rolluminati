@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { defaultTray } from '../src/types'
 
-async function waitForGesture(page: Page, ornament: Locator, gesture: 'mouth' | 'wing') {
+async function waitForGesture(page: Page, ornament: Locator, gesture: 'mouth' | 'wing' | 'fingers' | 'head') {
   await expect.poll(async () => {
     await page.clock.fastForward(400)
     return await ornament.getAttribute('data-gesture') ?? ''
@@ -78,6 +78,52 @@ test('night ornament mouth and wing move autonomously while the artwork stays re
   await expect(ornament).toHaveAttribute('width', '127')
   await expectRegistration(ornament, 1444 / 1586, 840 / 992, 127 / 1586, 78 / 992)
   await waitForGesture(page, ornament, 'mouth')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(ornament).toHaveCSS('opacity', '0')
+  await page.clock.fastForward(30_000)
+  await expect(ornament).not.toHaveAttribute('data-gesture', /\S/)
+})
+
+test('night flute player articulates the fingers and nods while keeping the flute in place', async ({ page }) => {
+  test.setTimeout(45_000)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.addInitScript((tray) => {
+    Math.random = () => 0.25
+    localStorage.setItem('rolluminati.1', JSON.stringify({
+      tray, difficulty: 'easy', animal: 0, opponent: 1, music: false, ambience: false, effects: false,
+      reduce: false, cover: 'nocturne', field: 'eclipse', wins: 0, losses: 0, inventory: [],
+    }))
+  }, defaultTray)
+  const epoch = new Date('2026-01-03T00:00:00Z')
+  await page.clock.install({ time: epoch })
+  await page.clock.pauseAt(new Date(epoch.getTime() + 10_000))
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const ornament = page.locator('.flute-ornament')
+  await expect.poll(async () => {
+    await page.clock.fastForward(250)
+    return page.evaluate(() => document.querySelector('.flute-ornament')?.getAttribute('width'))
+  }).toBe('75')
+  await expectRegistration(ornament, 60 / 864, 1686 / 1821, 75 / 864, 68 / 1821)
+  const fingers = await swatch(ornament, [46, 38, 24, 17])
+  const head = await swatch(ornament, [13, 13, 22, 18])
+  const fluteBell = await swatch(ornament, [65, 53, 6, 8])
+
+  await waitForGesture(page, ornament, 'fingers')
+  if (process.env.ORNAMENT_PROOF) await page.screenshot({ path: test.info().outputPath('flute-fingers.png') })
+  expect(await swatch(ornament, [46, 38, 24, 17])).not.toBe(fingers)
+  expect(await swatch(ornament, [13, 13, 22, 18])).toBe(head)
+  expect(await swatch(ornament, [65, 53, 6, 8])).toBe(fluteBell)
+  await waitForGesture(page, ornament, 'head')
+  if (process.env.ORNAMENT_PROOF) await page.screenshot({ path: test.info().outputPath('flute-head.png') })
+  expect(await swatch(ornament, [13, 13, 22, 18])).not.toBe(head)
+  expect(await swatch(ornament, [46, 38, 24, 17])).toBe(fingers)
+  expect(await swatch(ornament, [65, 53, 6, 8])).toBe(fluteBell)
+
+  await page.setViewportSize({ width: 1250, height: 830 })
+  await expect(ornament).toHaveAttribute('width', '76')
+  await expectRegistration(ornament, 76 / 1586, 850 / 992, 76 / 1586, 70 / 992)
+  await waitForGesture(page, ornament, 'fingers')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(ornament).toHaveCSS('opacity', '0')
   await page.clock.fastForward(30_000)

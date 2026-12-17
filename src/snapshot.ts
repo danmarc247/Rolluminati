@@ -132,7 +132,7 @@ function validEvents(value: unknown, round: number): value is GameEvent[] {
       case 'wager':
         return integer(amount, 6, 16)
       case 'bust':
-        return amount === 6
+        return integer(amount, 6, 18)
       case 'grant':
         return integer(amount, traySize, trayLimit - 1)
       case 'stolen':
@@ -286,7 +286,7 @@ function validCombat(
   })
 }
 
-function validWager(value: unknown, current: Gem) {
+function validWager(value: unknown, current: Gem, events: GameEvent[]) {
   if (!record(value) || current.reward !== 'wager' || !side(current.winner)) return false
   const { owner, turn, target, phase, bank, prize, rolls, damage } = value
   if (
@@ -303,8 +303,12 @@ function validWager(value: unknown, current: Gem) {
       return turn === owner && bank === 0 && rolls.length === 0
     case 'winner-turn':
       return turn === owner && bank === 0 && sum < target
-    case 'steal-turn':
-      return turn === (owner === 0 ? 1 : 0) && integer(bank, 1, target - 1) && sum <= bank
+    case 'steal-turn': {
+      if (turn !== (owner === 0 ? 1 : 0)) return false
+      if (bank !== 0) return integer(bank, 1, target - 1) && sum <= bank
+      const bust = events.at(-1 - rolls.length)
+      return sum < target && bust?.kind === 'bust' && bust.side === owner && integer(bust.amount, target + 1, 18)
+    }
     default:
       return false
   }
@@ -378,7 +382,7 @@ function validState(value: unknown): value is State {
     !validCombat(dice, queue, rolling, elapsed, trays, spent, events)
   )
     return false
-  return phase === 'wager' ? validWager(wager, gems[segment]) : wager === null
+  return phase === 'wager' ? validWager(wager, gems[segment], events) : wager === null
 }
 
 export function parseSoloSnapshot(serialized: string | null, castSize: number): Snapshot | null {

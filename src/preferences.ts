@@ -10,6 +10,7 @@ type Preferences = {
   music: boolean
   ambience: boolean
   effects: boolean
+  hints: boolean
   reduce: boolean
   cover: string
   field: string
@@ -28,6 +29,7 @@ const defaults: Preferences = {
   music: true,
   ambience: true,
   effects: true,
+  hints: true,
   reduce: systemMotion.matches,
   cover: 'nocturne',
   field: 'eclipse',
@@ -61,7 +63,7 @@ function read(): Preferences {
       p.inventory.some((v: string) => !['potion', 'feather', 'charm', 'void'].includes(v))
     )
       return defaults
-    return { ...defaults, ...p }
+    return { ...defaults, ...p, hints: p.hints !== false }
   } catch {
     return defaults
   }

@@ -19,10 +19,10 @@ const six = () => 0.9
 const five = () => 0.7
 const fresh = () => createGame([defaultTray, defaultTray], low)
 const prizes: Record<Item, string> = {
-  potion: 'Potion',
+  potion: 'Healing Potion',
   void: 'Void Die',
-  charm: 'Charm',
-  feather: 'Feather',
+  charm: 'Lucky Charm',
+  feather: 'Revive Feather',
 }
 
 const button = (id: string, label: string, primary = true, disabled = false) =>
@@ -296,12 +296,16 @@ export function tutorial(back: () => void, play: () => void): void {
   }
 
   function wagerLesson() {
-    placeFirstGem('wager')
-    act(game, 0, { type: 'throw', slot: 0 }, six)
-    // Resolve the opening roll with a six, then set the offer target to ten.
-    advance(game, standardRollDuration, six)
-    advance(game, segmentDuration - game.elapsed, () => 0.4)
-    const offer = game.wager!
+    function practiceOffer(owner: Side) {
+      game = fresh()
+      placeFirstGem('wager')
+      act(game, owner, { type: 'throw', slot: 0 }, six)
+      // Resolve the opening die before drawing the practice target and prize.
+      advance(game, standardRollDuration, six)
+      advance(game, segmentDuration - game.elapsed, () => 0.4)
+      return game.wager!
+    }
+    const offer = practiceOffer(0)
     const target = offer.target
     const before = [...game.hp]
     render(`<p>Take the Safe Strike to deal ${offer.damage} damage without a prize. If you wager, use up to three rolls to reach exactly ${target}.</p>
@@ -312,9 +316,39 @@ export function tutorial(back: () => void, play: () => void): void {
       <p class="tutorial-result" role="status">Win the wager to deal ${offer.damage} damage and claim a ${prizes[offer.prize]}.</p>
       <div class="tutorial-actions">${button('stake', 'Stake')}${button('cash', 'Safe Strike', false)}</div>`)
 
-    function finish(message: string) {
-      result(message, button('next', 'Next lesson'), 'next')
+    function showRolls(rolls: number[], total: number) {
+      lightJewels(get('#tutorial-target', panel), total, `${total} rolled, target ${target}`)
+      get('.tutorial-throw-wells', panel).innerHTML = throwWells(rolls)
+    }
+
+    function finish(message: string, offerPractice = true) {
+      result(message, button('next', 'Next lesson') +
+        (offerPractice ? button('steal', 'Practice stealing', false) : ''), 'next')
+      if (offerPractice) on('#tutorial-steal', practiceSteal, panel)
       next()
+    }
+
+    function practiceSteal() {
+      const offer = practiceOffer(1)
+      act(game, 1, { type: 'wager' }, low)
+      act(game, 1, { type: 'roll' }, six)
+      act(game, 1, { type: 'roll' }, five)
+      showRolls([], 0)
+      result(`Raven busted at 11. Roll to hit ${target} exactly and take the item.`,
+        button('roll', 'Roll'), 'roll')
+      on('#tutorial-roll', () => {
+        const first = game.wager?.rolls.length === 0
+        if (!act(game, 0, { type: 'roll' }, first ? () => 0.6 : six)) return
+        sound.cue('throw', 0.7)
+        if (first) {
+          showRolls([4], 4)
+          write(get('.tutorial-result', panel), `You rolled 4. Roll again to try for ${target}.`)
+        } else {
+          showRolls([4, 6], target)
+          sound.accent('stolen', 0.72)
+          finish(`You hit ${target} exactly and stole the ${prizes[offer.prize]}. Neither duelist lost HP.`, false)
+        }
+      }, panel)
     }
 
     on(
@@ -331,7 +365,7 @@ export function tutorial(back: () => void, play: () => void): void {
       () => {
         if (!act(game, 0, { type: 'wager' }, low)) return
         result(
-          'Roll to start. If you hold below the target, Raven can try to beat your total without going over.',
+          'Hold below the target and Raven must beat your total without going over. Bust and Raven must hit the target exactly.',
           button('roll', 'Roll') + button('hold', 'Hold', false, true),
           'roll',
         )
@@ -344,13 +378,13 @@ export function tutorial(back: () => void, play: () => void): void {
             const total = rolls.reduce((sum, roll) => sum + roll, 0)
             if (!act(game, 0, { type: 'roll' }, count === 0 ? six : five)) return
             sound.cue('throw', 0.7)
-            lightJewels(get('#tutorial-target', panel), total, `${total} rolled, target ${target}`)
-            get('.tutorial-throw-wells', panel).innerHTML = throwWells(rolls)
+            showRolls(rolls, total)
             if (total > target) {
               sound.accent('bust', 0.74)
-              finish(
-                `Your second roll went over the target. You busted and lost ${before[0] - game.hp[0]} HP.`,
-              )
+              // Show an exact-target steal after the deterministic 6 + 5 bust.
+              act(game, 1, { type: 'roll' }, () => 0.6)
+              act(game, 1, { type: 'roll' }, () => 0.95)
+              finish(`You busted at ${total}. Raven hit ${target} exactly and stole the ${prizes[offer.prize]}. Neither duelist lost HP.`)
               return
             }
             write(
@@ -369,7 +403,7 @@ export function tutorial(back: () => void, play: () => void): void {
             act(game, 1, { type: 'roll' }, () => 0.5)
             act(game, 1, { type: 'roll' }, () => 0.35)
             sound.accent('stolen', 0.72)
-            finish(`You banked your ${bank}. Raven rolled 7 and stole the stake. No prize changed hands.`)
+            finish(`You banked your ${bank}. Raven rolled 7 and stole the ${prizes[offer.prize]}. Neither duelist lost HP.`)
           },
           panel,
         )
@@ -381,7 +415,7 @@ export function tutorial(back: () => void, play: () => void): void {
   function itemLesson() {
     game = createGame([defaultTray, defaultTray], low, [['potion'], []])
     game.hp[0] = 70
-    render(`<p>Tap an item by your dice tray to use it. The icons beside the gems show what each duelist carries.</p>
+    render(`<p>Tap an item by your dice tray to use it. You can carry two items. Win or steal a wager to earn one if you have space.</p>
       <dl class="tutorial-items">
         <div><dt>Potion</dt><dd>Restore up to 20 HP.</dd></div>
       <div><dt>Void</dt><dd>Queue a die that clears both sides of the board.</dd></div>

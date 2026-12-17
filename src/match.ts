@@ -429,23 +429,34 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     if (!ended && s.phase === 'over') finish()
   }
   function beforeWager() {
-    return s.wager ? { board: { ...s }, hp: [...s.hp], event: s.events.at(-1)?.id ?? 0 } : undefined
+    const wager = s.wager
+    if (!wager) return
+    return {
+      board: { ...s },
+      wager: { ...wager, rolls: [...wager.rolls] },
+      hp: [...s.hp],
+      event: s.events.at(-1)?.id ?? 0,
+    }
   }
   function acknowledgeResult(before: ReturnType<typeof beforeWager>) {
     if (!before || s.wager) return false
     acknowledgingWager = true
     cancelAnimationFrame(frame)
-    const wager = before.board.wager!
+    const wager = before.wager
     const events = s.events.filter((event) => event.id > before.event)
-    const outcome = events.find((event) => event.kind === 'pass' || event.kind === 'stolen' || event.kind === 'bust')
-    const damage = events.find((event) => event.kind === 'hit')?.amount ?? 0
+    const passed = events.some((event) => event.kind === 'pass')
+    const stolen = events.find((event) => event.kind === 'stolen')
+    const hit = events.find((event) => event.kind === 'hit')
+    const damage = hit?.amount ?? 0
     const prize = events.find((event) => event.kind === 'prize')?.item
-    const rollTotal = wager.rolls.reduce((sum, roll) => sum + roll, 0)
+    const finalRoll = events.find((event) => event.kind === 'roll' && event.side === wager.turn)?.amount
+    const rolls = finalRoll === undefined ? wager.rolls : [...wager.rolls, finalRoll]
+    const rollTotal = rolls.reduce((sum, roll) => sum + roll, 0)
     const revived = events.find((event) => event.kind === 'item' && event.item === 'feather')
-    const hitSide = outcome?.kind === 'bust' ? wager.owner : 1 - wager.owner
+    const hitSide = hit?.side === 1 ? 0 : 1
     const target = hitSide === me ? 'Your HP' : names[game.cast[hitSide]] + '’s HP'
     const owner = wager.owner === me ? 'You' : names[game.cast[wager.owner]]
-    const rival = wager.owner === me ? names[game.cast[1 - me]] : 'You'
+    const stealer = stolen?.side === me ? 'You' : names[game.cast[1 - me]]
     const prizeNames = {
       potion: 'Healing Potion',
       feather: 'Revive Feather',
@@ -454,17 +465,17 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     }
     let title = 'Wager won'
     let detail = `${owner} won the wager and dealt ${damage} HP damage.`
-    if (outcome?.kind === 'pass') {
+    let itemWon = !passed
+    if (passed) {
       title = 'Safe Strike'
       detail = `${owner} dealt ${damage} HP damage. No prize.`
-    } else if (outcome?.kind === 'stolen') {
+    } else if (stolen) {
       title = 'Wager stolen'
-      detail = `${rival} stole the wager. No damage or prize.`
-    } else if (outcome?.kind === 'bust') {
-      title = 'Wager bust'
-      detail = `${owner} went over the target and lost ${damage} HP. No prize.`
+      detail = `${stealer} stole the wager. No damage was dealt.`
     } else if (wager.phase === 'steal-turn') {
-      detail = `The steal failed. ${owner} dealt ${damage} HP damage.`
+      title = 'Steal failed'
+      detail = 'Neither duelist took damage or won the item.'
+      itemWon = false
     }
     // Keep the old gem and any airborne die on screen through the result.
     board.paint({
@@ -480,10 +491,10 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
       title,
       `<div class="stack wager-receipt">
         <p>${detail}</p>
-        ${wager.rolls.length ? `<p>${wager.rolls.join(' + ')}${wager.rolls.length > 1 ? ' = ' + rollTotal : ''} · Target ${wager.target}${wager.bank ? ' · Bank ' + wager.bank : ''}</p>` : ''}
+        ${rolls.length ? `<p>${rolls.join(' + ')}${rolls.length > 1 ? ' = ' + rollTotal : ''} · Target ${wager.target}${wager.bank ? ' · Bank ' + wager.bank : ''}</p>` : ''}
         ${damage ? `<strong>${target} · ${before.hp[hitSide]} → ${s.hp[hitSide]}</strong>` : ''}
         ${revived ? '<p>Revive Feather restored 10 HP.</p>' : ''}
-        ${outcome ? '' : `<p>${prize ? 'Prize won · ' + prizeNames[prize] : 'Inventory full. The item was left behind.'}</p>`}
+        ${itemWon ? `<p>${prize ? 'Prize won · ' + prizeNames[prize] : 'Inventory full. The item was left behind.'}</p>` : ''}
         <button id="wager-continue" class="action primary">Continue</button></div>`,
       null,
       'Wager result',

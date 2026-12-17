@@ -76,7 +76,7 @@ test('an exact hit pays full segment damage and one item, only once', () => {
   }
 })
 
-test('holding opens an untimed steal; exceeding the bank within target denies the entire reward', () => {
+test('holding opens an untimed steal; exceeding the bank within target wins the item without damage', () => {
   const s = openWager(1, 8)
   assert.ok(act(s, 1, { type: 'wager' }))
   assert.ok(act(s, 1, { type: 'roll' }, six))
@@ -93,23 +93,36 @@ test('holding opens an untimed steal; exceeding the bank within target denies th
   assert.ok(act(s, 0, { type: 'roll' }, die(3)))
   assert.equal(s.wager, null)
   assert.deepEqual(s.hp, [100, 100])
-  assert.deepEqual(s.inventory, [[], []])
-  assert.equal(s.events.at(-1)?.kind, 'stolen')
-  assert.equal(s.events.at(-1)?.side, 0)
+  assert.deepEqual(s.inventory, [['potion'], []])
+  assert.deepEqual(s.events.slice(-2).map(({kind, side}) => [kind, side]), [['stolen', 0], ['prize', 0]])
 })
 
-test('a winner bust costs six HP and gives no steal opening', () => {
-  for (const side of [0, 1] as const) {
-    const s = openWager(side, 7)
-    assert.ok(act(s, side, { type: 'wager' }))
-    assert.ok(act(s, side, { type: 'roll' }, six))
-    assert.ok(act(s, side, { type: 'roll' }, six))
+test('a claimant bust passes the item attempt to the other seat with no damage', () => {
+  for (const owner of [0, 1] as const) {
+    const rival = owner === 0 ? 1 : 0
+    const s = openWager(owner, 7)
+    assert.ok(act(s, owner, { type: 'wager' }))
+    assert.ok(act(s, owner, { type: 'roll' }, six))
+    assert.ok(act(s, owner, { type: 'roll' }, six))
+    assert.equal(s.segment, 0)
+    assert.equal(s.wager?.phase, 'steal-turn')
+    assert.equal(s.wager?.turn, rival)
+    assert.equal(s.wager?.bank, 0)
+    assert.deepEqual(s.wager?.rolls, [])
+    assert.deepEqual(s.hp, [100, 100])
+    const bust = s.events.at(-1)
+    assert.equal(bust?.kind, 'bust')
+    assert.equal(bust?.side, owner)
+    assert.equal(bust?.amount, 12)
+    assert.equal(act(s, owner, { type: 'roll' }), false)
+    assert.ok(act(s, rival, { type: 'roll' }, die(4)))
+    assert.equal(s.wager?.phase, 'steal-turn')
+    assert.ok(act(s, rival, { type: 'roll' }, die(3)))
     assert.equal(s.wager, null)
     assert.equal(s.segment, 1)
-    assert.equal(s.hp[side], 94)
-    assert.equal(s.hp[1 - side], 100)
-    assert.deepEqual(s.inventory, [[], []])
-    assert.equal(s.events.find(event => event.kind === 'bust')?.side, side)
+    assert.deepEqual(s.hp, [100, 100])
+    assert.deepEqual(s.inventory[rival], ['potion'])
+    assert.deepEqual(s.inventory[owner], [])
   }
 })
 
@@ -121,8 +134,9 @@ test('a third below-target roll opens a steal; both an overshoot and a tie fail 
     assert.equal(s.wager?.bank, 6)
     assert.equal(s.wager?.phase, 'steal-turn')
     while (s.wager) assert.ok(act(s, 1, { type: 'roll' }, draw))
-    assert.deepEqual(s.hp, [100, 77])
-    assert.deepEqual(s.inventory[0], ['potion'])
+    assert.deepEqual(s.hp, [100, 100])
+    assert.deepEqual(s.inventory, [[], []])
+    assert.equal(s.events.at(-1)?.kind, 'roll')
   }
 })
 type Message =
@@ -130,7 +144,7 @@ type Message =
   | { type: 'start' }
   | { type: 'state', state: State }
 
-test('a live room admits one simultaneous guest and pays one authoritative claimant', { timeout: 10_000 }, async t => {
+test('a live room admits one guest and pays an authoritative steal after a claimant bust', { timeout: 10_000 }, async t => {
   let now = 0
   let random = .99
   const shuffle = [0, .99, .99, .99, .99]
@@ -212,20 +226,33 @@ test('a live room admits one simultaneous guest and pays one authoritative claim
   assert.equal(hostWager.state.wager?.owner, 0)
   assert.equal(hostWager.state.wager?.target, 6)
 
-  random = .99
+  random = .8
   guest.action({ type: 'wager' }, 0)
   host.action({ type: 'wager' }, 1)
+  await waitFor(host, (msg): msg is Extract<Message, { type: 'state' }> =>
+    msg.type === 'state' && msg.state.wager?.phase === 'winner-turn')
+  host.action({ type: 'roll' }, 1)
+  host.action({ type: 'roll' }, 1)
+  function inSteal(msg: Message): msg is Extract<Message, { type: 'state' }> {
+    return msg.type === 'state' && msg.state.wager?.phase === 'steal-turn'
+  }
+  const [hostSteal, guestSteal] = await Promise.all([waitFor(host, inSteal), waitFor(guest, inSteal)])
+  assert.deepEqual(hostSteal, guestSteal)
+  assert.equal(hostSteal.state.wager?.bank, 0)
+  assert.equal(hostSteal.state.wager?.turn, 1)
+  assert.equal(hostSteal.state.events.at(-1)?.amount, 10)
+
+  random = .99
+  host.action({ type: 'roll' }, 1)
   guest.action({ type: 'roll' }, 0)
-  host.action({ type: 'roll' }, 1)
-  guest.action({ type: 'hold' }, 0)
-  host.action({ type: 'roll' }, 1)
   function settled(msg: Message): msg is Extract<Message, { type: 'state' }> {
     return msg.type === 'state' && msg.state.segment === 1 && msg.state.phase === 'play'
   }
   const [hostResult, guestResult] = await Promise.all([waitFor(host, settled), waitFor(guest, settled)])
   assert.deepEqual(hostResult, guestResult)
-  assert.deepEqual(hostResult.state.hp, [100, 77])
-  assert.deepEqual(hostResult.state.events.filter(event => event.kind === 'roll').map(event => event.side), [0])
+  assert.deepEqual(hostResult.state.hp, [100, 100])
+  assert.deepEqual(hostResult.state.inventory, [[], [hostWager.state.wager?.prize]])
+  assert.deepEqual(hostResult.state.events.filter(event => event.kind === 'roll').map(event => event.side), [0, 0, 1])
   assert.equal(hostResult.state.wager, null)
 
   now += 100

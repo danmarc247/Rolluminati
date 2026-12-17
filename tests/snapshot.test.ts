@@ -109,6 +109,34 @@ test('solo saves reopen the wager offer, winner turn and steal at the final gem'
   assert.deepEqual(parse(snapshot), snapshot)
 })
 
+test('solo saves preserve an exact-target steal in progress after a bust', () => {
+  const snapshot = setup()
+  const state = snapshot.state
+  rewardAt(state, 0, 'wager')
+  assert.ok(act(state, 1, { type: 'throw', slot: 0 }, six))
+  advance(state, 10_000, () => .2)
+  assert.equal(state.wager?.target, 8)
+  assert.ok(act(state, 1, { type: 'wager' }))
+  assert.ok(act(state, 1, { type: 'roll' }, six))
+  assert.ok(act(state, 1, { type: 'roll' }, six))
+  assert.equal(state.wager?.bank, 0)
+  assert.equal(state.wager?.turn, 0)
+  assert.ok(act(state, 0, { type: 'roll' }, zero))
+  assert.ok(act(state, 0, { type: 'roll' }, zero))
+  const restored = parse(snapshot)
+  assert.deepEqual(restored, snapshot)
+  assert.ok(restored)
+  assert.ok(act(restored.state, 0, { type: 'roll' }, six))
+  assert.deepEqual(restored.state.hp, [100, 100])
+  assert.deepEqual(restored.state.inventory[0], ['potion'])
+  assert.deepEqual(parse(restored), restored)
+
+  rejectPatches(snapshot, [
+    { wager: { ...state.wager, rolls: [4, 4] } },
+    { events: state.events.filter(({ kind }) => kind !== 'bust') },
+  ])
+})
+
 test('a roll exactly at its reveal boundary survives a wager and can resume afterward', () => {
   const snapshot = setup()
   const state = snapshot.state

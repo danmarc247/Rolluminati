@@ -141,7 +141,7 @@ test('published art resolves through static paths and the responsive cover and t
   const staticPaths = readdirSync(new URL('src/', root), { recursive: true, encoding: 'utf8' })
     .filter((file) => /\.(css|ts)$/.test(file))
     .flatMap((file) =>
-      [...read(`src/${file}`).matchAll(/\/art\/([a-z\d-]+\.webp)\b/g)].map((match) => match[1]),
+      [...read(`src/${file}`).matchAll(/\/art\/([a-z\d-]+\.(?:webp|svg))\b/g)].map((match) => match[1]),
     )
   const variants = covers.flatMap((cover) => {
     const name = cover === 'nocturne' ? 'opening' : cover
@@ -153,6 +153,12 @@ test('published art resolves through static paths and the responsive cover and t
     'Every referenced image must resolve and every published image should have a consumer',
   )
   for (const name of art) {
+    if (name.endsWith('.svg')) {
+      const svg = read(`public/art/${name}`)
+      assert.match(svg, /<svg\b[^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, name)
+      assert.match(svg, /<\/svg>\s*$/, name)
+      continue
+    }
     const bytes = prefix(`public/art/${name}`, 12)
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', name)
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', name)

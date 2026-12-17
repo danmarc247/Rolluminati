@@ -58,7 +58,7 @@ export type Wager = {
   rolls: number[]
   prize: Prize
   phase: 'offer' | 'winner-turn' | 'steal-turn'
-  bank: number
+  bank: number // Zero in a steal turn means the claimant busted and only an exact score wins.
   damage: number
 }
 export type GameEvent = {

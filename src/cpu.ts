@@ -28,25 +28,25 @@ function sum(rolls: number[]) {
 
 function stealChance(target: number, bank: number, total = 0, rolls = 0): number {
   if (total > target) return 0
-  if (total > bank) return 1
+  if (bank === 0 ? total === target : total > bank) return 1
   if (rolls === 3) return 0
   let chance = 0
   for (let die = 1; die <= 6; die++) chance += stealChance(target, bank, total + die, rolls + 1) / 6
   return chance
 }
 
-function wagerValue(wager: Wager, payout: number, bust: number, total: number, count: number): number {
-  if (total > wager.target) return bust
+function wagerValue(wager: Wager, payout: number, stealCost: number, total: number, count: number): number {
+  if (total > wager.target) return -stealCost * stealChance(wager.target, 0)
   if (total === wager.target) return payout
-  const hold = total > 0 ? payout * (1 - stealChance(wager.target, total)) : -Infinity
+  const hold = total > 0 ? -stealCost * stealChance(wager.target, total) : -Infinity
   if (count === 3) return hold
-  return Math.max(hold, wagerRollValue(wager, payout, bust, total, count))
+  return Math.max(hold, wagerRollValue(wager, payout, stealCost, total, count))
 }
 
-function wagerRollValue(wager: Wager, payout: number, bust: number, total: number, count: number): number {
+function wagerRollValue(wager: Wager, payout: number, stealCost: number, total: number, count: number): number {
   let expected = 0
   for (let die = 1; die <= 6; die++) {
-    expected += wagerValue(wager, payout, bust, total + die, count + 1) / 6
+    expected += wagerValue(wager, payout, stealCost, total + die, count + 1) / 6
   }
   return expected
 }
@@ -58,17 +58,16 @@ function playWager(s: State, difficulty: Difficulty, rng: () => number) {
   const guaranteed = Math.min(s.hp[0], wager.damage)
   const payout = guaranteed + (s.inventory[1].length < 2 ? prize : 0)
   const knockout = wager.damage >= s.hp[0] && !s.inventory[0].includes('feather')
-  const bust = s.hp[1] <= 6 && !s.inventory[1].includes('feather') ? -95 : -6
+  const stealCost = s.inventory[0].length < 2 ? prize : 0
   const value = knockout ? 55 : payout
   if (wager.phase === 'offer') {
+    const outsideCasualRange = wager.target < 8 || wager.target > 13
     const safe =
       knockout ||
       s.inventory[1].length >= 2 ||
       (difficulty === 'hard'
-        ? wagerValue(wager, value, bust, 0, 0) <= guaranteed
-        : difficulty === 'easy'
-          ? wager.target < 8 || wager.target > 13
-          : wager.target < 8 || wager.target > 13 || s.gems[s.segment].purity < 0.7 || bust < -6)
+        ? wagerValue(wager, value, stealCost, 0, 0) <= guaranteed
+        : outsideCasualRange || (difficulty === 'normal' && s.gems[s.segment].purity < 0.7))
     act(s, 1, { type: safe ? 'cash-out' : 'wager' }, rng)
     return
   }
@@ -76,10 +75,10 @@ function playWager(s: State, difficulty: Difficulty, rng: () => number) {
     act(s, 1, { type: 'roll' }, rng)
     return
   }
-  const bank = value * (1 - stealChance(wager.target, total))
+  const bank = -stealCost * stealChance(wager.target, total)
   const hold =
     difficulty !== 'easy'
-      ? bank >= wagerRollValue(wager, value, bust, total, wager.rolls.length)
+      ? bank >= wagerRollValue(wager, value, stealCost, total, wager.rolls.length)
       : wager.target - total <= 3
   act(s, 1, { type: hold ? 'hold' : 'roll' }, rng)
 }

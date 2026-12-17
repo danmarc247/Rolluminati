@@ -94,7 +94,7 @@ export function settings(back: () => void, gallery?: () => void, online = false)
       'Settings',
       `<div class="stack options">
       <label class="level" for="cpu-difficulty"><span>CPU difficulty</span><output id="skill"></output><input type="range" min="0" max="2" step="1" id="cpu-difficulty" aria-label="CPU difficulty" value="${difficulties.indexOf(prefs.difficulty)}"></label>
-      ${(['music', 'effects', 'ambience', 'reduce'] as const).map((key, i) => `<button class="row switch" role="switch" aria-checked="${prefs[key]}" id="${key === 'music' ? 'music-switch' : key}">${['Music', 'Sound effects', 'Ambience', 'Reduced motion'][i]}<i></i></button>`).join('')}
+      ${(['music', 'effects', 'ambience', 'hints', 'reduce'] as const).map((key, i) => `<button class="row switch" role="switch" aria-checked="${prefs[key]}" id="${key === 'music' ? 'music-switch' : key}">${['Music', 'Sound effects', 'Ambience', 'Hints', 'Reduced motion'][i]}<i></i></button>`).join('')}
       <button class="row playlist" id="next-track" aria-label="Next track"><span><small>Now playing</small><span id="track"></span></span>${icon('next')}</button>
       ${
         gallery
@@ -133,7 +133,7 @@ export function settings(back: () => void, gallery?: () => void, online = false)
       updateTitle()
     })
     on('#done', close)
-    for (const key of ['music', 'effects', 'ambience', 'reduce'] as const)
+    for (const key of ['music', 'effects', 'ambience', 'hints', 'reduce'] as const)
       on(
         key === 'music' ? '#music-switch' : '#' + key,
         () => {

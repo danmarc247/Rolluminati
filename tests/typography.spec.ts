@@ -307,7 +307,7 @@ for (const viewport of [
       await measure('wager-roll', wagerCopy)
       await open(page, 'steal', theme)
       await page.clock.fastForward(3100)
-      await expect(page.locator('.stake h2')).toHaveText('Steal the gem')
+      await expect(page.locator('.stake h2')).toHaveText('Steal the item')
       await measure('wager-steal', wagerCopy)
       await open(page, 'recap', theme)
       await page.clock.fastForward(3100)

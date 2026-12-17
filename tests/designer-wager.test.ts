@@ -55,13 +55,13 @@ test('an armed Lucky Charm leaves the claimant and stealer wager faces and charg
   assert.equal(state.wager?.phase, 'steal-turn')
   assert.deepEqual(state.wager?.rolls, [1])
   assert.ok(act(state, 1, { type: 'roll' }, face(6)))
-  assert.equal(state.events.at(-1)?.kind, 'stolen')
+  assert.equal(state.events.at(-2)?.kind, 'stolen')
   assert.deepEqual(state.hp, [100, 100])
   assert.deepEqual(state.charm, [2, 3])
-  assert.deepEqual(state.inventory, [['charm'], ['charm']])
+  assert.deepEqual(state.inventory, [['charm'], ['charm', 'potion']])
 })
 
-test('a failed steal pays only the original non-perfect grade damage and offered prize', () => {
+test('a failed steal pays neither the original grade damage nor the offered prize', () => {
   for (const [seconds, damage] of [[5, 8], [6, 11], [7, 14], [9, 21]]) {
     const state = offer({ owner: 1, seconds, prize: .75 })
     assert.equal(state.wager?.damage, damage)
@@ -71,24 +71,26 @@ test('a failed steal pays only the original non-perfect grade damage and offered
     assert.ok(act(state, 0, { type: 'roll' }, face(5)))
     assert.ok(act(state, 0, { type: 'roll' }, face(3)))
     assert.equal(state.wager, null)
-    assert.equal(state.gems[0].damage, damage)
-    assert.deepEqual(state.hp, [100 - damage, 100])
-    assert.deepEqual(state.inventory, [[], ['void']])
+    assert.equal(state.gems[0].damage, 0)
+    assert.deepEqual(state.hp, [100, 100])
+    assert.deepEqual(state.inventory, [[], []])
   }
 })
 
-test('a six-HP claimant bust can knock out, with only an equipped Feather preventing defeat', () => {
-  for (const feather of [false, true]) {
+test('a six-HP claimant bust leaves HP and Feather intact even when the steal fails', () => {
+  for (const [feather, attempts] of [[false, [6, 2]], [true, [2, 2, 2]]] as const) {
     const state = offer({ owner: 1, inventory: [[], feather ? ['feather'] : []] })
     state.hp[1] = 6
     assert.ok(act(state, 1, { type: 'wager' }))
     assert.ok(act(state, 1, { type: 'roll' }, six))
     assert.ok(act(state, 1, { type: 'roll' }, face(2)))
+    assert.equal(state.wager?.bank, 0)
+    for (const attempt of attempts) assert.ok(act(state, 0, { type: 'roll' }, face(attempt)))
     assert.equal(state.wager, null)
-    assert.equal(state.winner, feather ? null : 0)
-    assert.equal(state.phase, feather ? 'play' : 'over')
-    assert.deepEqual(state.hp, [100, feather ? 10 : 0])
-    assert.deepEqual(state.inventory, [[], []])
+    assert.equal(state.winner, null)
+    assert.equal(state.phase, 'play')
+    assert.deepEqual(state.hp, [100, 6])
+    assert.deepEqual(state.inventory, [[], feather ? ['feather'] : []])
     assert.equal(state.gems[0].damage, 0)
   }
 })

@@ -252,21 +252,19 @@ function resolveGem(s: State, rng: () => number) {
   nextGem(s, rng)
 }
 
-function finishWager(s: State, result: 'cash-out' | 'stolen' | 'bust' | 'paid', rng: () => number) {
+function finishWager(s: State, result: 'cash-out' | 'stolen' | 'failed' | 'paid', rng: () => number) {
   const wager = s.wager!
   const owner = wager.owner
   if (result === 'cash-out') {
     s.gems[s.segment].damage = hurt(s, opponent(owner), wager.damage)
     record(s, 'pass', owner)
-  } else if (result === 'stolen') record(s, 'stolen', opponent(owner))
-  else if (result === 'bust') {
-    record(s, 'bust', owner, 6)
-    hurt(s, owner, 6)
-  } else if (result === 'paid') {
-    s.gems[s.segment].damage = hurt(s, opponent(owner), wager.damage)
-    if (s.inventory[owner].length < 2) {
-      s.inventory[owner].push(wager.prize)
-      record(s, 'prize', owner, undefined, wager.prize)
+  } else if (result === 'paid' || result === 'stolen') {
+    const recipient = result === 'stolen' ? opponent(owner) : owner
+    if (result === 'stolen') record(s, 'stolen', recipient)
+    else s.gems[s.segment].damage = hurt(s, opponent(owner), wager.damage)
+    if (s.inventory[recipient].length < 2) {
+      s.inventory[recipient].push(wager.prize)
+      record(s, 'prize', recipient, undefined, wager.prize)
     }
   }
   s.wager = null
@@ -287,7 +285,7 @@ function wagerAction(s: State, side: Side, action: Action, rng: () => number): b
   const total = wager.rolls.reduce((sum, value) => sum + value, 0)
   const winnerTurn = wager.phase === 'winner-turn'
   if (action.type === 'hold' && winnerTurn && total > 0) {
-    openSteal()
+    openSteal(total)
     return true
   }
   if (action.type !== 'roll') return false
@@ -297,17 +295,19 @@ function wagerAction(s: State, side: Side, action: Action, rng: () => number): b
   const sum = total + value
   const last = wager.rolls.length === 3
   if (winnerTurn) {
-    if (sum > wager.target) finishWager(s, 'bust', rng)
-    else if (sum === wager.target) finishWager(s, 'paid', rng)
-    else if (last) openSteal()
-  } else if (sum > wager.target) finishWager(s, 'paid', rng)
-  else if (sum > wager.bank) finishWager(s, 'stolen', rng)
-  else if (last) finishWager(s, 'paid', rng)
+    if (sum > wager.target) {
+      record(s, 'bust', side, sum)
+      openSteal(0)
+    } else if (sum === wager.target) finishWager(s, 'paid', rng)
+    else if (last) openSteal(sum)
+  } else if (sum > wager.target) finishWager(s, 'failed', rng)
+  else if (wager.bank === 0 ? sum === wager.target : sum > wager.bank) finishWager(s, 'stolen', rng)
+  else if (last) finishWager(s, 'failed', rng)
   return true
 
-  function openSteal() {
+  function openSteal(bank: number) {
     const game = s.wager!
-    game.bank = game.rolls.reduce((sum, value) => sum + value, 0)
+    game.bank = bank
     game.rolls = []
     game.phase = 'steal-turn'
     game.turn = opponent(side)

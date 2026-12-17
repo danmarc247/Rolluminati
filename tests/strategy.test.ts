@@ -28,9 +28,7 @@ function offer(owner: Side, inventory?: Pair<Item[]>): State {
   const state = game(inventory)
   moveReward(state, 0, 'wager')
   land(state, owner, 0, 6)
-  // Target 11 is in the middle of the range. No roll out of six can hit
-  // immediately, but the eventual chance and available prize favor a wager
-  // under the old decision rule.
+  // A middle-range target still needs at least two rolls.
   const draws = [(11 - 6 + 0.5) / 11, 0]
   advance(state, 10_000 - state.elapsed, () => draws.shift() ?? assert.fail('Unexpected offer draw'))
   assert.equal(state.wager?.owner, owner)
@@ -79,6 +77,15 @@ test('Hard takes Safe Strike at full inventory when there is no knockout', () =>
     state.events.slice(-2).map((event) => event.kind),
     ['hit', 'pass'],
   )
+})
+
+test('Hard prefers certain damage to the low expected value of a full-strength item wager', () => {
+  const state = offer(1)
+  const hard = createCpu('hard', () => assert.fail('Safe Strike needs no random draw'))
+  thinkUntil(hard, state, () => state.wager?.phase !== 'offer')
+  assert.deepEqual(state.hp, [77, 100])
+  assert.deepEqual(state.inventory[1], [])
+  assert.equal(state.events.at(-1)?.kind, 'pass')
 })
 
 for (const difficulty of cpuDifficulties) {
@@ -158,10 +165,11 @@ test('Hard draws randomness only for the actual steal roll', () => {
   thinkUntil(hard, state, () => !state.wager)
   assert.equal(draws, 1)
   assert.deepEqual(
-    state.events.slice(-2).map(({ kind, side, amount }) => [kind, side, amount]),
+    state.events.slice(-3).map(({ kind, side, amount }) => [kind, side, amount]),
     [
       ['roll', 1, 6],
       ['stolen', 1, undefined],
+      ['prize', 1, undefined],
     ],
   )
   assert.deepEqual(state.hp, [100, 100])

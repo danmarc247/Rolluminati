@@ -10,7 +10,7 @@ type Decision = {
   challenger: readonly number[]
 }
 type Move = 'cash-out' | 'wager' | 'hold' | number
-type Payout = 'safe' | 'paid' | 'bust' | 'stolen'
+type Payout = 'safe' | 'paid' | 'stolen' | 'missed'
 
 const faces = [1, 2, 3, 4, 5, 6]
 const sum = (dice: readonly number[]) => dice.reduce((total, face) => total + face, 0)
@@ -28,18 +28,18 @@ function model(decision: Decision, move: Move, target: number): Decision | Payou
     const claimant = [...decision.claimant, move]
     const total = sum(claimant)
     if (total === target) return 'paid'
-    if (total > target) return 'bust'
-    return { ...decision, claimant, turn: claimant.length === 3 ? 'steal' : 'claim' }
+    return { ...decision, claimant, turn: total > target || claimant.length === 3 ? 'steal' : 'claim' }
   }
   const challenger = [...decision.challenger, move]
   const total = sum(challenger)
-  if (total > target) return 'paid'
-  if (total > sum(decision.claimant)) return 'stolen'
-  return challenger.length === 3 ? 'paid' : { ...decision, challenger }
+  const bank = sum(decision.claimant)
+  const steals = bank > target ? total === target : total > bank && total <= target
+  if (steals) return 'stolen'
+  return total > target || challenger.length === 3 ? 'missed' : { ...decision, challenger }
 }
 
-function openOffer(owner: Side, target: number): State {
-  const state = createGame([defaultTray, defaultTray], () => .99)
+function openOffer(owner: Side, target: number, inventory?: State['inventory']): State {
+  const state = createGame([defaultTray, defaultTray], () => .99, inventory)
   state.gems[0].reward = 'wager'
   // Land between samples four and five for 60% purity (Refined, 11 HP).
   advance(state, 3400)
@@ -64,7 +64,8 @@ function checkActive(state: State, expected: Decision, owner: Side, rival: Side,
   assert.equal(wager.owner, owner, context)
   assert.equal(wager.turn, steal ? rival : owner, context)
   assert.equal(wager.phase, { offer: 'offer', claim: 'winner-turn', steal: 'steal-turn' }[expected.turn], context)
-  assert.equal(wager.bank, steal ? sum(expected.claimant) : 0, context)
+  const bank = sum(expected.claimant)
+  assert.equal(wager.bank, steal && bank < wager.target ? bank : 0, context)
   assert.deepEqual(wager.rolls, steal ? expected.challenger : expected.claimant, context)
 }
 
@@ -74,15 +75,19 @@ function checkPayout(state: State, payout: Payout, owner: Side, rival: Side, con
   assert.equal(state.segment, 1, context)
   assert.equal(state.elapsed, 10_000, context)
   const damage = payout === 'safe' || payout === 'paid' ? 11 : 0
-  assert.equal(state.hp[owner], payout === 'bust' ? 94 : 100, context)
+  assert.equal(state.hp[owner], 100, context)
   assert.equal(state.hp[rival], 100 - damage, context)
   assert.equal(state.gems[0].damage, damage, context)
   assert.deepEqual(state.inventory[owner], payout === 'paid' ? ['void'] : [], context)
-  assert.deepEqual(state.inventory[rival], [], context)
-  const resultEvent = { safe: 'pass', paid: 'prize', bust: 'bust', stolen: 'stolen' }[payout]
-  const events = state.events.filter(({ kind }) => kind === resultEvent)
-  assert.equal(events.length, 1, context)
-  assert.equal(events[0].side, payout === 'stolen' ? rival : owner, context)
+  assert.deepEqual(state.inventory[rival], payout === 'stolen' ? ['void'] : [], context)
+  const events = state.events.filter(({ kind }) => kind === 'pass' || kind === 'stolen' || kind === 'prize')
+  const expectedEvents = {
+    safe: [['pass', owner]],
+    paid: [['prize', owner]],
+    stolen: [['stolen', rival], ['prize', rival]],
+    missed: [],
+  }[payout]
+  assert.deepEqual(events.map(({ kind, side }) => [kind, side]), expectedEvents, context)
 }
 
 for (const owner of [0, 1] as const) {
@@ -90,7 +95,7 @@ for (const owner of [0, 1] as const) {
     const rival = owner === 0 ? 1 : 0
     let states = 0
     let actions = 0
-    const terminal: Record<Payout, number> = { safe: 0, paid: 0, bust: 0, stolen: 0 }
+    const terminal: Record<Payout, number> = { safe: 0, paid: 0, stolen: 0, missed: 0 }
     for (let target = 6; target <= 16; target++) {
       const visited = new Set<string>()
       walk(openOffer(owner, target), { turn: 'offer', claimant: [], challenger: [] })
@@ -98,8 +103,9 @@ for (const owner of [0, 1] as const) {
       function walk(state: State, expected: Decision) {
         const { turn, claimant, challenger } = expected
         // Future decisions depend on totals and counts. Keep the claimant's
-        // original count during a steal for the prototype's state matrix.
-        const key = [turn, claimant.length, sum(claimant), challenger.length, sum(challenger)].join('/')
+        // original count during a steal for the decision matrix.
+        const bank = sum(claimant)
+        const key = [turn, claimant.length, bank > target ? 0 : bank, challenger.length, sum(challenger)].join('/')
         const context = `target ${target}, ${key}`
         checkActive(state, expected, owner, rival, context)
         if (visited.has(key)) return
@@ -121,6 +127,13 @@ for (const owner of [0, 1] as const) {
           }), label)
           assert.equal(draws, Number(typeof move === 'number'), label)
           actions++
+          if (turn === 'claim' && typeof move === 'number' && bank + move > target) {
+            assert.deepEqual(next.events.slice(-2).map(({ kind, side, amount }) => [kind, side, amount]),
+              [['roll', owner, move], ['bust', owner, bank + move]], label)
+          }
+          if (expectedNext === 'missed') {
+            assert.equal(next.events.at(-1)?.kind, 'roll', label)
+          }
           if (typeof expectedNext === 'string') {
             checkPayout(next, expectedNext, owner, rival, label)
             terminal[expectedNext]++
@@ -128,9 +141,29 @@ for (const owner of [0, 1] as const) {
         }
       }
     }
-    assert.equal(states, 2724)
-    assert.equal(actions, 16_458)
+    assert.equal(states, 2973)
+    assert.equal(actions, 17_952)
     assert.equal(terminal.safe, 11)
-    assert.ok(terminal.paid > 0 && terminal.bust > 0 && terminal.stolen > 0)
+    assert.ok(terminal.paid > 0 && terminal.missed > 0 && terminal.stolen > 0)
   })
 }
+
+test('a successful steal closes the wager without an item if the stealer has no room', () => {
+  for (const owner of [0, 1] as const) {
+    const rival = owner === 0 ? 1 : 0
+    const inventory: State['inventory'] = [[], []]
+    inventory[rival] = ['charm', 'feather']
+    const state = openOffer(owner, 7, inventory)
+    assert.ok(act(state, owner, { type: 'wager' }))
+    assert.ok(act(state, owner, { type: 'roll' }, () => .99))
+    assert.ok(act(state, owner, { type: 'roll' }, () => .99))
+    assert.ok(act(state, rival, { type: 'roll' }, () => .99))
+    assert.ok(act(state, rival, { type: 'roll' }, () => 0))
+    assert.equal(state.wager, null)
+    assert.equal(state.events.at(-1)?.kind, 'stolen')
+    assert.equal(state.events.at(-1)?.side, rival)
+    assert.ok(!state.events.some(({ kind }) => kind === 'prize'))
+    assert.deepEqual(state.inventory, inventory)
+    assert.deepEqual(state.hp, [100, 100])
+  }
+})

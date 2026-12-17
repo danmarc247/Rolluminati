@@ -149,34 +149,52 @@
   }
 }
 
-/* Keep the original brass frame around the new yellow and silver intaglios. */
+/* The original chased corner leaves remain visible around each shaped inlay. */
 body .tile:is(.electric, .generic) > svg.icon {
   display: block;
-  width: 87%;
-  height: 87%;
+  width: 90%;
+  height: 90%;
   position: absolute;
-  inset: 6.5%;
-  padding: 8%;
+  inset: 5%;
+  padding: 14%;
   z-index: -1;
-  border-radius: 17%;
+  border-radius: 24%;
   color: var(--pip);
-  box-shadow: inset 0 0 0 1px #6d481b, inset 0 0 5px #31211e8f;
+  box-shadow:
+    inset 0 0 0 1px var(--intaglio-line),
+    inset 0 2px 3px #fff3c788,
+    inset 0 -3px 4px var(--intaglio-shadow);
   background:
-    linear-gradient(135deg, #fff7, transparent 32%, #23110014 67%, #fff4),
-    repeating-linear-gradient(31deg, #5c440505 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at 45% 30%, #fff68f, #f8ce14 54%, #9a5a05);
+    linear-gradient(127deg, transparent 13%, #fffae966 26%, #fff8df18 39%, transparent 53%),
+    url('/art/intaglio-grain.svg') center / 100% 100%,
+    radial-gradient(ellipse at 32% 26%, var(--intaglio-light), transparent 67%),
+    linear-gradient(151deg, var(--intaglio-middle) 32%, var(--intaglio-rim));
 }
+
 body .tile.electric > svg.icon {
-  fill: #43300c;
-  stroke: #371c0b;
-  stroke-width: 1.25;
+  --intaglio-light: #ffffa4;
+  --intaglio-middle: #f4d328;
+  --intaglio-rim: #ac7614;
+  --intaglio-line: #89602c;
+  --intaglio-shadow: #7e460961;
+  fill: #614119;
+  stroke: #3e260e;
+  stroke-width: 1.15;
 }
+
 body .tile.generic > svg.icon {
-  background:
-    linear-gradient(135deg, #fff9, transparent 32%, #23110014 67%, #fff7),
-    radial-gradient(ellipse at 48% 32%, #fffef6, #d6d7dc 52%, #797985);
-  padding: 6%;
+  --intaglio-light: #fffef7;
+  --intaglio-middle: #e4e6ea;
+  --intaglio-rim: #9297a3;
+  --intaglio-line: #6a6061;
+  --intaglio-shadow: #46445660;
+  stroke-width: 1.17;
 }
+
+.tile:is(.electric, .generic) > svg.icon > path {
+  filter: drop-shadow(0 1px 0 #fff7dbb8);
+}
+
 .board :is(.electric, .generic) .landing span {
   text-shadow: 0 1px 2px #fff6;
 }

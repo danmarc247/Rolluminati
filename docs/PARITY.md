@@ -1,6 +1,6 @@
 # Rolluminati V1 comparison for Dillon
 
-Dillon’s explicit design notes govern the rebuild. The published prototype helps settle questions left open by the notes. The [playable rules](../RULES.md) describe the build, including the complete damage table. This comparison records evidence and unresolved design questions. It does not propose a new mechanic.
+Dillon’s explicit design notes govern the rebuild. The published prototype helps settle questions left open by the notes. The [playable rules](../RULES.md) describe the build, including the complete damage table. This comparison records prototype evidence and the differences required by Dillon’s rulings.
 
 **Text and structure differ.** The detailed inventory covers [setup and menus](TEXT-SETUP.md), [battle and wagers](TEXT-COMBAT.md), and [recaps, progression and scores](TEXT-OUTCOMES.md). See the [original](https://rolluminati.netlify.app/) for its wording. Additional controls, character names, room play, tutorial and the absence of speech in this version affect multiple screens.
 
@@ -14,15 +14,32 @@ Dillon’s explicit design notes govern the rebuild. The published prototype hel
 - Potion heals up to 20. Feather revives at 10. Charm raises each of the next three ordinary faces to at least 3. An unspent charge stays with the item when disarmed at a round break. Void clears both sides. A grant aimed against the rival samples a remaining elemental slot, excludes Generic and falls back to a random element if necessary.
 - Exhibition permits mirror matches. Campaign draws the other three duelists in random order followed by the player’s mirror. The stage items are Charm, Potion, Feather and Void in order. A new challenger restores both sides to 100 HP. Endless avoids mirrors and gives the rival two different items. Victories add remaining player HP to the run score. The leaderboard is local.
 
-## Designer rulings and open decisions
+## Gem grade and damage calculations
+
+The [published JavaScript](https://rolluminati.netlify.app/assets/index-Dbnf7qWb.js) contains two calculations. Follow their callers to tell them apart. The identifiers below refer to this bundle only.
+
+| Winning seconds out of ten | Grade | Ordinary grade multiplier | Damage dealt | Heal restored before cap |
+| --- | --- | --- | --- | --- |
+| 1–5 | Cracked | ×0.90 | 2, 3, 5, 6, 8 | 1, 2, 3, 4, 5 |
+| 6 | Refined | ×1.05 | 11 | 8 |
+| 7–8 | Flawless | ×1.15 | 14, 17 | 10, 11 |
+| 9–10 | Mythic | ×1.30 | 21, 23 | 14, 16 |
+
+- Ordinary settlement reads `Kc` and uses `Math.round(purity × 18 × multiplier)`. Heal also credits `Math.round(purity × 12 × multiplier)`. The prototype wager uses the same damage formula with a separate identical table, `kh`. Its hit applies once, after an exact claimant roll or failed steal. In Redux the ordinary hit applies to Safe Strike and an exact claimant roll only. Seven seconds of winning control gives a 14 HP hit.
+- A different helper, `Tp`, computes `ceil(15 × grade × purity × bonus)`, with grades ×1.1, ×1.3, ×1.6 and ×2 and a Damage-only ×1.5 bonus. Its only call fixes Refined, full purity and Damage, giving 30. It runs in a separate pulse and writes different health fields from the ones used by the displayed HP. There is no call from the wager path and no evidence for adding that amount to settlement.
+- The offer generator `vm` rolls an integer target from 6 through 16 and independently draws a Potion, Feather, Charm or Void Die with equal odds. Dillon confirmed that the stake is always an item. Exact claimant wins retain the ordinary hit.
+
+## Designer rulings
 
 | Question | Designer description or visible text | Published implementation | Current build |
 | --- | --- | --- | --- |
 | When does a hit land? | Dillon confirmed that HP falls only at gem resolution. | The clock records control each second. Ordinary HP settles at the ten-second boundary. | Same. Ongoing light and control feedback have no separate HP effect. |
 | How long is a die live? | Dillon specifies ten seconds. | Starts at ten, scores before decrement, and scores again when already at zero. A 0.65 s landing can contribute at seconds 1–11. | Exactly ten combat seconds. The same die scores at seconds 1–10 and expires at 10.65 s. |
-| What if the claimant busts? | Dillon confirmed that it depends on the random stake. A stolen multiplier can send the hit back at the claimant. | Bust costs the claimant 6 HP and ends the wager. A steal follows a hold or third short roll only. | The old risk branch remains pending exact odds, multipliers and steal conditions. |
-| Does Cash Out deal damage? | Dillon confirmed a safe normal attack. | The result branch closes without damage or item. | Safe Strike deals normal damage and no item. |
-| What does a steal win? | The opening description mentions wagering for damage or items. | An exact target or failed steal pays grade damage plus an item if space permits. A successful steal denies both. The stealer receives neither. | Same. The stealer must strictly beat the bank without exceeding the target. An equal bank on the final roll fails. |
+| Does Cash Out deal damage? | Safe Strike always deals ordinary gem damage without an item. | The result branch closes without damage or item. | Applies the normal hit and checks for revival or knockout. |
+| What if the claimant busts? | No HP penalty. The rival gets up to three rolls and must match the target exactly. | Bust costs the claimant 6 HP and ends the wager. | Opens an exact-target item steal with no banked score and no hit. |
+| What if the claimant Holds or finishes short? | Bank the claimant’s score. The rival must beat it without exceeding the target. | Holds or a third short roll open that same steal attempt. | A rival can win on any roll that qualifies. Matching the bank on the last roll fails. |
+| What does a successful steal win? | The rival gets the wagered item if there is room. Neither side takes damage. | A successful steal denies the original payout. The rival gains no item. | Awards the displayed item to the rival if they have room. Neither player takes damage, even if the rival’s inventory is full. |
+| What if the steal fails? | After either a bust or a bank, neither player takes damage or receives the item. | After a bank, a failed steal pays ordinary damage and an item to the claimant if space permits. The prototype has no post-bust steal. | Pays neither player. Going over the target ends the attempt immediately. Finishing three rolls without qualifying also ends it. |
 | Should both sides lose at once? | No explicit tie breaker for a simultaneous knockout. | The finalizer awards the CPU the win when it sees both at zero. | Check both Feathers first. If neither survives, the second seat wins. That is the CPU or private guest. |
 
 ## Other observed differences
@@ -36,7 +53,7 @@ Dillon’s explicit design notes govern the rebuild. The published prototype hel
 | Wager acknowledgment | The result panel waits for Continue before applying the outcome. | The outcome is computed immediately. Solo waits for Continue before resuming the clock or showing a recap or knockout. Private play advances automatically. |
 | CPU and downtime | With no Generic, the original CPU can wait on an empty field. One forecast indexes gems from remaining time. | Normal can use an elemental opener after a delay and considers the current gem. Easy and Hard are separate policies. The shared clock still runs even with no dice left. |
 | Setup and rooms | First tray begins empty. Exhibition is local against the computer. | A ready eight-die tray can be edited. A private room supports two humans, either of whom can choose the same animal. |
-| Progression | Some original intro, recap and equipment steps run on separate screens. A partially used item can be represented as an object. | A shorter introduction, save and resume, and a compact setup. Endless transfers unused item kinds between opponents. A partially used Charm retains charges within a match. Carry of partial charges into a new original Endless opponent was not established. |
+| Progression | Some original intro, recap and equipment steps run on separate screens. A partially used item can be represented as an object. | A shorter introduction, save and resume, and a compact setup. Endless transfers carried items between opponents. A partially used Charm disarms and keeps its remaining charges both at an ordinary round reset and when carried to the next Endless opponent. Prototype evidence establishes the round reset only. |
 
 ### Suspicious branches
 
@@ -52,15 +69,18 @@ On 17 December 2026 the [published game](https://rolluminati.netlify.app/) still
 | --- | ---: | --- |
 | Gem evaluation | 66 of 66 agree | Every pair of nonnegative controlled-second counts summing to at most ten. Compared winner, tie, grade, grade score and purity. |
 | Two-die contacts | 2,592 of 2,592 agree | All six types and all six faces on each side, both throwing orders. Compared each surviving die’s owner, element and value. |
-| Wager decisions | 16,447 agree, 11 deliberate differences | 2,724 distinct decision states for targets 6–16. Compared offer, legal holds, all six faces, player to act, bank, rolls and terminal result mapping using a full-purity, player-owned offer with free inventory. |
+| Historical wager differential | 16,447 of 16,458 still agreed after the first Safe Strike ruling | Before Dillon’s later wager answers. The comparison covered 2,724 distinct decision states for targets 6–16, with a full-purity player-owned offer and free inventory. |
+| Final item wager matrix | 17,952 actions across 2,973 reachable decision states per seat | An independent oracle exercises both seats and all targets, legal rolls and holds, steal handoffs, payout ownership and terminal outcomes. A separate case checks a successful steal with full inventory. |
 
-These comparisons ran the published grading, contact and wager decision functions in isolation against the rebuild’s public actions. All 16,458 transitions matched the prototype before the designer correction. The 11 pass cases now deal normal damage, one for each target from 6 to 16. The wager check merged equivalent states by target, phase, totals and roll counts. It checked terminal effects against the independently inspected payout mapping. It did not replay the full browser for each input or measure timing. Ongoing tests include [payouts and contacts](../tests/parity.test.ts), [Dillon’s examples](../tests/battle-audit.test.ts), [round and queue boundaries](../tests/regressions.test.ts), [CPU decisions](../tests/cpu-timing.test.ts) and [browser wagers](../tests/play.spec.ts).
+The historical comparison ran the published grading, contact and wager functions in isolation against Redux’s public actions. Before the Safe Strike correction it matched all 16,458 wager transitions. The original 11 differences after that ruling were the pass actions for targets 6–16. The historical count predates both steal rulings and cannot measure parity against the current engine. The final matrix checks Dillon’s rules directly. [Wager matrix](../tests/wager-matrix.test.ts) · [Payouts and contacts](../tests/parity.test.ts) · [Round and queue boundaries](../tests/regressions.test.ts) · [Authoritative room wager](../tests/wagers.test.ts) · [Saved wagers](../tests/snapshot.test.ts)
 
 ### Timing observations
 
 Muted Firefox sessions on the original showed about 17.23 seconds of empty field before recap after a single human throw and 14.91 seconds after a rapid eight-throw opening. In the latter case the player had exhausted their tray but the CPU still held dice. The clock kept running. These are two observations, not a population average.
 
-Run `node --import tsx scripts/pace.ts` for a separate, reproducible simulation of the current Normal CPU. Forty first rounds per player style were sampled every 50 ms, excluding countdown and wagers. A gap counts at ten or more seconds. With spaced throws, the empty field had 14 such gaps. With aggressive throws it had five. The CPU had one gap of at least ten seconds between commitments while holding dice in each set of 40. An empty field means no landed, flying or queued dice, even if a player has unused dice. The simulation tests the rebuild and does not establish exact original CPU behavior.
+Run `node --import tsx scripts/pace.ts` for current Normal CPU pacing in 40 seeded first rounds per player style. It samples every 50 ms from Roll and counts only combat time. There were no empty-field gaps of at least ten seconds. The longest empty periods were 0.75 seconds with spaced throws and 0.05 seconds with aggressive throws. An empty field has no landed, flying or queued dice. Gaps without a CPU commitment while it still held dice are a different measure and can include live dice on either side. There were 98 such intervals of at least ten seconds with spaced throws and 200 with aggressive throws. These totals count intervals across all 40 rounds, including qualifying tails to round end. [Simulation](../scripts/pace.ts)
+
+The separate knockout benchmark ran 120 duels per condition. A casual policy won 85 against Easy, 11 against Normal and 5 against Hard. The veteran policy won 52 against Hard. Every game reached a knockout. [Winnability tests](../tests/winnability.test.ts)
 
 ### Source index
 

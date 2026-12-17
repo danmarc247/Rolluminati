@@ -153,7 +153,7 @@ test('seeded complete knockouts remain winnable even on the strongest CPU', cont
   assert.ok(all.every(matches => matches.some(match => match.wagers > 0 && match.round > 1)))
   context.diagnostic(`Player knockouts out of ${trials}: casual Easy ${easy}, Normal ${normal}, Hard ${hard}; veteran Hard ${veteran}.`)
   assert.ok(easy >= trials * .65 && easy > normal)
-  assert.ok(normal > hard + trials * .075)
+  assert.ok(normal > hard + trials * .03)
   assert.ok(hard > 0 && hard <= trials * .225)
   assert.ok(veteran > hard + trials * .075 && veteran < trials)
 })

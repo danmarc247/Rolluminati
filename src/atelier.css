@@ -119,14 +119,24 @@
   background: #211a15;
 }
 
+.atelier .atelier-art picture {
+  position: relative;
+  display: block;
+  height: min(53dvh, 500px);
+}
+
 .atelier .atelier-art img {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 60dvh;
-  aspect-ratio: 16 / 10;
+  height: 100%;
   object-fit: contain;
   background: var(--ink);
+}
+
+.atelier .atelier-art .atelier-old-cover {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .atelier .atelier-caption {
@@ -458,20 +468,6 @@
     sans-serif;
 }
 
-.atelier .atelier-art picture {
-  display: block;
-}
-
-@media (orientation: portrait) {
-  .atelier .atelier-art img {
-    width: auto;
-    max-width: 100%;
-    max-height: 51dvh;
-    margin-inline: auto;
-    aspect-ratio: 864 / 1821;
-  }
-}
-
 @media (max-width: 500px) {
   .atelier .atelier-portrait-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -486,16 +482,6 @@
 
 .still .atelier .atelier-portrait-image .portrait + .portrait {
   transition: none;
-}
-
-.atelier .atelier-art {
-  max-height: 53dvh;
-}
-.atelier .atelier-art picture,
-.atelier .atelier-art img {
-  height: 100%;
-  max-height: 53dvh;
-  object-fit: contain;
 }
 
 @media (max-width: 425px) {
@@ -523,6 +509,18 @@
   }
   .atelier .atelier-plate {
     font-size: 22px;
+  }
+}
+
+@media (max-width: 425px) and (max-height: 700px) {
+  .atelier .atelier-folio {
+    margin-top: 16px;
+  }
+  .atelier .atelier-masthead {
+    padding-bottom: 12px;
+  }
+  .atelier .atelier-art picture {
+    height: 37dvh;
   }
 }
 .options .playlist #track {

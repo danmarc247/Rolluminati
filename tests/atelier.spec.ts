@@ -1,0 +1,80 @@
+import { expect, test } from '@playwright/test'
+import type { Locator } from '@playwright/test'
+
+async function fitted(image: Locator, asset: string) {
+  await expect.poll(() => image.evaluate(async (node: HTMLImageElement) => {
+    await node.decode()
+    return node.currentSrc
+  })).toContain(asset)
+  await expect(image).toHaveCSS('object-fit', 'contain')
+  expect(await image.evaluate((img) => {
+    const frame = img.closest('.atelier-art')!.getBoundingClientRect()
+    const { top, bottom } = img.getBoundingClientRect()
+    return top >= frame.top + 1 && bottom <= frame.bottom - 1
+  })).toBe(true)
+}
+
+for (const viewport of [{ width: 320, height: 568 }, { width: 1366, height: 850 }]) {
+  test(`Atelier art and studies work at ${viewport.width}×${viewport.height} in both palettes`, async ({ page }) => {
+    test.setTimeout(45_000)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize(viewport)
+    await page.route('**/audio/**', (route) => route.abort())
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Art gallery' }).press('Enter')
+    const atelier = page.locator('.atelier')
+    const image = atelier.locator('.atelier-art picture > img:not(.atelier-old-cover)')
+    const sky = atelier.locator('#folio-sky')
+    const next = atelier.getByRole('button', { name: 'Next cover' })
+    const previous = atelier.getByRole('button', { name: 'Previous cover' })
+    const suffix = viewport.width < viewport.height ? '-mobile.webp' : '.webp'
+    await expect(atelier.getByRole('heading', { name: 'The Atelier' })).toBeFocused()
+    await fitted(image, 'opening' + suffix)
+    await expect(next).toBeInViewport()
+    expect(await atelier.evaluate((node) => node.scrollWidth)).toBe(viewport.width)
+
+    await next.press('ArrowRight')
+    await fitted(image, 'vitrail' + suffix)
+    await previous.press('Enter')
+    await fitted(image, 'opening' + suffix)
+
+    await sky.press('Enter')
+    await expect(sky).toHaveAccessibleName('Switch to night')
+    await fitted(image, 'vitrail' + suffix)
+    await expect(sky).toBeEnabled({ timeout: 8000 })
+    await expect(atelier.locator('.atelier-old-cover')).toHaveCount(0)
+    await expect(atelier.getByRole('button', { name: 'Vitrail', exact: true })).toHaveAttribute('aria-pressed', 'true')
+
+    const fox = atelier.locator('.atelier-portrait').first()
+    await expect(fox).toHaveAccessibleName('Renard, idle. Change expression')
+    await fox.press('Enter')
+    await expect(fox).toHaveAccessibleName('Renard, maniacal. Change expression')
+    await expect.poll(() => fox.evaluate((node) =>
+      node.getAnimations({ subtree: true }).some((animation) => animation.id === 'expression-change'),
+    )).toBe(true)
+    await fox.press('Enter')
+    await fox.press('Enter')
+    await expect(fox.locator('.portrait[aria-hidden="false"]')).toHaveAttribute('data-face', '3')
+    await expect(fox).toHaveAccessibleName('Renard, defeated. Change expression')
+
+    const roll = atelier.getByRole('button', { name: 'Roll sample dice' })
+    await expect(atelier.locator('.atelier-die')).toHaveCount(5)
+    const previousDice = await atelier.locator('.atelier-die').first().getAttribute('data-id')
+    await roll.press('Enter')
+    await expect(atelier.locator('.atelier-die').first()).not.toHaveAttribute('data-id', previousDice!)
+    await expect(atelier.getByRole('status')).toHaveText(/water [1-6], fire [1-6], grass [1-6], ground [1-6], electric [1-6]/)
+    await atelier.getByRole('button', { name: 'Herbal', exact: true }).press('Enter')
+    await expect(atelier.getByRole('button', { name: 'Herbal', exact: true })).toHaveAttribute('aria-pressed', 'true')
+
+    await sky.press('Enter')
+    await fitted(image, 'opening' + suffix)
+    await expect(sky).toBeEnabled({ timeout: 8000 })
+    await expect(fox.locator('.portrait[aria-hidden="false"]')).toHaveAttribute('data-face', '3')
+
+    await next.press('Enter')
+    await atelier.getByRole('button', { name: 'Set as cover' }).press('Enter')
+    await expect(atelier.getByRole('button', { name: 'Current cover' })).toBeDisabled()
+    await atelier.getByRole('button', { name: 'Main menu' }).press('Enter')
+    await expect(page.locator('.cover')).toHaveClass(/\bday\b/)
+  })
+}

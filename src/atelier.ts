@@ -1,6 +1,6 @@
 import { fleuron, icon, names, portrait } from './art'
 import { expression, veil } from './expression'
-import { prefs, save } from './preferences'
+import { motionReduced, prefs, save } from './preferences'
 import { sound } from './sound'
 import { elements } from './types'
 import type { Die, Side } from './types'
@@ -40,8 +40,9 @@ export function atelier(back: () => void): void {
   let renderer: { update: (dice: Die[], local: Side) => void; destroy: () => void } | undefined
   let closed = false
   let id = 0
-  let portraitTimer: number | undefined
-  const reducedMotion = () => prefs.reduce || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  let dice: Die[] = []
+  let oldCover: HTMLImageElement | undefined
+  let coverFade: Animation | undefined
 
   stage.innerHTML = `<section class="atelier" aria-labelledby="atelier-heading">
     <div class="atelier-inner">
@@ -159,6 +160,7 @@ export function atelier(back: () => void): void {
   }
 
   function rotateCover(by: number) {
+    clearCoverFade()
     index = (index + by + covers.length) % covers.length
     showCover()
   }
@@ -171,7 +173,7 @@ export function atelier(back: () => void): void {
   }
 
   function sampleDice() {
-    const dice: Die[] = elements.slice(0, 5).map((element, slot) => {
+    dice = elements.slice(0, 5).map((element, slot) => {
       const rolled = 1 + Math.floor(Math.random() * 6)
       return { id: ++id, side: 0, slot, element, rolled, value: rolled, expires: 10_000 }
     })
@@ -199,15 +201,33 @@ export function atelier(back: () => void): void {
 
   function exit() {
     closed = true
-    window.clearInterval(portraitTimer)
+    clearCoverFade()
     renderer?.destroy()
     back()
   }
 
   const light = get<HTMLButtonElement>('#folio-sky', root)
-  light.onclick = () => {
+  function clearCoverFade() {
+    coverFade?.cancel()
+    coverFade = undefined
+    oldCover?.remove()
+    oldCover = undefined
+    light.disabled = false
+  }
+
+  light.onclick = async () => {
     const day = prefs.cover !== 'vitrail'
-    light.disabled = true
+    const old = !motionReduced() && image.complete && image.naturalWidth
+      ? new Image()
+      : undefined
+    if (old) {
+      old.src = image.currentSrc
+      old.alt = ''
+      old.className = 'atelier-old-cover'
+      image.after(old)
+      oldCover = old
+      light.disabled = true
+    }
     prefs.cover = day ? 'vitrail' : 'nocturne'
     prefs.field = day ? 'glass' : 'eclipse'
     table = fields.find((field) => field.id === prefs.field)!
@@ -215,21 +235,18 @@ export function atelier(back: () => void): void {
     sound.cue(day ? 'daybreak' : 'eclipse')
     light.ariaLabel = day ? 'Switch to night' : 'Switch to day'
     save()
-    const old = image.cloneNode() as HTMLImageElement
-    old.src = image.currentSrc
-    old.alt = ''
-    old.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:1'
-    image.parentElement!.append(old)
     showCover()
     showTable()
-    const fade = old.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: reducedMotion() ? 1 : 3200,
+    if (!old) return
+    await image.decode().catch(() => {})
+    if (oldCover !== old || !root.isConnected) return
+    if (motionReduced()) return clearCoverFade()
+    coverFade = old.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 3200,
       easing: 'ease-in-out',
+      fill: 'forwards',
     })
-    fade.onfinish = () => {
-      old.remove()
-      light.disabled = false
-    }
+    coverFade.onfinish = clearCoverFade
   }
   on('.atelier-back', exit, root)
   on('.atelier-prev', () => rotateCover(-1), root)
@@ -259,17 +276,6 @@ export function atelier(back: () => void): void {
     })
     button.onclick = () => changeFace(button, animal)
   })
-  if (!reducedMotion()) {
-    let animal = 0
-    portraitTimer = window.setInterval(() => {
-      if (!root.isConnected || reducedMotion()) {
-        window.clearInterval(portraitTimer)
-        return
-      }
-      changeFace(portraitButtons[animal], animal)
-      animal = (animal + 1) % portraitButtons.length
-    }, 750)
-  }
   for (const button of many('[data-field]', root)) {
     button.onclick = () => {
       const field = fields.find((finish) => finish.id === button.dataset.field)
@@ -292,14 +298,13 @@ export function atelier(back: () => void): void {
 
   showCover()
   showTable()
+  sampleDice()
   get('#atelier-heading', root).focus({ preventScroll: true })
   import('./dice')
     .then(({ mountDice }) => {
       if (closed || !root.isConnected) return
       renderer = mountDice(diceNode)
-      sampleDice()
+      renderer.update(dice, 0)
     })
-    .catch(() => {
-      if (!closed && root.isConnected) sampleDice()
-    })
+    .catch(() => { /* Keep the native sample dice if WebGL is unavailable. */ })
 }

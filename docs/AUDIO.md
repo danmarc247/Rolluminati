@@ -22,9 +22,9 @@ To reproduce both formats, extract the `Audio` directory from the Casino Audio a
 
 ## Erik Satie’s Ogive No. 1
 
-The night playlist opens with a new rendering of Erik Satie’s *Ogive No. 1*, composed in 1886 and first published in 1889. David Cooke released his MIDI transcription into the public domain. The arrangement uses Cooke’s tempo map and a sampled piano with soft pedal tails and restrained stereo hall reflections. It runs for about 1 minute 32 seconds. [First-edition score](https://ks15.imslp.org/files/imglnks/usimg/d/d2/IMSLP919698-PMLP189442-Satie-Ogives-FE-color.pdf#page=3) · [MIDI and public-domain dedication](https://commons.wikimedia.org/wiki/File:Erik_Satie_-_Ogive_No.1.mid?uselang=zh-cn)
+The night title uses a new rendering of Erik Satie’s *Ogive No. 1*, composed in 1886 and first published in 1889. David Cooke released his MIDI transcription into the public domain. The arrangement uses Cooke’s tempo map and a sampled piano with soft pedal tails and restrained stereo hall reflections. It runs for about 1 minute 32 seconds. [First-edition score](https://ks15.imslp.org/files/imglnks/usimg/d/d2/IMSLP919698-PMLP189442-Satie-Ogives-FE-color.pdf#page=3) · [MIDI and public-domain dedication](https://commons.wikimedia.org/wiki/File:Erik_Satie_-_Ogive_No.1.mid?uselang=zh-cn)
 
-The score also informs an original, separately streamed synthetic violin line. It enters only in selected phrases, with three gently detuned voices and short reflections that place it behind the piano. Interaction intensity raises and lowers the violin layer gradually while leaving the piano level steady. The waltz uses a smaller gain change for the same interaction signal.
+The score also informs an original, separately streamed synthetic violin line. It enters only in selected phrases, with three gently detuned voices and short reflections that place it behind the piano. The violin layer swells gently with activity. Both title pianos have steady baseline levels within their scene envelopes.
 
 The piano audio uses Alexander Holm’s **Salamander Grand Piano V3**, recordings of a Yamaha C5 licensed under **Creative Commons Attribution 3.0 Unported**. The project adapts two velocity layers by retiming and repitching individual note samples, shaping their releases, and mixing them into the final performance. The source layers were taken from Jan Forst’s Ogg packaging of the library, version 1.0.5. The same velocity-5 samples provide short, reverberant piano accents in the start, heal, victory, defeat, and cover-change sounds. The day-to-night cue, “Eclipse,” lasts 3.6 seconds and combines a descending piano phrase with original glass-like harmonics, a soft bass tone, and a reversed room reflection. Its night-to-day counterpart, “Daybreak,” traces a rising piano figure and has a warmer bass tone and a three-second hall tail. Each recording loads on first use. Decoded effects share a 28 MiB cache that evicts older samples as needed. While a recording is still loading, a small built-in Web Audio voicing plays the corresponding phrase immediately. [Original sample library](https://github.com/sfzinstruments/SalamanderGrandPiano) · [CC BY 3.0 license](https://creativecommons.org/licenses/by/3.0/) · [Ogg sample packaging](https://github.com/darosh/samples-piano)
 
@@ -34,15 +34,13 @@ To reproduce the track, install Python packages `mido` and `numpy` in your rende
 python3 scripts/music-moonlight.py PATH_TO_MIDI VELOCITY_5_AUDIO_DIR VELOCITY_9_AUDIO_DIR
 ```
 
-The night style pairs the first Ogive with its distant violin stem. The day style pairs Vesper Waltz with the daytime sound bank. Style changes switch cues immediately and hand off the soundtracks over 3.6 seconds once the incoming track is playing. Pause and tab visibility changes use shorter fades. It starts only the selected soundtrack at unlock and caches cues on demand. It waits until the piano has started before requesting the violin stem. Short cooldowns and a compressor keep rapid cues from piling up. It serves Ogg Opus and MP3 locally. The authoring dependencies and individual piano samples are used only to render the assets.
+The night title pairs the first Ogive with its distant violin stem. The day title pairs Vesper Waltz with the daytime sound bank. Style changes switch cues immediately and hand off the soundtracks over 3.6 seconds once the incoming track is playing. Pause and tab visibility changes use shorter fades. It starts only the selected soundtrack at unlock and caches cues on demand. It waits until the piano has started before requesting the violin stem. Short cooldowns and a compressor keep rapid cues from piling up. It serves Ogg Opus and MP3 locally. The authoring dependencies and individual piano samples are used only to render the assets.
 
 Each style has eleven sampled gameplay cue families. Most have nine takes and the fallback dice cue has ten. The separate 35-take dice bank normally supplies throws after it loads. The brief click marks a die entering the queue. The antique control sprites serve menu interactions. The takes vary voicing, phrasing, timing, impact material, or captured foley. The melodic takes use original short phrases with occasional Salamander samples and quiet room reflections. The additional rolls use more CC0 dice throws, grabs, and shakes from the same Kenney pack.
 
 The game does not preload the sound bank at unlock. It fetches an upcoming take as needed and rotates through available takes to limit repetition. The final five takes for each cue share an audio sprite, requested only as play reaches that portion of the rotation. The builder’s `--variations-only` flag regenerates the separately encoded alternates and `--sprites-only` regenerates both sprite formats.
 
-The music player starts preparing the next piece in the same style with about eight seconds remaining, then initiates the handover with about four seconds remaining. The fade takes 3.6 seconds. The current piece loops when no other track in its style is available.
-
-Each style has a ten-piece playlist. The night playlist starts with the first Ogive and continues through nine encores. The day playlist starts with Vesper Waltz and continues through nine Romantic and ragtime pieces. Settings can skip to the next available piece with the same handover. A track that fails in both formats is skipped for the rest of the session. [Night recordings and credits](ENCORES.md) · [Daytime recordings and credits](DAYTIME.md)
+Each style has ten pieces available through Settings. Two pieces have dedicated title and casting assignments. The remaining eight rotate in that style’s duel playlist. A track that fails in both formats is skipped for the rest of the session. [Night recordings and credits](ENCORES.md) · [Daytime recordings and credits](DAYTIME.md)
 
 Fox, raven, hare, and badger each have an original synthesized focus motif in both styles. The short keyboard-like voices use a soft attack and one quiet room reflection. They require no sample download, and a shared cooldown prevents repeated pointer or keyboard events from stacking.
 
@@ -161,3 +159,25 @@ The title waits for the orientation-specific opening and Vitrail covers, the ena
 A picture and a font can load before there is audio permission. The first valid gesture starts the selected piano track and its room loop if enabled. Gameplay, wildlife, and control samples load on demand. A day/night gesture can start the destination track for its handover. The piano's next-track preparation and the Ogive's delayed violin stem are separate from initial loading. Ogg Opus and MP3 are shipped as alternatives. Playback normally downloads one encoding per asset and tries MP3 if a supported Ogg file fails.
 
 The current tree ships 162 asset pairs. The art set has 22 WebPs, with about 1.38 MB used before the portrait menu reveal and a further 3.68 MB of portrait art warmed after menu reveal. The piano tracks and violin stem account for about 63 MB of the roughly 68 MB encoded media total across both formats. These are repository sizes. A single visit requests only the assets it uses.
+
+## Score by scene
+
+| Scene | Night | Day |
+| --- | --- | --- |
+| Title | Satie’s *Ogive No. 1* | *Vesper Waltz* |
+| Casting | Satie’s *Sa Taille* | Mendelssohn’s *Folk Song*, Op. 53 No. 5 |
+| Duel | Eight other night pieces | Eight other day pieces |
+
+Each duel palette has its own shuffled rotation. All eight pieces play before
+the deck is reshuffled, and the same piece cannot straddle the shuffle. A brief
+visit to another screen leaves the active piece in place. Longer visits bring
+in the new scene’s piece and remember the previous musical position. The
+result screen keeps the duel score, and the next-track button can still skip
+from Settings.
+
+The next duel piece prepares during the final seconds of the current piece.
+A round break can also change the score once the current piece has played at
+least 100 seconds. Both phrases reach silence at the handover so that unrelated
+chords stay clear. The title, casting, and result scenes have softer levels.
+During a quiet duel stretch, the piano eases down over several beats and rises
+gently with play. The piano recordings retain their original phrasing.

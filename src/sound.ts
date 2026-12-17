@@ -21,7 +21,8 @@ type GameplayCue = Exclude<Cue, TransitionCue> | 'throw-soft'
 type GameplayAsset = GameplayCue | `day-${GameplayCue}`
 type Theme = 'day' | 'night'
 type SceneStage = 'home' | 'cast' | 'table' | 'result'
-type AmbienceAsset = `ambience-${Theme}` | `ambience-${Theme}-${1 | 2 | 3}`
+type ScoreScene = Exclude<SceneStage, 'result'>
+type AmbienceAsset = `ambience-${Theme}` | `ambience-${Theme}-${1 | 2 | 3 | 4 | 5 | 6}`
 type WildlifeAsset = `animal-${0 | 1 | 2 | 3}` | `animal-${0 | 1 | 2 | 3}-b`
 type ControlAsset = `controls-${Theme}`
 type DiceAsset = `dice-${Theme}-${number}`
@@ -62,6 +63,19 @@ const dayPlaylist = [
   'elation9',
 ] as const
 export type SoundTrack = (typeof nightPlaylist | typeof dayPlaylist)[number]
+
+const sceneScores = {
+  home: { night: 'moonlight', day: 'vesper-waltz' },
+  cast: { night: 'nocturne2', day: 'elation6' },
+} as const
+const reservedScores = new Set<SoundTrack>(Object.values(sceneScores).flatMap(Object.values))
+const duelScores = {
+  night: nightPlaylist.filter((track) => !reservedScores.has(track)),
+  day: dayPlaylist.filter((track) => !reservedScores.has(track)),
+}
+const sceneScoreDwell = 550
+const sceneScoreFade = 2.8
+const longRoundScore = 100
 
 const titles: Record<SoundTrack, string> = {
   moonlight: 'Satie — Ogive No. 1',
@@ -231,10 +245,10 @@ const sceneMix: Record<
     ui: readonly [number, number]
   }
 > = {
-  home: { reveal: 0.5, music: [0.76, 1], room: [0.65, 1], ui: [0.68, 0.9] },
-  cast: { reveal: 0.5, music: [0.66, 0.79], room: [0.57, 0.81], ui: [0.56, 0.71] },
-  table: { reveal: 3, music: [0.67, 0.92], room: [0.54, 0.82], ui: [0.65, 0.82] },
-  result: { reveal: 0.5, music: [0.72, 0.87], room: [0.61, 0.76], ui: [0.58, 0.77] },
+  home: { reveal: 0.5, music: [0.64, 0.82], room: [0.65, 1], ui: [0.68, 0.9] },
+  cast: { reveal: 0.5, music: [0.61, 0.69], room: [0.57, 0.81], ui: [0.56, 0.71] },
+  table: { reveal: 3, music: [0.62, 0.89], room: [0.54, 0.82], ui: [0.65, 0.82] },
+  result: { reveal: 0.5, music: [0.63, 0.72], room: [0.61, 0.76], ui: [0.58, 0.77] },
 }
 
 class Sound {
@@ -263,6 +277,9 @@ class Sound {
   private players = new Map<SoundTrack, MusicPlayer>()
   private trackPositions = new Map<SoundTrack, number>()
   private preparedTrack?: SoundTrack
+  private scoreTimer?: ReturnType<typeof setTimeout>
+  private duelTracks = new Map<Theme, SoundTrack>()
+  private duelBags = new Map<Theme, SoundTrack[]>()
   private unavailableTracks = new Set<SoundTrack>()
   private transitionSeconds = 0.28
   private strings?: HTMLAudioElement
@@ -306,7 +323,7 @@ class Sound {
     if (!this.unlocked) {
       // A first gesture on the cover switch can open straight into its destination.
       if (firstTrackIsDay !== undefined) {
-        this.track = firstTrackIsDay ? 'vesper-waltz' : 'moonlight'
+        this.track = this.scoreFor(firstTrackIsDay ? 'day' : 'night') ?? this.track
         this.coldTheme = firstTrackIsDay
       }
       document.addEventListener('visibilitychange', () => {
@@ -356,12 +373,8 @@ class Sound {
   }
 
   setTrack(track: SoundTrack): void {
-    if (this.track === track) return
-    this.track = track
-    this.preparedTrack = undefined
-    this.themeMixStarted = undefined
-    this.transitionSeconds = 0.28
-    this.syncMusic()
+    this.cancelScoreTimer()
+    this.selectScore(track, sceneScoreFade)
   }
 
   setDay(day: boolean): void {
@@ -371,22 +384,27 @@ class Sound {
     this.day = day
     this.generation++
     this.cueTimes.clear()
-    this.track = day ? 'vesper-waltz' : 'moonlight'
-    this.preparedTrack = undefined
-    this.transitionSeconds = themeFadeSeconds
+    this.cancelScoreTimer()
     this.themeMixStarted = this.context?.currentTime
-    this.syncMusic()
+    this.selectScore(this.scoreFor(this.theme()) ?? this.track, themeFadeSeconds, true)
     this.syncAmbience()
   }
 
   nextTrack(): void {
-    const next = this.playableSuccessor(this.track)
-    if (!next) return
-    this.track = next
-    this.preparedTrack = undefined
-    this.themeMixStarted = undefined
-    this.transitionSeconds = themeFadeSeconds
-    this.syncMusic()
+    this.cancelScoreTimer()
+    const theme = this.theme()
+    const next = this.scoreScene() === 'table'
+      ? this.takeDuelScore(theme)
+      : this.salonSuccessor(this.track)
+    this.selectScore(next, themeFadeSeconds)
+  }
+
+  roundScore(): void {
+    if (this.scoreScene() !== 'table' || this.activeTrack !== this.track) return
+    const player = this.players.get(this.track)
+    if (!player || player.media.currentTime < longRoundScore ||
+        player.media.duration - player.media.currentTime < 8) return
+    this.selectScore(this.takeDuelScore(this.theme()), 4.2)
   }
 
   title(compact = false): string {
@@ -412,9 +430,56 @@ class Sound {
   }
 
   stage(scene: SceneStage): void {
+    const before = this.scoreScene()
     this.currentScene = scene
     this.sceneStarted = performance.now()
     this.applySceneMix()
+    if (before === this.scoreScene()) return
+    this.cancelScoreTimer()
+    // Let brief visits return to the same piece without starting another one.
+    this.scoreTimer = setTimeout(() => {
+      this.scoreTimer = undefined
+      this.selectScore(this.scoreFor(this.theme()), sceneScoreFade)
+    }, sceneScoreDwell)
+  }
+
+  private theme(): Theme {
+    return this.day ? 'day' : 'night'
+  }
+
+  private scoreScene(): ScoreScene {
+    return this.currentScene === 'result' ? 'table' : this.currentScene
+  }
+
+  private cancelScoreTimer(): void {
+    clearTimeout(this.scoreTimer)
+    this.scoreTimer = undefined
+  }
+
+  private scoreFor(theme: Theme): SoundTrack | undefined {
+    const scene = this.scoreScene()
+    if (scene !== 'table') {
+      const signature = sceneScores[scene][theme]
+      return this.unavailableTracks.has(signature)
+        ? this.salonSuccessor(signature)
+        : signature
+    }
+    const track = this.duelTracks.get(theme)
+    return track && !this.unavailableTracks.has(track) ? track : this.takeDuelScore(theme)
+  }
+
+  private selectScore(track: SoundTrack | undefined, seconds: number, changingTheme = false): void {
+    if (!track || (track === this.track && !changingTheme)) return
+    const prepared = this.preparedTrack
+    this.preparedTrack = undefined
+    this.track = track
+    if (prepared && prepared !== track) {
+      const player = this.players.get(prepared)
+      if (player?.media.paused) this.releasePlayer(player)
+    }
+    if (!changingTheme) this.themeMixStarted = undefined
+    this.transitionSeconds = seconds
+    this.syncMusic()
   }
 
   private applySceneMix(): void {
@@ -581,7 +646,7 @@ class Sound {
     this.updateStringsLevel()
     if (this.context) {
       for (const [track, player] of this.players) {
-        player.level?.gain.setTargetAtTime(this.musicLevel(track), this.context.currentTime, 0.65)
+        player.level?.gain.setTargetAtTime(this.musicLevel(track), this.context.currentTime, 1.65)
       }
     }
   }
@@ -981,7 +1046,7 @@ class Sound {
     const context = this.context
     if (!this.unlocked || !context) return
     const theme: Theme | undefined =
-      this.coldTheme === undefined && this.ambienceEnabled && this.effectsEnabled && this.audible()
+      this.coldTheme === undefined && this.ambienceEnabled && this.audible()
         ? this.day
           ? 'day'
           : 'night'
@@ -1017,7 +1082,7 @@ class Sound {
       this.ambienceVoice = { source, gain }
       gain.gain.setTargetAtTime(theme === 'day' ? 0.24 : 0.28, context.currentTime, 0.65)
       source.start(0, Math.random() * sample.duration)
-      this.scheduleAccent(theme, context, version, 9_000)
+      this.scheduleAccent(theme, context, version, 6_000)
     }, delay)
   }
 
@@ -1026,7 +1091,7 @@ class Sound {
       async () => {
         if (version !== this.ambienceVersion || !this.ambienceVoice) return
         const last = this.lastAccent.get(theme)
-        const choices = ([1, 2, 3] as const).filter((choice) => choice !== last)
+        const choices = ([1, 2, 3, 4, 5, 6] as const).filter((choice) => choice !== last)
         const choice = choices[Math.floor(Math.random() * choices.length)]
         const sample = await this.buffer(`ambience-${theme}-${choice}`, context)
         if (version !== this.ambienceVersion || !this.ambienceVoice) return
@@ -1034,13 +1099,21 @@ class Sound {
           this.lastAccent.set(theme, choice)
           const source = context.createBufferSource()
           source.buffer = sample
-          source.connect(this.ambienceVoice.gain)
-          source.onended = () => source.disconnect()
+          // Keep the room on its own fader, independent of character voices.
+          // Quieter distant recordings get back a little presence before the room bus.
+          const space = context.createGain()
+          const now = context.currentTime
+          const end = now + sample.duration
+          space.gain.setValueAtTime(0, now)
+          space.gain.linearRampToValueAtTime(choice > 3 ? 1.84 : 1, now + Math.min(.38, sample.duration * .18))
+          space.gain.setTargetAtTime(0, end - Math.min(.81,sample.duration*.29), .16)
+          source.connect(space).connect(this.ambienceVoice.gain)
+          source.onended = () => {source.disconnect();space.disconnect()}
           source.start()
         }
-        this.scheduleAccent(theme, context, version, 24_000)
+        this.scheduleAccent(theme, context, version, 15_000)
       },
-      minimum + Math.random() * 18_000,
+      minimum + Math.random() * 10_000,
     )
   }
 
@@ -1089,6 +1162,8 @@ class Sound {
     // The destination may be pre-playing behind zero gain in the original click.
     // Release that hold only when the cover actually changes state.
     if (this.coldTheme !== undefined) return
+    const player = this.players.get(track)
+    if (player) player.media.loop = this.scoreScene() !== 'table' && this.scoreFor(this.theme()) === track
     if (this.activeTrack !== track) {
       const elapsed =
         this.themeMixStarted === undefined || !this.context
@@ -1156,8 +1231,8 @@ class Sound {
 
   private releasePlayer(player: MusicPlayer): void {
     const { track, media } = player
-    // Keep the two opening pieces handy for style switches, and preserve the
-    // next piece being prepared for a continuous playlist handover.
+    // Keep the two title pieces handy for style switches. Paused scene pieces
+    // and the current duel piece resume from their previous musical position.
     if (
       track === 'moonlight' ||
       track === 'vesper-waltz' ||
@@ -1166,7 +1241,9 @@ class Sound {
       track === this.preparedTrack
     )
       return
-    this.trackPositions.set(track, media.currentTime)
+    if (reservedScores.has(track) || [...this.duelTracks.values()].includes(track)) {
+      this.trackPositions.set(track, media.currentTime)
+    } else this.trackPositions.delete(track)
     this.players.delete(track)
     player.source?.disconnect()
     player.level?.disconnect()
@@ -1179,7 +1256,7 @@ class Sound {
     const media = new Audio()
     const player: MusicPlayer = { track, media }
     this.players.set(track, player)
-    media.loop = !this.playableSuccessor(track)
+    media.loop = reservedScores.has(track)
     media.preload = 'none'
     const position = this.trackPositions.get(track)
     if (position) {
@@ -1193,7 +1270,10 @@ class Sound {
     }
     media.addEventListener('playing', () => {
       if (track === this.track && this.musicEnabled && this.audible()) this.activate(track)
-      else if (track !== this.activeTrack && player.stopTimer === undefined) media.pause()
+      else if (track !== this.activeTrack && player.stopTimer === undefined) {
+        media.pause()
+        this.releasePlayer(player)
+      }
     })
     media.addEventListener('error', () => {
       if (!media.error) return
@@ -1236,12 +1316,15 @@ class Sound {
   }
 
   private checkPlaylist(track: SoundTrack, media: HTMLAudioElement): void {
-    if (track !== this.track || track !== this.activeTrack || !this.musicEnabled || !this.audible()) return
+    if (track !== this.track || track !== this.activeTrack || !this.musicEnabled || !this.audible() ||
+        this.scoreTimer !== undefined) return
     const remaining = media.duration - media.currentTime
     if (!media.ended && (!Number.isFinite(remaining) || remaining > 8)) return
-    const next = this.playableSuccessor(track)
+    const theme = this.theme()
+    const duel = this.scoreScene() === 'table'
+    const next = duel ? this.peekDuelScore(theme) : this.scoreFor(theme)
     media.loop = true
-    if (!next) {
+    if (!next || next === track) {
       if (media.ended) this.syncMusic()
       return
     }
@@ -1250,15 +1333,38 @@ class Sound {
       this.createPlayer(next).media.preload = 'auto'
     }
     if (!media.ended && remaining > 4.2) return
-    this.nextTrack()
+    this.selectScore(duel ? this.takeDuelScore(theme) : next, themeFadeSeconds)
   }
 
-  private playableSuccessor(track: SoundTrack): SoundTrack | undefined {
+  private salonSuccessor(track: SoundTrack): SoundTrack | undefined {
     const playlist = playlistFor(track)
     const next = playlist.indexOf(track) + 1
     return [...playlist.slice(next), ...playlist.slice(0, next - 1)].find(
       (candidate) => !this.unavailableTracks.has(candidate),
     )
+  }
+
+  private peekDuelScore(theme: Theme): SoundTrack | undefined {
+    let bag = this.duelBags.get(theme)?.filter((track) => !this.unavailableTracks.has(track))
+    const previous = this.duelTracks.get(theme)
+    if (!bag?.length) {
+      bag = duelScores[theme].filter((track) => !this.unavailableTracks.has(track))
+      for (let index = bag.length - 1; index > 0; index--) {
+        const pick = Math.floor(Math.random() * (index + 1))
+        ;[bag[index], bag[pick]] = [bag[pick], bag[index]]
+      }
+      if (bag.length > 1 && bag[0] === previous) [bag[0], bag[1]] = [bag[1], bag[0]]
+    }
+    this.duelBags.set(theme, bag)
+    return bag[0] === previous ? undefined : bag[0]
+  }
+
+  private takeDuelScore(theme: Theme): SoundTrack | undefined {
+    const next = this.peekDuelScore(theme)
+    if (!next) return
+    this.duelBags.get(theme)?.shift()
+    this.duelTracks.set(theme, next)
+    return next
   }
 
   private prepareStrings(player: MusicPlayer): void {
@@ -1295,9 +1401,10 @@ class Sound {
   }
 
   private musicLevel(track: SoundTrack): number {
-    if (track === 'moonlight') return 0.4
-    const baseline = track === 'vesper-waltz' ? 0.32 : playlistFor(track) === dayPlaylist ? 0.31 : 0.36
-    return baseline * (1 + this.momentum * 0.09)
+    if (track === 'moonlight') return 0.38
+    if (track === 'vesper-waltz') return 0.30
+    const baseline = playlistFor(track) === dayPlaylist ? 0.31 : 0.35
+    return reservedScores.has(track) ? baseline : baseline * (0.72 + this.momentum * 0.28)
   }
 }
 

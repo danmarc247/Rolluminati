@@ -45,7 +45,7 @@ export function home() {
   stage.innerHTML = `<section class="cover ${day ? 'day' : ''} ${paired ? 'paired' : ''}" aria-labelledby="name">
     <h1 class="sr" id="name">Rolluminati</h1>
     <div class="paper">${scene(paired ? 'opening' : prefs.cover)}${paired ? scene('vitrail') : ''}
-      ${paired ? '<div class="nightlight"><i class="flame"></i><i class="halo"></i></div>' : ''}
+      ${paired ? '<div class="nightlight"><i class="flame"></i></div>' : ''}
     </div>
     <div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, i) => `<i style="left:${((i * 37) % 95) + 2}%;top:${((i * 61) % 95) + 3}%;animation-delay:-${i * 0.77}s;animation-duration:${7 + (i % 9)}s"></i>`).join('')}</div>
     <nav class="invitation" aria-label="Main menu">
@@ -116,9 +116,7 @@ export function home() {
       const previous = get('picture', paper)
       previous.remove()
       paper.innerHTML =
-        scene('opening') +
-        scene('vitrail') +
-        '<div class="nightlight"><i class="flame"></i><i class="halo"></i></div>'
+        scene('opening') + scene('vitrail') + '<div class="nightlight"><i class="flame"></i></div>'
       animateCover(cover)
       lake(cover)
       cover

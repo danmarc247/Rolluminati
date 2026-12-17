@@ -11,6 +11,7 @@ import './cast.css'
 import './inlay.css'
 import './gauge.css'
 import './table.css'
+import './felt.css'
 
 const itemNames: Record<Item, string> = {
   potion: 'Healing Potion',
@@ -305,6 +306,8 @@ export function setup(online: boolean, home: () => void, replacing = false, init
   let campaign = initialCampaign
   let cpuKit: 'mirror' | 'random' | Item[] = 'mirror'
   stage.innerHTML = `<section class="casting" aria-labelledby="cast-title">
+    <div class="felt" data-cloth="eclipse" aria-hidden="true"></div>
+    <div class="felt" data-cloth="glass" aria-hidden="true"></div>
     <div class="company">
       <header class="cast-head"><button class="back" id="back-home" aria-label="Main menu">${icon('back')}</button>
         <h1 id="cast-title" tabindex="-1">Choose your duelist</h1>

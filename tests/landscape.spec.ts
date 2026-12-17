@@ -57,6 +57,72 @@ async function fits(locator: Locator, hitTest = false) {
     .toEqual([])
 }
 
+async function fitsSkyEnamel(button: Locator) {
+  await expect
+    .poll(() =>
+      button.evaluate((control) => {
+        const { clientWidth, clientHeight } = control
+        const issues = ['::before', '::after'].flatMap((side) => {
+          const paint = getComputedStyle(control, side)
+          const width = Number.parseFloat(paint.width)
+          const height = Number.parseFloat(paint.height)
+          // The hit target can still be square when its enamel accidentally
+          // uses the entire positioned rail as its containing block.
+          return paint.backgroundImage.includes('enamel.webp') &&
+            Math.abs(width - clientWidth) <= 1 &&
+            Math.abs(height - clientHeight) <= 1
+            ? []
+            : [
+                side +
+                  ' paints ' +
+                  width +
+                  '×' +
+                  height +
+                  ' on a ' +
+                  clientWidth +
+                  '×' +
+                  clientHeight +
+                  ' button',
+              ]
+        })
+        if (innerWidth > innerHeight && innerHeight <= 530) {
+          const rail = control.closest('.rail')!
+          const music = rail.querySelector('#music')!.getBoundingClientRect()
+          const light = control.getBoundingClientRect()
+          if (Math.abs(light.y + light.height / 2 - music.y - music.height / 2) > 1) {
+            issues.push('sky control is vertically offset from the music control')
+          }
+        }
+        return issues
+      }),
+    )
+    .toEqual([])
+}
+
+async function preservesPlateRatio(plates: Locator, widthKey: string, heightKey: string) {
+  await expect
+    .poll(() =>
+      plates.evaluateAll(
+        (nodes, { widthKey, heightKey }) =>
+          nodes.flatMap((node) => {
+            const paint = getComputedStyle(node, '::before')
+            const width = Number.parseFloat(paint.width)
+            const height = Number.parseFloat(paint.height)
+            const sourceWidth = Number.parseFloat(paint.getPropertyValue(widthKey))
+            const sourceHeight = Number.parseFloat(paint.getPropertyValue(heightKey))
+            const stretch = (width * sourceHeight) / (height * sourceWidth)
+            return Math.abs(stretch - 1) <= 0.045
+              ? []
+              : [
+                  `${node.textContent?.trim()}: ${width}×${height} painted from ${sourceWidth}×${sourceHeight}`,
+                ]
+          }),
+        { widthKey, heightKey },
+      ),
+    )
+    .toEqual([])
+}
+
 async function separated(above: Locator, below: Locator) {
   await expect
     .poll(async () => {
@@ -278,6 +344,7 @@ test('a live phone duel survives rotation and a palette change', async ({ page }
     await expect(spent).toBeDisabled()
     await expect(spent).toHaveClass(/\baway\b/)
     await fits(board.locator('.rail button, .tray .slot'), true)
+    await fitsSkyEnamel(themedControl)
     await fits(board.locator('#clock, #reward, .total small, .landing'))
     await separated(board.locator('.lane.theirs'), board.locator('.round-dial'))
     await separated(board.locator('.round-dial'), board.locator('.lane.mine'))
@@ -307,4 +374,44 @@ test('a live phone duel survives rotation and a palette change', async ({ page }
     .poll(() => board.evaluate((node) => getComputedStyle(node).getPropertyValue('--ice').trim()))
     .toBe(nightAccent)
   await sameMatch()
+})
+
+test('landscape role and score brass preserve the crop proportions', async ({ page }) => {
+  const viewports = [
+    { width: 667, height: 375 },
+    { width: 844, height: 390 },
+    { width: 932, height: 430 },
+    { width: 1280, height: 720 },
+  ]
+  await page.setViewportSize(viewports[0])
+  await page.goto('/')
+  await page.locator('#solo').click()
+  const cast = page.locator('.casting')
+  const roles = cast.locator('.roles button')
+  const names = ['Renard', 'Corbeau', 'Lièvre', 'Blaireau']
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport)
+    await fits(roles, true)
+    await preservesPlateRatio(roles, '--iw', '--ih')
+    for (const role of await roles.all()) {
+      await role.click()
+      for (const name of names) {
+        await cast
+          .locator('.animal')
+          .filter({ has: page.locator('strong', { hasText: name }) })
+          .click()
+        await expect(role).toHaveText(new RegExp(name + '$'))
+        await fits(role)
+      }
+    }
+  }
+
+  await resumeFixture(page, activeTable())
+  const plates = page.locator('.board.live .total')
+  await expect(plates).toHaveCount(2)
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport)
+    await fits(plates.locator('small, span, b'))
+    await preservesPlateRatio(plates, '--gw', '--gh')
+  }
 })

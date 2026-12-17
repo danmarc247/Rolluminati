@@ -9,27 +9,6 @@
   background: #130f0a;
   text-align: center;
 }
-.casting::before,
-.casting::after {
-  content: '';
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse at 50% 30%, #3b1a09a6, #130e0aeb 75%),
-    url('/art/eclipse.webp') center / 100% 100%;
-}
-.casting::after {
-  background:
-    radial-gradient(ellipse at 50% 25%, #083d43ad, #042630ec 77%),
-    url('/art/glass.webp') center/100% 100%;
-  opacity: 0;
-  transition: opacity 3.6s var(--drift);
-}
-.daylight .casting::after {
-  opacity: 1;
-}
 .company {
   margin: auto;
   position: relative;
@@ -435,26 +414,7 @@ dialog .row:hover {
 #cpu-difficulty:is(:hover, :active, :focus-visible) {
   filter: brightness(1.17);
 }
-:root {
-  --felt-eclipse: url('/art/eclipse.webp');
-  --felt-glass: url('/art/glass.webp');
-  --felt-herbal: url('/art/herbal.webp');
-}
 @media (orientation: portrait) {
-  :root {
-    --felt-eclipse: url('/art/eclipse-mobile.webp');
-    --felt-glass: url('/art/glass-mobile.webp');
-  }
-  .casting::before {
-    background:
-      radial-gradient(ellipse at 50% 32%, #85421d53, #160d0620 72%),
-      var(--felt-eclipse) center/100% 100%;
-  }
-  .casting::after {
-    background:
-      radial-gradient(ellipse at 50% 26%, #15677668, #00121526 75%),
-      var(--felt-glass) center/100% 100%;
-  }
   .casting .company {
     padding-inline: 6.4vw;
   }

@@ -260,3 +260,77 @@ test('wrist, fingertip, gaze and gilt each have an independent motion track', as
     await page.mouse.move(315, 300)
   }
 })
+
+test('the daylight pair breathe, move their ears or lace and catch the light independently', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await cover(page)
+  await page.locator('#eclipse').click()
+  await daylight(page)
+  const tracks = await page.locator('.day-print .portrait-motion').evaluate((node) => {
+    return ['.ear', '.muzzle', '.cravat', '.knuckle', '.beak', '.ruff', '.foot'].map((selector) => {
+      const joint = node.querySelector<HTMLElement>(selector)!
+      const animation = joint.getAnimations().find((a) => a.effect?.getTiming().iterations === Infinity)!
+      const playing = animation.playState
+      const cycle = Number(animation.effect!.getTiming().duration)
+      animation.pause()
+      const origin = joint.getBoundingClientRect()
+      const samples = Array.from({ length: 16 }, (_, i) => {
+        animation.currentTime = (cycle * i) / 16
+        const rect = joint.getBoundingClientRect()
+        return [rect.x + rect.width / 2, rect.y + rect.height / 2]
+      })
+      const span = (axis: number) =>
+        Math.max(...samples.map((v) => v[axis])) - Math.min(...samples.map((v) => v[axis]))
+      return { selector, playing, cycle, extent: Math.max(span(0), span(1)), width: origin.width }
+    })
+  })
+  for (const track of tracks) {
+    expect(track.playing, track.selector).toBe('running')
+    expect(track.extent, track.selector).toBeGreaterThan(0.06)
+    expect(track.extent, track.selector).toBeLessThan(track.width * 0.035)
+  }
+  expect(new Set(tracks.map((track) => track.cycle)).size).toBeGreaterThanOrEqual(5)
+  const glints = await page
+    .locator('.day-print .portrait-motion .living-eye')
+    .evaluateAll((eyes) => eyes.map((eye) => getComputedStyle(eye, '::after').animationName))
+  expect(glints).toEqual(['window-light', 'window-light'])
+})
+
+test('the eclipse brightens once and recedes without lighting the lunar disc', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const start = new Date('2026-03-01T10:00:00Z')
+  await page.clock.install({ time: start })
+  await page.clock.pauseAt(new Date(start.getTime() + 1000))
+  await cover(page)
+  const canvas = page.locator('canvas[data-atmosphere]')
+  const brightness = () =>
+    canvas.evaluate((surface: HTMLCanvasElement) => {
+      const ctx = surface.getContext('2d')!
+      const x = Math.round((surface.width * 191.6) / 390)
+      const y = Math.round((surface.height * 218.3) / 844)
+      const radius = (surface.width * 20.8) / 390
+      const r = Math.ceil(1.43 * radius)
+      const pixels = ctx.getImageData(x - r, y - r, 2 * r, 2 * r).data
+      let ring = 0,
+        center = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        const distance = Math.hypot(((i / 4) % (2 * r)) - r, Math.floor(i / (8 * r)) - r) / radius
+        if (distance < 0.86) center += pixels[i + 3]
+        if (distance >= 1.04 && distance < 1.38) ring += pixels[i + 3]
+      }
+      return { ring, center }
+    })
+  await page.clock.runFor(64)
+  const low = await brightness()
+  await page.clock.runFor(3200)
+  const high = await brightness()
+  await page.clock.runFor(3500)
+  const rest = await brightness()
+  expect(low.center + high.center + rest.center).toBe(0)
+  expect(low.ring).toBeGreaterThan(0)
+  expect(high.ring).toBeGreaterThan(1.5 * Math.max(low.ring, rest.ring))
+})

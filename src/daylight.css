@@ -3,9 +3,18 @@
   position: absolute;
   inset: 63.04% 0 0;
   pointer-events: none;
-  background: url('/art/lilies.webp') center / 100% 100% no-repeat;
+  background: url('/art/lilies.webp') center bottom / cover no-repeat;
+  container-type: size;
   overflow: hidden;
   z-index: 1;
+}
+.lake-paint {
+  position: absolute;
+  width: max(100%, calc(100cqh * 1024 / 820));
+  aspect-ratio: 1024 / 820;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
 }
 .lake::after {
   content: '';

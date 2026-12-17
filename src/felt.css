@@ -1,0 +1,59 @@
+/* A uniform scale for each of the four corner paintings. Only the cloth
+   and the long runs of stems between the corners extend with the stage.
+   Keep the source on the layer itself during the lighting crossfade. */
+:root {
+  --felt-eclipse: url('/art/eclipse.webp');
+  --felt-glass: url('/art/glass.webp');
+  --felt-herbal: url('/art/herbal.webp');
+}
+.felt {
+  --corner: min(11.35vw, 18.15dvh);
+  border-image: var(--cloth) 180 fill / var(--corner);
+}
+.felt[data-cloth='eclipse'] {
+  --cloth: var(--felt-eclipse);
+}
+.felt[data-cloth='glass'] {
+  --cloth: var(--felt-glass);
+}
+.felt[data-cloth='herbal'] {
+  --cloth: var(--felt-herbal);
+}
+.casting .felt {
+  position: fixed;
+  z-index: -1;
+}
+.casting .felt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 30%, #411d1640, #0e122535 86%);
+}
+.casting .felt[data-cloth='glass'] {
+  opacity: 0;
+  transition: opacity 3.6s var(--drift);
+}
+.daylight .casting .felt[data-cloth='glass'] {
+  opacity: 1;
+}
+.casting .felt[data-cloth='glass']::after {
+  background: radial-gradient(ellipse at 50% 26%, #15677668, #00121526 75%);
+}
+@media (orientation: portrait) {
+  :root {
+    --felt-eclipse: url('/art/eclipse-mobile.webp');
+    --felt-glass: url('/art/glass-mobile.webp');
+  }
+  .felt[data-cloth='eclipse'] {
+    --corner: min(19.76vw, 10.42dvh);
+  }
+  .felt[data-cloth='glass'] {
+    --corner: min(20.86vw, 9.87dvh);
+  }
+  /* The third optional finish has only a wide print. Take its central
+     texture and keep its motifs at their native proportions. */
+  .felt[data-cloth='herbal'] {
+    border-image: none;
+    background: var(--cloth) center / cover;
+  }
+}

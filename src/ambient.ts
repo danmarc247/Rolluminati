@@ -155,21 +155,26 @@ function vessel(ctx: Ink, x: number, y: number, t: number, fade: number, wide: b
 /** The two illustrations have different eclipse shapes in screen space.
  * Work on a unit disc so the entire corona follows the printed limb. */
 function eclipse(ctx: Ink, t: number, fade: number, phone: boolean) {
-  const [x, y, rx, ry] = phone ? [192, 218.5, 21, 20.25] : [104.55, 169.5, 12.9, 44]
+  const [x, y, rx, ry] = phone ? [191.6, 218.3, 20.8, 20.85] : [104.55, 169.5, 12.9, 44]
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(rx, ry)
   ctx.globalCompositeOperation = 'screen'
 
-  const halo = ctx.createRadialGradient(0, 0, 1, 0, 0, 1.85)
-  const breathe = 0.47 + 0.14 * Math.sin(t * 0.58)
+  // The moon stays still. A warm pulse at the limb reaches the tips of the
+  // filaments a little later. Keep the centre perfectly transparent.
+  const phase = (tau * t) / 6.8 + 0.16 * Math.sin(t * 0.33)
+  const light = (1 - Math.cos(phase)) / 2
+  const bloom = (1 - Math.cos(phase - 0.43)) / 2
+  const radius = 1.72 + 0.36 * bloom
+  const halo = ctx.createRadialGradient(0, 0, 1, 0, 0, radius)
   halo.addColorStop(0, 'transparent')
-  halo.addColorStop(0.055, `rgba(239, 159, 76, ${fade * breathe * 0.38})`)
-  halo.addColorStop(0.24, `rgba(195, 91, 33, ${fade * breathe * 0.15})`)
+  halo.addColorStop(0.038, `rgba(255, 202, 114, ${fade * (0.13 + light * 0.34)})`)
+  halo.addColorStop(0.23, `rgba(241, 130, 48, ${fade * (0.048 + bloom * 0.128)})`)
   halo.addColorStop(1, 'transparent')
   ctx.fillStyle = halo
   ctx.beginPath()
-  ctx.arc(0, 0, 1.85, 0, tau)
+  ctx.arc(0, 0, radius, 0, tau)
   ctx.arc(0, 0, 1, 0, tau, true)
   ctx.fill()
 
@@ -179,12 +184,12 @@ function eclipse(ctx: Ink, t: number, fade: number, phone: boolean) {
     const root = (i * tau) / 24 + Math.sin(i * 3.13) * 0.046
     const twist = Math.sin(t * 0.4 + i * 1.71) * 0.09
     const stream = Math.max(0, Math.cos(root * 2 - 0.64))
-    const reach = 1.22 + stream * 0.28 + Math.sin(t * 0.48 + i * 3.1) * 0.054
+    const reach = 1.2 + bloom * 0.14 + stream * 0.28 + Math.sin(t * 0.48 + i * 3.1) * 0.054
     const c = Math.cos(root)
     const s = Math.sin(root)
     const ex = Math.cos(root + twist) * reach
     const ey = Math.sin(root + twist) * reach
-    const strength = (0.07 + stream * 0.09 + Math.sin(t * 0.61 + i * 1.23) * 0.042) * fade
+    const strength = (0.046 + light * 0.068 + stream * 0.09 + Math.sin(t * 0.61 + i * 1.23) * 0.042) * fade
     const plume = ctx.createLinearGradient(c, s, ex, ey)
     plume.addColorStop(0, 'transparent')
     plume.addColorStop(0.17, `rgba(255, 197, 128, ${strength * 1.5})`)
@@ -351,17 +356,20 @@ export function atmosphere(cover: HTMLElement): void {
   function resize() {
     const { width: cssWidth, height: cssHeight } = canvas.getBoundingClientRect()
     const dpr = Math.min(devicePixelRatio || 1, 1.32, 1100 / Math.max(1, cssWidth))
-    canvas.width = Math.max(1, Math.round(cssWidth * dpr))
-    canvas.height = Math.max(1, Math.round(cssHeight * dpr))
+    const w = Math.max(1, Math.round(cssWidth * dpr))
+    const h = Math.max(1, Math.round(cssHeight * dpr))
+    if (canvas.width !== w) canvas.width = w
+    if (canvas.height !== h) canvas.height = h
     imageScaleX = canvas.width / width
     imageScaleY = canvas.height / height
+    if (!raf) sync()
   }
 
   function paint(now: number) {
     raf = 0
     if (!cover.isConnected || !cover.classList.contains('paired')) return dispose()
     const frameGap = now - lastFrame
-    if (frameGap >= 23) {
+    if (!lastFrame || frameGap >= 23) {
       time += lastFrame ? Math.min(frameGap, 50) / 1000 : 0
       lastFrame = now
       const day = Number(cover.classList.contains('day'))
@@ -401,18 +409,30 @@ export function atmosphere(cover: HTMLElement): void {
       }
       while (trails.length && time - trails[0].start >= 1.65) trails.shift()
       dust(ctx, trails, time, dayOpacity)
+      // Wide daylight motion lives on the figures. Sleep the clear canvas
+      // until a touch, theme change or resize brings it back into use.
+      if (!phone && dayOpacity === 1 && day && !trails.length) {
+        lastFrame = 0
+        return
+      }
     }
     raf = requestAnimationFrame(paint)
   }
 
   function ripple(event: PointerEvent) {
-    if (!raf || (event.target instanceof Element && event.target.closest('button'))) return
+    if (
+      canvas.hidden ||
+      document.hidden ||
+      (event.target instanceof Element && event.target.closest('button'))
+    )
+      return
     const rect = canvas.getBoundingClientRect()
     const x = ((event.clientX - rect.left) / rect.width) * width
     const y = ((event.clientY - rect.top) / rect.height) * height
     if (portrait.matches ? y > 510 : x > 208) return
     trails.push({ x, y, start: time, direction: -Math.PI * (0.32 + (x / width) * 0.6), grain: time * 11 })
     if (trails.length > 4) trails.shift()
+    if (!raf) sync()
   }
 
   function sync() {

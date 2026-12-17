@@ -47,7 +47,8 @@ export function lake(cover: HTMLElement) {
   const water = document.createElement('div')
   water.className = 'lake'
   water.ariaHidden = 'true'
-  water.innerHTML = '<i class="lily left"></i><i class="lily right"></i><i class="lily bud"></i>'
+  water.innerHTML =
+    '<div class="lake-paint"><i class="lily left"></i><i class="lily right"></i><i class="lily bud"></i></div>'
   print.append(water)
   const flowers = Array.from(water.querySelectorAll<HTMLElement>('.lily'))
   let active: HTMLElement | undefined

@@ -98,6 +98,68 @@
 .joint.leaf {
   animation-duration: 8.1s;
 }
+/* Daylight: the fox lifts his chin against the supporting wrist. The raven
+   follows after a short pause. Keep the two rhythms slightly out of phase. */
+.day-print .joint.muzzle {
+  animation-duration: 14.2s;
+  animation-delay: -1.6s;
+}
+.day-print .joint.knuckle {
+  animation-duration: 14.2s;
+  animation-delay: -1.27s;
+}
+.day-print .joint.beak {
+  animation-duration: 12.8s;
+  animation-delay: -3.4s;
+}
+.day-print .joint.ear {
+  animation-duration: 12.9s;
+  animation-delay: -1.84s;
+}
+.day-print .joint.ruff {
+  animation: lift-lace 7.85s -2.63s ease-in-out infinite;
+}
+.day-print .joint.cravat {
+  animation: settle-silk 6.26s -0.75s ease-in-out infinite;
+}
+.cover[data-attend='fox'] .day-print .ear {
+  rotate: -0.68deg;
+}
+.cover[data-attend='raven'] .day-print .ruff {
+  rotate: 0.26deg;
+  translate: 0 -0.33%;
+}
+.cover[data-attend='raven'] .day-print .portrait-motion .foot {
+  rotate: 0.43deg;
+  translate: -0.12% -0.25%;
+}
+@keyframes lift-lace {
+  0%,
+  100% {
+    transform: none;
+  }
+  37% {
+    transform: translate(-0.15%, -0.51%) rotate(0.28deg);
+  }
+  59% {
+    transform: translate(-0.08%, -0.25%) rotate(0.19deg);
+  }
+  81% {
+    transform: translate(0.05%, 0.16%) rotate(-0.09deg);
+  }
+}
+@keyframes settle-silk {
+  0%,
+  100% {
+    transform: none;
+  }
+  42% {
+    transform: translate(0.18%, -0.53%) rotate(0.38deg);
+  }
+  76% {
+    transform: translateY(0.12%) rotate(-0.15deg);
+  }
+}
 .poppy-head,
 .poppy-head i {
   position: absolute;
@@ -135,10 +197,12 @@
     transform: rotate(0.33deg);
   }
 }
+.still .plate-motion,
 .still .poppy-head {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
+  .plate-motion,
   .poppy-head {
     display: none;
   }
@@ -193,6 +257,46 @@
 .day-print .living-eye {
   width: 3.85%;
   aspect-ratio: 1.5;
+}
+.day-print .beak .living-eye {
+  width: 4.65%;
+}
+.day-print .muzzle .living-eye b {
+  animation-duration: 14.2s;
+  animation-delay: -2.15s;
+}
+.day-print .beak .living-eye b {
+  animation-duration: 12.8s;
+  animation-delay: -3.79s;
+}
+/* The window reflection sits on the cornea while the iris moves behind it. */
+.day-print .living-eye::after {
+  content: '';
+  position: absolute;
+  left: 36%;
+  top: 16%;
+  width: 20%;
+  aspect-ratio: 1;
+  background: #fff3c1;
+  border-radius: 50%;
+  animation: window-light 6.26s -1s ease-in-out infinite;
+}
+.day-print .beak .living-eye::after {
+  left: 55%;
+  animation-duration: 7.85s;
+  animation-delay: -3.12s;
+}
+@keyframes window-light {
+  0%,
+  100% {
+    opacity: 0.37;
+  }
+  39% {
+    opacity: 0.95;
+  }
+  73% {
+    opacity: 0.55;
+  }
 }
 @keyframes blink {
   0%,
@@ -313,6 +417,12 @@
   }
 }
 /* One irregular flame illuminates the cuffs, feathers, muzzle and glass. */
+.nightlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 51% 37%, #161f4400 16%, #0d153320 64%, #06091441);
+}
 .nightlight::after {
   content: '';
   position: absolute;

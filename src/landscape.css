@@ -3,6 +3,36 @@
     column-gap: clamp(5px, 1.2vw, 14px);
   }
 
+  .casting .company .roles {
+    --landscape-role-height: clamp(44px, 6.6dvh, 68px);
+    /* Both role crops are 510 × 160. Center the pair instead of stretching
+       the outside ornaments to fill the whole casting grid. */
+    width: min(100%, calc(2 * var(--landscape-role-height) * 510 / 160 + var(--role-divider)));
+    justify-self: center;
+  }
+
+  .board .round-dial {
+    --landscape-score-height: clamp(44px, 7dvh, 68px);
+    /* Account for the atlas pseudo-element's 3% side and 6% end overhang. */
+    --landscape-score-width: calc(var(--landscape-score-height) * 511 / 183 * 1.12 / 1.06);
+  }
+
+  .board .total {
+    width: min(100%, var(--landscape-score-width));
+    max-width: none;
+    height: var(--landscape-score-height);
+  }
+
+  .board .total.mine {
+    justify-self: end;
+    padding-inline: calc(var(--landscape-score-width) * 0.16) calc(var(--landscape-score-width) * 0.09);
+  }
+
+  .board .total.theirs {
+    justify-self: start;
+    padding-inline: calc(var(--landscape-score-width) * 0.08) calc(var(--landscape-score-width) * 0.16);
+  }
+
   .board .rail {
     display: grid;
     grid-template-columns: repeat(2, 44px) minmax(0, 1fr) repeat(2, 44px);
@@ -157,7 +187,8 @@
     font-size: 20px;
   }
   .board .rail #light {
-    position: static;
+    position: relative;
+    inset: auto;
   }
 
   .board .rivals {

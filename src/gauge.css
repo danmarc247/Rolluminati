@@ -369,13 +369,13 @@ dialog .level {
 .board .stake {
   background:
     linear-gradient(#1b100891, #12090590),
-    var(--felt-eclipse) center/100% 100%;
+    var(--felt-eclipse) center / cover;
   border-radius: 5px;
 }
 .daylight .board .stake {
   background:
     linear-gradient(#05161875, #05161865),
-    var(--felt-glass) center/100% 100%;
+    var(--felt-glass) center / cover;
 }
 .room-players {
   display: grid;

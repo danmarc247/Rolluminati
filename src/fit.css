@@ -7,8 +7,14 @@
   --cover-plate-width: min(108cqw, max(100cqw, calc(var(--cover-plate-height) * var(--cover-plate-ratio))));
   --cover-painted-height: calc(var(--cover-plate-width) / var(--cover-plate-ratio));
 }
-.cover.day {
-  --cover-plate-ratio: calc(863 / 1823);
+/* Match the width once. Both paintings keep their native proportions and
+   the outgoing print never resizes when the theme class changes. */
+@media (max-aspect-ratio: 1/1) {
+  .cover .sunrise,
+  .cover.paired.day > canvas[data-atmosphere] {
+    height: calc(var(--cover-plate-width) * 1823 / 863) !important;
+    bottom: auto;
+  }
 }
 .cover > .paper,
 .cover > canvas[data-atmosphere] {
@@ -29,6 +35,16 @@
        cropping away the lettering and corner ornaments. */
     max-width: calc(var(--cover-plate-height) * 0.498);
     margin-inline: auto;
+    /* On exceptionally tall phones keep the controls on the painting. */
+    max-height: 227.625vw;
+    top: max(0px, (100dvh - 227.625vw) / 2);
+  }
+}
+/* A hidden overflow box can still be scrolled by focus restoration, which
+   would displace a cropped cover when a menu or dialog closes. */
+@media (min-height: 546px) {
+  .cover {
+    overflow: clip;
   }
 }
 @media (max-height: 545px) and (orientation: portrait) {

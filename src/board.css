@@ -24,8 +24,6 @@
   inset: 0;
   pointer-events: none;
   z-index: -3;
-  background-position: center;
-  background-size: 100% 100%;
 }
 .board::after {
   content: '';

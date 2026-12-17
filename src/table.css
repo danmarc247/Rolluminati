@@ -828,29 +828,10 @@ dialog .palette .tile {
   }
 }
 
-/* Darken the corners in moonlight. Day comes through the second layer. */
-.cover.paired .paper::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 51% 37%, #161f4400 16%, #0d153320 64%, #06091441);
-  opacity: 0.94;
-  transition: opacity 3.6s var(--drift);
-}
-.cover.paired.day .paper::after {
-  opacity: 0;
-}
 .board::after {
   background:
     radial-gradient(ellipse at 44% 42%, #11234457, transparent 58%),
     linear-gradient(180deg, #0d112539, #13142727 58%, #070b09a3);
-}
-.casting::before {
-  background:
-    radial-gradient(ellipse at 50% 30%, #411d1640, #0e122535 86%),
-    var(--felt-eclipse) center/100% 100%;
 }
 #panel-sky,
 #folio-sky {
@@ -900,7 +881,7 @@ dialog .palette .tile {
   isolation: isolate;
   background:
     radial-gradient(ellipse at 45% 3%, #30241df2, #100e12ef 74%),
-    var(--felt-eclipse) center/100% 100%;
+    var(--felt-eclipse) center / cover;
 }
 #panel article {
   isolation: isolate;
@@ -914,7 +895,7 @@ dialog .palette .tile {
   border-radius: 4px 20px;
   background:
     linear-gradient(#071c20a6, #07171bb3),
-    var(--felt-glass) center/100% 100%;
+    var(--felt-glass) center / cover;
   opacity: 0;
   transition: opacity 3.6s var(--drift);
 }

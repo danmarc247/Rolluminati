@@ -9,7 +9,6 @@ import { prefs, save } from './preferences'
 import type { mountDice } from './dice'
 import './dice-motion.css'
 
-const fieldImage = (field: string) => `var(--felt-${field})`
 const seconds = (ms: number) => (ms / 1000).toFixed(1)
 const team = (mine: boolean) => (mine ? 'mine' : 'theirs')
 const player = (id: number, mine: boolean) => `<div class="fighter ${team(mine)}">
@@ -89,7 +88,7 @@ export class Board {
     this.localName = names[cast[me]]
     this.remoteName = names[cast[this.enemy]]
     stage.innerHTML = `<section class="board" data-field="${prefs.field}" data-light="${prefs.cover === 'vitrail' ? 'day' : 'night'}">
-      <div class="felt" style="background-image:${fieldImage(prefs.field)}"></div><div class="table">
+      <div class="felt" data-cloth="${prefs.field}" aria-hidden="true"></div><div class="table">
         <header class="rail">
          <button id="pause" aria-label="Menu · ${online ? 'Room settings and exit' : 'Pause duel'}" aria-haspopup="dialog"><span>Menu</span></button>
          <span class="eyebrow" id="round"></span>
@@ -169,7 +168,8 @@ export class Board {
       const previous = get('.felt', this.root)
       const next = document.createElement('div')
       next.className = 'felt'
-      next.style.backgroundImage = fieldImage(field)
+      next.dataset.cloth = field
+      next.ariaHidden = 'true'
       previous.after(next)
       const fade = next.animate([{ opacity: 0 }, { opacity: 1 }], {
         duration: prefs.reduce ? 1 : 3600,

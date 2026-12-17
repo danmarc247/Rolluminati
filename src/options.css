@@ -46,12 +46,11 @@
   font-size: clamp(14px, 4vw, 17px);
   min-height: 44px;
   padding-inline: 5px;
-  text-decoration-color: var(--settings-rule);
-  text-underline-offset: .24em;
+  white-space: nowrap;
 }
 
 #panel .options-footer button:is(:hover, :focus-visible) {
-  text-decoration-color: currentColor;
+  color: var(--bone);
 }
 
 @media (max-height: 600px) {

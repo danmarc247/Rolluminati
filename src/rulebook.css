@@ -1,5 +1,7 @@
-#panel #rulebook {
-  width: min(226px, 98%);
+#panel #rulebook,
+#panel #settings-rules.minor-enamel {
+  white-space: nowrap;
+  width: min(238px, 98%);
   gap: .35em;
 }
 #rulebook svg { margin-top: -.25em; width: 1em; }

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "start": "node --import tsx server/start.ts",
     "test": "node --import tsx --test tests/*.test.ts",
+    "docs:shots": "DOC_SHOTS=1 playwright test tests/illustrations.spec.ts --project=firefox --grep 390",
     "test:ui": "playwright test"
   },
   "dependencies": {

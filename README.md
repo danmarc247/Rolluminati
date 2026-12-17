@@ -1,10 +1,16 @@
 # Rolluminati
 
+**[Read the rules](RULES.md)** · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
+
 Rolluminati is a real-time elemental dice duel set in a Parisian salon. Begin a four-duel Campaign, pick a rival for a single Exhibition, or share a room code with a friend. The rebuild is designed for portrait phones first, with Firefox as the primary browser target and landscape and desktop layouts also supported.
 
-[Play the solo edition](https://danmarc247.github.io/Rolluminati/) · [Rules for Dillon](RULES.md) · [Comparison with the published prototype](docs/PARITY.md) · [Sharing and metadata](docs/SHARING.md)
+[Play the solo edition](https://danmarc247.github.io/Rolluminati/) · [Comparison with the published prototype](docs/PARITY.md) · [Sharing and metadata](docs/SHARING.md)
 
 The GitHub Pages edition includes Exhibition, Campaign, Endless and the rulebook. For private rooms, both players need the same running game server.
+
+<img src="docs/screens/night.png" width="238" alt="Night home screen with the fox and raven"> <img src="docs/screens/day.png" width="238" alt="Daylight home screen with the same controls">
+
+Both covers lead to the same game. Choose **Play vs CPU** to start a Campaign. The sun or moon switches the illustration and score. The cog opens Settings.
 
 ## Run locally
 
@@ -17,14 +23,56 @@ npm run dev
 
 Open the URL Vite prints. The development server also hosts private rooms. To open it from a phone on your local network, run `npm run dev -- --host` and open the network URL Vite prints.
 
-For a built copy with private rooms, run the following and open port 4173.
+### Check the production build
+
+Run these commands from the repository root. The build checks TypeScript before Vite writes the browser files to `dist/`. The artwork and audio in `public/` are ready to use.
 
 ```sh
 npm run build
 npm start
 ```
 
-Set `HOST` or `PORT` to change the listening address. To host a room over the internet, both players must use the same public origin and the deployment must forward WebSocket upgrades to the Node process. [Multiplayer setup and deployment](docs/MULTIPLAYER.md)
+Open [localhost on port 4173](http://localhost:4173/). The [Node server](server/start.ts) listens on all interfaces by default. Set `HOST` or `PORT` to change the address. Keep the development dependencies installed because `npm start` uses `tsx` to run the server.
+
+1. Start an Exhibition, throw a die, then choose **Save & exit**. Reload the page and continue the duel to check local storage.
+2. Open the same URL in a second browser window. Create a private duel in one window and join with the code in the other. After the countdown, throw a die and check that both boards show the same face.
+3. Leave the room and check that both live views close. See [Verify changes](#verify-changes) for automated checks.
+
+### Where a throw happens
+
+Both modes use [the same rules](src/engine.ts). The location of the match clock determines where a throw gets validated and rolled.
+
+```mermaid
+flowchart TD
+    Input[Tray button] --> Mode{Match type}
+    Mode -->|Solo| Local[Browser engine]
+    CPU[CPU choice] --> Local
+    Local --> Board[Local board]
+    Local --> Save[Browser storage]
+    Mode -->|Private| Client[Room client]
+    Client -->|WebSocket action| Server[Node room engine]
+    Server -->|State snapshot| Both[Both boards]
+```
+
+In solo play, [the match controller](src/match.ts) advances the clock and pauses when the tab is hidden. In private play, [the room server](server/rooms.ts) assigns each connection a side and keeps time for both players. [The client](src/network.ts) waits for the server’s result before showing the roll. See [Architecture](docs/ARCHITECTURE.md) for timing, saves and rendering.
+
+### Inspect a running game
+
+| Home Settings | During a solo duel |
+| --- | --- |
+| <img src="docs/screens/settings.png" width="238" alt="Home Settings with the build number and Read the rules"> | <img src="docs/screens/paused.png" width="238" alt="In-game Settings above a paused solo duel"> |
+| Check the build above Settings before reporting a bug. The music control shows the current piece. | Open **Menu → Settings → Read the rules**. Return to Settings, then choose **Done** and **Resume**. Private rooms keep running while you read. |
+
+The browser loads [the player chapters](#player-rulebook) from this README at build time. [The reader](src/rulebook.ts) extracts only the section between the rulebook comments. Keep diagrams and screenshots outside those comments. [RULES.md](RULES.md) gives the full designer reference, including timing boundaries, ties and failed steals.
+
+### Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The built game still shows an old change | Run `npm run build` again. `npm start` serves the existing `dist/` directory. |
+| A solo save disappears after switching servers | Return to the original browser profile, scheme, host and port. Vite development and the built game typically use different ports. |
+| The game loads but a room cannot connect | Use Vite development, Vite preview or the Node server. Static hosting supports solo play only. Behind a proxy, preserve the public Host header and forward WebSocket upgrades at `/rolluminati-room`. |
+| A room code stops working after a restart | Rooms live in memory. Create a new room and route both players to the same Node process. See [Multiplayer setup and deployment](docs/MULTIPLAYER.md). |
 
 ## Play a duel
 
@@ -170,6 +218,18 @@ Each Endless opponent is drawn from the other three duelists and gets two distin
 | `Tab`, `Enter`, `Space` | Navigate and activate standard controls |
 
 The title screen opens at night on each launch. Tap the painting to listen without leaving the title. Use the day and night control to switch themes. Each theme has dedicated music for the title and character selection, nine shuffled duel pieces and its own sound bank. Settings offer independent switches for music, effects and ambience and reduced motion. The Atelier contains five cover studies, portrait expressions, sample dice, table finishes, and type specimens. A cover choice applies for the session. Loadout, difficulty, table finish, audio preferences, and local wins and losses use browser storage.
+
+## Refresh the illustrated guide
+
+After changing a rule, compare [the engine](src/engine.ts), [the tutorial](src/tutorial.ts), the eight player chapters above and [the designer reference](RULES.md). Update examples and regression tests together.
+
+```sh
+npx playwright install firefox
+npm run docs:shots
+npm test
+```
+
+Run this after bumping the build number. The guide test checks a fingerprint of the two documents, client source and captures so that a release cannot silently reuse old pictures. The [walkthrough](tests/illustrations.spec.ts) launches Firefox against a local test build at 390 × 844. It plays the lessons, enters Campaign and opens Settings during a duel. Inspect the ten [portrait captures](docs/screens/) before committing them. Rolls and opponents vary, so captions explain what to look for without assuming the same face every time. Run the walkthrough on all three engines with `npm run test:ui -- tests/illustrations.spec.ts` to check button clearance at 320, 390 and 430 pixels.
 
 ## Verify changes
 

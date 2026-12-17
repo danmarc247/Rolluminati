@@ -12,6 +12,11 @@ The empty zone is grey and the clock keeps running. The first landed die takes c
 
 ## Start a duel
 
+| Prepare your hand | Read the table |
+| --- | --- |
+| <img src="docs/screens/campaign.png" width="238" alt="Prepare your hand"> | <img src="docs/screens/table.png" width="238" alt="Read the table"> |
+| Campaign opens first. Check the eight tray slots and stage items before you begin. | The upper dice belong to your rival. Yours land below the clock. Read the two pip totals beside the clock and the seconds beneath each name. |
+
 **Play vs CPU** opens Campaign by default for a new game. Tap **Campaign** on the selection screen to open the game mode menu and choose **Exhibition** for a single custom duel. Resuming a save preserves its mode.
 
 | Mode | Duelist and dice | Starting items |
@@ -42,6 +47,11 @@ Selections can repeat an element. The original editor begins with zero counted d
 - Solo's numeric countdown accepts up to three reservations and begins resolving them when combat starts. No item or wager actions happen during countdown. Private rooms start accepting actions once the server starts combat.
 
 ### Contact
+
+| Counter a die | Keep a die |
+| --- | --- |
+| <img src="docs/screens/contact.png" width="238" alt="Counter a die"> | <img src="docs/screens/wait.png" width="238" alt="Keep a die"> |
+| Fire rolls 1. The rival’s Grass falls from 2 to 1. The silver Generic die stays at 5. | The rival’s 5 expires in one second. Your 2 lasts six. Waiting takes the lead once the 5 leaves. |
 
 | Die | Beats | Is beaten by |
 | --- | --- | --- |
@@ -92,6 +102,11 @@ Dillon confirmed that the clock credits control each second and HP changes when 
 For a clear claimant, the initial roll on a granted die is fresh, just like any other legal throw. Any unspent granted dice disappear when the next round starts.
 
 ## Wager
+
+| Steal after a bust | Use a Potion |
+| --- | --- |
+| <img src="docs/screens/steal.png" width="238" alt="Steal after a bust"> | <img src="docs/screens/items.png" width="238" alt="Use a Potion"> |
+| The raven went over 10. Only an exact 10 wins the item in this example. The extra rolls do not spend tray dice. | The practice Potion raises 70 HP to 90. After the exercise, Read the rules opens the full player guide. |
 
 Dillon confirmed item-only wagers. The outcome can award one item from the regular inventory. Safe Strike or an exact claimant roll can also deal the ordinary hit for the gem. Wagering never adds a damage multiplier or sends a hit back at the claimant.
 

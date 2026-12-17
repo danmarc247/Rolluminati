@@ -1,4 +1,5 @@
 import './portrait.css'
+import { sound } from './sound'
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 let installed = false
@@ -203,6 +204,17 @@ const moods = [
   { pace: 1.42, strength: 0.61, drop: 0.29 },
 ] as const
 const ease = 'cubic-bezier(.36, 0, .22, 1)'
+const gaze = 'cubic-bezier(.23,0,.13,1)'
+const follow = 'cubic-bezier(.44,0,.29,1)'
+const rest = 'cubic-bezier(.19,0,.26,1)'
+// The head travels further in a full turn than in a small acknowledgment.
+// Give that travel more time with diminishing returns, so a large gesture
+// still feels responsive. This never changes the clock or roll duration.
+function excursion([slide, nod, tilt, crest, muzzle]: Stroke) {
+  return Math.hypot(slide, nod, tilt * 0.55, crest * 0.35, muzzle * 0.4)
+}
+const quietLeads = new Set<Motion>(['sniff', 'scent', 'exhale', 'preen', 'tuck', 'hush'])
+const markedLeads = new Set<Motion>(['protest', 'perk', 'flinch', 'sharpen', 'grin', 'lift', 'settle'])
 
 type Performance = { mood: number; light: number; scene: Scene; at: number; animations: Animation[] }
 const visibleActors = new Set<HTMLElement>()
@@ -241,8 +253,10 @@ function playGesture(portrait: HTMLElement, state: Performance, animal: number) 
   const b = strokes[answer]
   const actor = cast[animal]
   const style = moods[mood]
+  const travel = Math.log1p(excursion(a) + excursion(b))
   const duration = Math.round(
     (2520 + rhythm * 325) *
+      (0.87 + travel * 0.18) *
       actor.pace *
       style.pace *
       (light ? 0.88 : 1.15) *
@@ -264,12 +278,13 @@ function playGesture(portrait: HTMLElement, state: Performance, animal: number) 
     first: string,
     second: string,
     offset = 0,
+    curve = ease,
   ) {
     if (!node) return
     const frames: Keyframe[] = [
-      { [property]: neutral, offset: 0, easing: ease },
-      { [property]: first, offset: space[0] + offset, easing: ease },
-      { [property]: second, offset: space[1] + offset, easing: ease },
+      { [property]: neutral, offset: 0, easing: curve },
+      { [property]: first, offset: space[0] + offset, easing: curve },
+      { [property]: second, offset: space[1] + offset, easing: rest },
       { [property]: neutral, offset: 1 },
     ]
     state.animations.push(node.animate(frames, duration))
@@ -283,8 +298,8 @@ function playGesture(portrait: HTMLElement, state: Performance, animal: number) 
     `translate(${stroke[4] * bias * actor.muzzle * strength * 0.7}%, ${stroke[4] * actor.muzzle * strength * 0.43}%) rotate(${stroke[4] * bias * actor.muzzle * 0.75}deg)`
   const iris = (stroke: Stroke) => `translate(${stroke[5] * bias * 27}%, ${stroke[6] * 19}%)`
   layer(pose, 'transform', 'none', head(a), head(b))
-  layer(print('portrait-crest'), 'transform', 'none', crest(a), crest(b), actor.lag / 2)
-  layer(print('portrait-muzzle'), 'transform', 'none', muzzle(a), muzzle(b), actor.lag)
+  layer(print('portrait-crest'), 'transform', 'none', crest(a), crest(b), actor.lag / 2, follow)
+  layer(print('portrait-muzzle'), 'transform', 'none', muzzle(a), muzzle(b), actor.lag, follow)
   if (lead === 'study' || lead === 'inspect' || lead === 'doze' || lead === 'grin' || lead === 'flinch') {
     const eye = print('portrait-eye')
     if (eye)
@@ -306,10 +321,26 @@ function playGesture(portrait: HTMLElement, state: Performance, animal: number) 
       )
   }
   if (!portrait.hasAttribute('data-attentive')) {
-    layer(print('portrait-iris'), 'transform', 'none', iris(a), iris(b), -0.13)
+    layer(print('portrait-iris'), 'transform', 'none', iris(a), iris(b), -0.13, gaze)
   }
   if (animal === 3 && mood < 2) {
     layer(print('portrait-lens'), 'opacity', '0', light ? '.26' : '.33', '.06', 0.01)
+  }
+  // A quiet physical detail on an occasional pose. Direct selections have
+  // their own sound. Gallery studies, hidden layers and menus stay silent.
+  const accent = quietLeads.has(lead) ? 'quiet' : markedLeads.has(lead) ? 'marked' : null
+  if (accent && scene !== 'attention' && portrait.closest('.casting .animal,.board.live .fighter')) {
+    const phrase = portrait.dataset.gesture
+    sound.whisper(animal, {
+      accent,
+      peakMs: duration * (space[0] + (accent === 'quiet' ? actor.lag : 0)),
+      active: () =>
+        portrait.isConnected &&
+        performing.get(portrait) === state &&
+        portrait.dataset.gesture === phrase &&
+        foreground(portrait) &&
+        motionAllowed(),
+    })
   }
   return duration
 }
@@ -493,8 +524,11 @@ function attend(element: HTMLElement | null) {
   if (changed) reconcileGestures()
 }
 
+const pointerGaze = new WeakMap<HTMLElement, { x: string; y: string }>()
+
 function settle(element: HTMLElement | null) {
   for (const portrait of portraits(element)) {
+    if (!pointerGaze.delete(portrait)) continue
     portrait.style.removeProperty('--look-x')
     portrait.style.removeProperty('--look-y')
   }
@@ -503,14 +537,19 @@ function settle(element: HTMLElement | null) {
 
 function glance(element: HTMLElement | null) {
   if (!element?.isConnected || !motionAllowed()) return
-  const layers = portraits(element)
+  const layers = portraits(element).filter(
+    (portrait) => foreground(portrait) || portrait.hasAttribute('data-departing'),
+  )
   const rect = layers[0]?.getBoundingClientRect()
   if (!rect?.width || !rect.height) return
-  const x = Math.max(-1, Math.min(1, ((point.x - rect.left) * 2) / rect.width - 1))
-  const y = Math.max(-1, Math.min(1, ((point.y - rect.top) * 2) / rect.height - 1))
+  const x = Math.max(-1, Math.min(1, ((point.x - rect.left) * 2) / rect.width - 1)).toFixed(2)
+  const y = Math.max(-1, Math.min(1, ((point.y - rect.top) * 2) / rect.height - 1)).toFixed(2)
   for (const portrait of layers) {
-    portrait.style.setProperty('--look-x', x.toFixed(2))
-    portrait.style.setProperty('--look-y', y.toFixed(2))
+    const previous = pointerGaze.get(portrait)
+    if (previous?.x === x && previous.y === y) continue
+    if (previous?.x !== x) portrait.style.setProperty('--look-x', x)
+    if (previous?.y !== y) portrait.style.setProperty('--look-y', y)
+    pointerGaze.set(portrait, { x, y })
   }
 }
 

@@ -6,19 +6,23 @@ Hare recordings © 2019 Emily K. Studd, Melanie R. Boudreau, Yasmine N. Majchrza
 
 The badger uses ten non-overlapping cuts from *European Badger (Meles meles)*, recorded by Aubrey John Williams at Chobham Place, Surrey, England, on 24 February 1975. The recording is © The British Library Board, shelfmark W1CDR0001490 BD4. The original and derived badger sprite are licensed under **CC BY-SA 4.0**. [Original field recording](https://commons.wikimedia.org/wiki/File:European_Badger_(Meles_meles)_(W1CDR0001490_BD4).ogg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
+The second badger sprite (`animal-3-b`) uses ten non-overlapping cuts from *badger eating peanuts* by TEDAgame, published 10 July 2020 under **CC0 1.0**. The recordist identifies the animal as a badger. The game uses these recorded eating sounds for quiet jaw and idle gestures. The edits were made from the official HQ preview and include downmixing, filtering, trimming, fades, level adjustment, and short room reflections. The derived sprite is also dedicated under CC0 1.0. [Freesound recording](https://freesound.org/people/TEDAgame/sounds/527390/) · [Official HQ preview](https://cdn.freesound.org/previews/527/527390_9311684-hq.mp3) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
 ## Sprite layout
 
 All files decode to 20 seconds of mono PCM. Take indexes run from 0 to 9, with playback offsets at twice the index in seconds. Each take uses a short source cut, fades, light filtering, gain adjustment, and a short series of quiet room reflections. The badger recording also received mild spectral noise reduction. The last half-second of every slice is silent at a −80 dBFS threshold. Across both encodings and every take, decoded sample peaks are between −11.1 and −10.1 dBFS.
 
-| Take index | `animal-2` source seconds | `animal-2-b` source seconds | `animal-3` source seconds |
-| --- | --- | --- | --- |
-| 0 | Chew 0.39–0.87 | Chew 2.86–3.30 | 6.48–6.72 |
-| 1 | Hop 1.13–1.61 | Hop 2.95–3.40 | 7.00–7.19 |
-| 2 | Chew 1.13–1.60 | Chew 3.83–4.36 | 4.03–4.18 |
-| 3 | Hop 1.73–2.26 | Hop 6.61–7.20 | 4.23–4.37 |
-| 4 | Chew 2.01–2.53 | Chew 5.69–6.17 | 7.31–7.48 |
-| 5 | Hop 2.36–2.86 | Hop 8.67–9.41 | 3.795–4.006 |
-| 6 | Chew 4.57–4.99 | Chew 9.60–10.01 | 5.49–5.739 |
-| 7 | Hop 3.75–4.09 | Hop 12.35–12.68 | 5.985–6.22 |
-| 8 | Chew 10.77–11.32 | Chew 12.97–13.47 | 4.445–4.75 |
-| 9 | Hop 10.91–11.32 | Hop 15.36–15.84 | 5.02–5.26 |
+| Take index | `animal-2` source seconds | `animal-2-b` source seconds | `animal-3` source seconds | `animal-3-b` source seconds |
+| --- | --- | --- | --- | --- |
+| 0 | Chew 0.39–0.87 | Chew 2.86–3.30 | 6.48–6.72 | 0.070–0.300 |
+| 1 | Hop 1.13–1.61 | Hop 2.95–3.40 | 7.00–7.19 | 1.490–1.910 |
+| 2 | Chew 1.13–1.60 | Chew 3.83–4.36 | 4.03–4.18 | 2.155–2.595 |
+| 3 | Hop 1.73–2.26 | Hop 6.61–7.20 | 4.23–4.37 | 3.050–3.493 |
+| 4 | Chew 2.01–2.53 | Chew 5.69–6.17 | 7.31–7.48 | 5.225–5.665 |
+| 5 | Hop 2.36–2.86 | Hop 8.67–9.41 | 3.795–4.006 | 7.455–7.880 |
+| 6 | Chew 4.57–4.99 | Chew 9.60–10.01 | 5.49–5.739 | 8.440–8.740 |
+| 7 | Hop 3.75–4.09 | Hop 12.35–12.68 | 5.985–6.22 | 9.610–10.105 |
+| 8 | Chew 10.77–11.32 | Chew 12.97–13.47 | 4.445–4.75 | 12.210–12.570 |
+| 9 | Hop 10.91–11.32 | Hop 15.36–15.84 | 5.02–5.26 | 16.938–17.369 |
+
+Render the second badger bank with `python3 scripts/badger-encore.py /path/to/527390_9311684-hq.mp3`. The script checks the exact preview's SHA-256 and uses FFmpeg to encode 48 kHz mono Ogg Opus and MP3. The second bank's decoded peaks are −10.7 to −10.2 dBFS, and the full two-second slots measure −43.5 to −38.5 dBFS RMS.

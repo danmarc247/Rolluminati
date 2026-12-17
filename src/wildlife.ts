@@ -1,0 +1,45 @@
+// Each bank contains ten separate two-second edits. The jaw and body
+// groups for the hare are documented in docs/HARE-BADGER.md.
+export type Accent = 'quiet' | 'marked'
+export type GestureCue = { accent: Accent; peakMs: number; active: () => boolean }
+
+// Decode each Ogg sprite to mono float PCM at 48 kHz. Within each 2 s
+// slot, measure the interval between 10% and 90% cumulative squared
+// sample energy. Take the ten shortest across both banks per species
+// (bank B starts at index 10). The MP3s give the same memberships.
+const shortCalls = [
+  [0, 2, 4, 5, 7, 8, 11, 14, 15, 17],
+  [1, 3, 4, 5, 6, 7, 8, 9, 11, 12],
+]
+
+export function takesFor(animal: number, total: number, last?: number, accent?: Accent) {
+  const available = Array.from({ length: total }, (_, i) => i).filter((i) => i !== last)
+  if (!accent) return available
+  const isQuiet = (take: number) => {
+    // Badger feeding occupies bank B; hare feeding takes are even-numbered.
+    if (animal === 3) return take >= 10
+    if (animal === 2) return take % 2 === 0
+    return shortCalls[animal].includes(take)
+  }
+  const matching = available.filter((take) => isQuiet(take) === (accent === 'quiet'))
+  return matching.length ? matching : available
+}
+
+// Measure the audible centre of one cut, excluding neighbouring takes.
+// The same sparse pass provides the level for the quiet room mix.
+export function takeShape(samples: Float32Array, rate: number, offset: number) {
+  const begin = Math.round(offset * rate)
+  const end = Math.min(samples.length, begin + 2 * rate)
+  let energy = 0
+  let moment = 0
+  for (let frame = begin; frame < end; frame += 16) {
+    const power = samples[frame] ** 2
+    energy += power
+    moment += power * (frame - begin)
+  }
+  const rms = Math.sqrt(energy / Math.max(1, Math.ceil((end - begin) / 16)))
+  return {
+    centerMs: energy ? (1000 * moment) / (energy * rate) : 0,
+    balance: Math.min(1.27, Math.max(0.8, 0.031 / Math.max(0.001, rms))),
+  }
+}

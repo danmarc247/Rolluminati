@@ -1,4 +1,5 @@
 import { chime, type Call } from './chimes'
+import { takesFor, takeShape, type GestureCue } from './wildlife'
 const cueNames = [
   'click',
   'throw',
@@ -22,7 +23,8 @@ type GameplayAsset = GameplayCue | `day-${GameplayCue}`
 type Theme = 'day' | 'night'
 type SceneStage = 'home' | 'cast' | 'table' | 'result'
 type ScoreScene = Exclude<SceneStage, 'result'>
-type AmbienceAsset = `ambience-${Theme}` | `ambience-${Theme}-${1 | 2 | 3 | 4 | 5 | 6}`
+type AmbienceBed = `ambience-${Theme}` | `ambience-${Theme}-bed-${2 | 3}`
+type AmbienceAsset = AmbienceBed | `ambience-${Theme}-${1 | 2 | 3 | 4 | 5 | 6}`
 type WildlifeAsset = `animal-${0 | 1 | 2 | 3}` | `animal-${0 | 1 | 2 | 3}-b`
 type ControlAsset = `controls-${Theme}`
 type DiceAsset = `dice-${Theme}-${number}`
@@ -157,6 +159,12 @@ type MusicPlayer = {
   roomNodes?: AudioNode[]
 }
 type AmbienceVoice = { source: AudioBufferSourceNode; gain: GainNode }
+type AmbienceRoom = { gain: GainNode; voices: Set<AmbienceVoice>; current?: AmbienceVoice }
+const ambienceBeds: Record<Theme, readonly AmbienceBed[]> = {
+  day: ['ambience-day', 'ambience-day-bed-2', 'ambience-day-bed-3'],
+  night: ['ambience-night', 'ambience-night-bed-2', 'ambience-night-bed-3'],
+}
+const ambienceBlend = 8
 
 const asset = (name: string, format: 'ogg' | 'mp3') => `/audio/${name}.${format}`
 
@@ -263,9 +271,10 @@ class Sound {
   private effectsEnabled = true
   private ambienceEnabled = true
   private ambienceTheme?: Theme
-  private ambienceVoice?: AmbienceVoice
+  private ambienceRoom?: AmbienceRoom
   private ambienceVersion = 0
   private ambienceTimer?: ReturnType<typeof setTimeout>
+  private ambienceRotation?: ReturnType<typeof setTimeout>
   private accentTimer?: ReturnType<typeof setTimeout>
   private lastAccent = new Map<Theme, number>()
   private day = false
@@ -310,6 +319,7 @@ class Sound {
   private lastWhisper = -Infinity
   private foregroundBusyUntil = 0
   private whisperTake = new Map<number, number>()
+  private animalPreview?: { id: number; at: number; voice?: AudioBufferSourceNode; gain?: GainNode }
   private buffers = new Map<CueAsset, Promise<AudioBuffer | undefined>>()
   private readyBuffers = new Map<CueAsset, AudioBuffer>()
   private decodedCueBytes = 0
@@ -340,6 +350,15 @@ class Sound {
     }
   }
 
+  private resumeOutput(): void {
+    const { context } = this
+    // Safari can leave the graph interrupted after the page returns.
+    // A visible-page attempt may be denied, so unlock also retries on a gesture.
+    if (context && !document.hidden && context.state !== 'running' && context.state !== 'closed') {
+      void context.resume().catch(() => {})
+    }
+  }
+
   unlock(firstTrackIsDay?: boolean): void {
     if (!this.unlocked) {
       // A first gesture on the cover switch can open straight into its destination.
@@ -347,10 +366,15 @@ class Sound {
         this.track = this.scoreFor(firstTrackIsDay ? 'day' : 'night') ?? this.track
         this.coldTheme = firstTrackIsDay
       }
-      document.addEventListener('visibilitychange', () => {
+      const syncVisibility = () => {
+        this.resumeOutput()
         this.syncEffects()
         this.syncMusic()
         this.syncAmbience()
+      }
+      document.addEventListener('visibilitychange', syncVisibility)
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) syncVisibility()
       })
       this.unlocked = true
     }
@@ -359,7 +383,7 @@ class Sound {
       try {
         this.context = this.primed && this.primed.state !== 'closed' ? this.primed : new AudioContext()
         this.primed = undefined
-        void this.context.resume().catch(() => {})
+        this.resumeOutput()
         this.effectsBus = this.context.createGain()
         this.effectsBus.gain.value = this.effectsEnabled && this.audible() ? 0.45 : 0
         const compressor = this.context.createDynamicsCompressor()
@@ -384,7 +408,7 @@ class Sound {
       } catch {
         // Audio can be unavailable on devices without an active output.
       }
-    } else if (this.context?.state === 'suspended') void this.context.resume().catch(() => {})
+    } else this.resumeOutput()
     this.syncMusic()
     this.syncAmbience()
   }
@@ -568,7 +592,7 @@ class Sound {
     gain.linearRampToValueAtTime(1, now + 0.52)
   }
 
-  animal(id: number): void {
+  animal(id: number, strength = 1): void {
     const { context, effectsBus } = this
     const theme = this.day ? 'day' : 'night'
     const motif = animalMotifs[theme][id]
@@ -598,7 +622,7 @@ class Sound {
       voice.frequency.value = 440 * 2 ** ((note - 69) / 12)
       const envelope = context.createGain()
       envelope.gain.setValueAtTime(0, start)
-      envelope.gain.linearRampToValueAtTime(level, start + 0.025)
+      envelope.gain.linearRampToValueAtTime(level * strength, start + 0.025)
       envelope.gain.exponentialRampToValueAtTime(0.0001, start + length)
       voice.connect(envelope).connect(bus)
       voice.start(start)
@@ -616,7 +640,62 @@ class Sound {
     }
   }
 
-  whisper(id: number): void {
+  previewAnimal(id: number): void {
+    if (id !== 0 && id !== 1 && id !== 2 && id !== 3) return
+    const { context, effectsBus, generation } = this
+    if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
+    const at = performance.now()
+    const previous = this.animalPreview
+    if (previous?.id === id && at - previous.at < 850) return
+    if (previous?.voice && previous.gain) {
+      const time = context.currentTime
+      const envelope = previous.gain.gain
+      if (typeof envelope.cancelAndHoldAtTime === 'function') envelope.cancelAndHoldAtTime(time)
+      else {
+        const level = envelope.value
+        envelope.cancelScheduledValues(time)
+        envelope.setValueAtTime(level, time)
+      }
+      envelope.linearRampToValueAtTime(0, time + 0.14)
+      previous.voice.stop(time + 0.14)
+    }
+    const request: NonNullable<Sound['animalPreview']> = { id, at }
+    this.animalPreview = request
+    this.animal(id, 0.29)
+    const day = this.day
+    const scene = this.currentScene
+    const files = this.wildlifeFiles(id)
+    if (!files.length) return
+    const pool = takesFor(id, files.length * 10, this.whisperTake.get(id))
+    const take = pool[Math.floor(Math.random() * pool.length)]
+    void this.buffer(files[Math.floor(take / 10)], context)
+      .then((sample) => {
+          if (
+            !sample ||
+            this.animalPreview !== request ||
+            this.generation !== generation ||
+            scene !== this.currentScene ||
+            day !== this.day ||
+            !this.audible() ||
+            !this.effectsEnabled ||
+            performance.now() - at > 850
+          )
+            return
+          const offset = (take % 10) * 2
+          const { balance } = takeShape(sample.getChannelData(0), sample.sampleRate, offset)
+          this.whisperTake.set(id, take)
+          this.playWildlife(sample, offset, context.currentTime, 0.46 * balance, context, effectsBus, request)
+      })
+      .catch(() => {})
+  }
+
+  private wildlifeFiles(id: 0 | 1 | 2 | 3) {
+    return ([`animal-${id}`, `animal-${id}-b`] as const).filter(
+      (file) => wildlife.has(`/public/audio/${file}.ogg`) || wildlife.has(`/public/audio/${file}.mp3`),
+    )
+  }
+
+  whisper(id: number, gesture?: GestureCue): void {
     if (id !== 0 && id !== 1 && id !== 2 && id !== 3) return
     const { context, effectsBus, generation } = this
     const now = performance.now()
@@ -625,71 +704,92 @@ class Sound {
       !effectsBus ||
       !this.effectsEnabled ||
       !this.audible() ||
-      now - this.lastWhisper < 6800 ||
+      now - this.lastWhisper < (gesture ? 16_000 : 6800) ||
+      (gesture && now - this.sceneStarted < 9000) ||
       now < this.foregroundBusyUntil
     )
       return
-    const files = ([`animal-${id}`, `animal-${id}-b`] as const).filter(
-      (file) => wildlife.has(`/public/audio/${file}.ogg`) || wildlife.has(`/public/audio/${file}.mp3`),
-    )
+    const files = this.wildlifeFiles(id)
     if (!files.length) return
-    const total = files.length * 10
-    const last = this.whisperTake.get(id)
-    const take =
-      last === undefined
-        ? Math.floor(Math.random() * total)
-        : (last + 1 + Math.floor(Math.random() * (total - 1))) % total
+    const pool = takesFor(id, files.length * 10, this.whisperTake.get(id), gesture?.accent)
+    const take = pool[Math.floor(Math.random() * pool.length)]
     const file = files[Math.floor(take / 10)]
     this.lastWhisper = now
+    const scene = this.currentScene
+    const day = this.day
+    const eligible = () =>
+      this.generation === generation &&
+      this.currentScene === scene &&
+      this.day === day &&
+      this.audible() &&
+      this.effectsEnabled &&
+      performance.now() >= this.foregroundBusyUntil &&
+      (!gesture || gesture.active())
     void this.buffer(file, context)
-      .then((sample) => {
-        if (
-          !sample ||
-          this.generation !== generation ||
-          performance.now() - now > 950 ||
-          performance.now() < this.foregroundBusyUntil
-        )
-          return
-        this.whisperTake.set(id, take)
-        const time = context.currentTime
-        const voice = context.createBufferSource()
-        voice.buffer = sample
-        const filter = context.createBiquadFilter()
-        filter.type = 'lowpass'
-        filter.frequency.value = this.day ? 4500 : 3600
-        const gain = context.createGain()
-        const alongsideMotif = this.lastAnimal && now - this.lastAnimal.at < 650
+      .then(async (sample) => {
+        if (!sample || !eligible()) return
         const offset = (take % 10) * 2
-        const samples = sample.getChannelData(0)
-        const begin = Math.round(offset * sample.sampleRate)
-        const end = Math.min(samples.length, begin + 2 * sample.sampleRate)
-        let energy = 0
-        for (let frame = begin; frame < end; frame += 16) energy += samples[frame] ** 2
-        const rms = Math.sqrt(energy / Math.max(1, (end - begin) / 16))
-        const balance = Math.min(1.27, Math.max(0.8, 0.031 / Math.max(0.001, rms)))
-        const level = (alongsideMotif ? 0.075 : 0.115) * balance
-        gain.gain.setValueAtTime(0, time)
-        gain.gain.linearRampToValueAtTime(level, time + 0.09)
-        gain.gain.setValueAtTime(level, time + 1.55)
-        gain.gain.linearRampToValueAtTime(0, time + 2)
-        const reflection = context.createDelay()
-        reflection.delayTime.value = 0.071
-        const wet = context.createGain()
-        wet.gain.value = 0.145
-        voice.connect(filter).connect(gain).connect(effectsBus)
-        gain.connect(reflection).connect(wet).connect(effectsBus)
-        voice.onended = () => {
-          voice.disconnect()
-          filter.disconnect()
-          gain.disconnect()
-          setTimeout(() => {
-            reflection.disconnect()
-            wet.disconnect()
-          }, 100)
-        }
-        voice.start(time, offset, 2)
+        const { centerMs, balance } = takeShape(sample.getChannelData(0), sample.sampleRate, offset)
+        // The strongest part of the sound should coincide with the pose.
+        // Leave the final few ms to the audio clock. Skip a stale download
+        // or a gesture superseded by a hit, menu, blink or scene change.
+        const target = now + (gesture ? Math.max(0, gesture.peakMs - centerMs) : 0)
+        const wait = target - performance.now()
+        if (wait > 45) await new Promise((resolve) => setTimeout(resolve, wait - 32))
+        const remaining = target - performance.now()
+        if (!eligible() || remaining < (gesture ? -90 : -340)) return
+        this.whisperTake.set(id, take)
+        const time = context.currentTime + Math.max(0, remaining / 1000)
+        const alongsideMotif = this.lastAnimal && now - this.lastAnimal.at < 650
+        const level = (gesture ? 0.115 : alongsideMotif ? 0.14 : 0.20) * balance
+        this.playWildlife(sample, offset, time, level, context, effectsBus)
       })
       .catch(() => {})
+  }
+
+  private playWildlife(
+    sample: AudioBuffer,
+    offset: number,
+    time: number,
+    level: number,
+    context: AudioContext,
+    effectsBus: GainNode,
+    preview?: NonNullable<Sound['animalPreview']>,
+  ): void {
+    const voice = context.createBufferSource()
+    voice.buffer = sample
+    const filter = context.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.value = this.day ? 4500 : 3600
+    const gain = context.createGain()
+    gain.gain.setValueAtTime(0, time)
+    gain.gain.setTargetAtTime(level, time, 0.032)
+    gain.gain.setValueAtTime(level, time + 1.55)
+    gain.gain.linearRampToValueAtTime(0, time + 2)
+    const reflection = context.createDelay()
+    reflection.delayTime.value = 0.071
+    const wet = context.createGain()
+    wet.gain.value = 0.145
+    voice.connect(filter).connect(gain).connect(effectsBus)
+    gain.connect(reflection).connect(wet).connect(effectsBus)
+    voice.onended = () => {
+      if (preview) {
+        preview.voice = undefined
+        preview.gain = undefined
+      }
+      voice.disconnect()
+      filter.disconnect()
+      gain.disconnect()
+      setTimeout(() => {
+        reflection.disconnect()
+        wet.disconnect()
+      }, 100)
+    }
+    voice.start(time, offset, 2)
+    if (preview) {
+      preview.voice = voice
+      preview.gain = gain
+    }
   }
 
   intensity(value: number): void {
@@ -932,7 +1032,14 @@ class Sound {
     if (upcoming.file !== chosen.file) void this.buffer(upcoming.file, context)
     void this.buffer(chosen.file, context)
       .then((sample) => {
-        if (!sample || this.generation !== generation || performance.now() - requested > 220) return
+        if (
+          !sample ||
+          this.generation !== generation ||
+          !this.effectsEnabled ||
+          !this.audible() ||
+          performance.now() - requested > 220
+        )
+          return
         if (name === 'click' && this.lastControlAt >= requested) return
         this.lastTakes.set(base, index)
         this.playGameplayCue(name, sample, context, effectsBus, chosen.offset, chosen.duration, strength)
@@ -985,7 +1092,17 @@ class Sound {
     duration?: number,
     strength = 1,
   ): void {
-    const level = name === 'throw' || !Number.isFinite(strength) ? 1 : Math.min(1.4, Math.max(0, strength))
+    // The cold-start throw mixes are denser than the 35 felt recordings.
+    // Trim those while the first bank decodes. Keep a little extra space
+    // under an overlapping counter, where metal and wood share transients.
+    const level =
+      name === 'throw'
+        ? duration === diceSlot
+          ? 0.94
+          : 0.63
+        : Number.isFinite(strength)
+          ? Math.min(1.4, Math.max(0, strength))
+          : 1
     if (level === 0) return
     if (name === 'throw' || name === 'counter') this.makeForegroundSpace()
     if (name !== 'click' && name !== 'tick') this.foregroundBusyUntil = performance.now() + 530
@@ -1135,46 +1252,88 @@ class Sound {
     this.ambienceTheme = theme
     const version = ++this.ambienceVersion
     clearTimeout(this.ambienceTimer)
+    clearTimeout(this.ambienceRotation)
     clearTimeout(this.accentTimer)
-    if (this.ambienceVoice) {
-      const { source, gain } = this.ambienceVoice
-      gain.gain.setTargetAtTime(0, context.currentTime, 0.27)
-      source.stop(context.currentTime + 1.5)
-      this.ambienceVoice = undefined
+    const previous = this.ambienceRoom
+    this.ambienceRoom = undefined
+    if (previous) {
+      const time = context.currentTime
+      previous.gain.gain.setTargetAtTime(0, time, 0.27)
+      for (const voice of previous.voices) voice.source.stop(time + 1.5)
     }
     if (!theme) return
-    const filename = `ambience-${theme}` as const
+    const filename = ambienceBeds[theme][0]
     // Let the first gesture start its music and UI cue before decoding a room bed.
     const delay = this.readyBuffers.has(filename) ? 0 : 1400
     this.ambienceTimer = setTimeout(async () => {
       const sample = await this.buffer(filename, context)
       if (!sample || version !== this.ambienceVersion) return
-      const source = context.createBufferSource()
       const gain = context.createGain()
-      source.buffer = sample
-      source.loop = true
       gain.gain.value = 0
-      source.connect(gain).connect(this.sceneRoom ?? context.destination)
-      source.onended = () => {
-        source.disconnect()
-        gain.disconnect()
-      }
-      this.ambienceVoice = { source, gain }
+      gain.connect(this.sceneRoom ?? context.destination)
+      const room: AmbienceRoom = { gain, voices: new Set() }
+      this.ambienceRoom = room
+      this.playAmbienceBed(context, room, sample)
       gain.gain.setTargetAtTime(theme === 'day' ? 0.24 : 0.28, context.currentTime, 0.65)
-      source.start(0, Math.random() * sample.duration)
+      this.rotateAmbienceBed(theme, context, room, version, 1)
       this.scheduleAccent(theme, context, version, 6_000)
     }, delay)
+  }
+
+  private playAmbienceBed(context: AudioContext, room: AmbienceRoom, sample: AudioBuffer): void {
+    const time = context.currentTime
+    const source = context.createBufferSource()
+    const gain = context.createGain()
+    const previous = room.current
+    const voice = { source, gain }
+    source.buffer = sample
+    source.loop = true
+    gain.gain.setValueAtTime(previous ? 0 : 1, time)
+    if (previous) {
+      const end = time + ambienceBlend
+      gain.gain.linearRampToValueAtTime(1, end)
+      previous.gain.gain.setValueAtTime(1, time)
+      previous.gain.gain.linearRampToValueAtTime(0, end)
+      previous.source.stop(end)
+    }
+    room.voices.add(voice)
+    room.current = voice
+    source.connect(gain).connect(room.gain)
+    source.onended = () => {
+      source.disconnect()
+      gain.disconnect()
+      room.voices.delete(voice)
+      if (this.ambienceRoom !== room && !room.voices.size) room.gain.disconnect()
+    }
+    source.start(time, Math.random() * sample.duration)
+  }
+
+  private rotateAmbienceBed(
+    theme: Theme,
+    context: AudioContext,
+    room: AmbienceRoom,
+    version: number,
+    index: number,
+  ): void {
+    const beds = ambienceBeds[theme]
+    this.ambienceRotation = setTimeout(async () => {
+      if (version !== this.ambienceVersion) return
+      const sample = await this.buffer(beds[index], context)
+      if (version !== this.ambienceVersion) return
+      if (sample) this.playAmbienceBed(context, room, sample)
+      this.rotateAmbienceBed(theme, context, room, version, (index + 1) % beds.length)
+    }, 45_000 + Math.random() * 30_000)
   }
 
   private scheduleAccent(theme: Theme, context: AudioContext, version: number, minimum: number): void {
     this.accentTimer = setTimeout(
       async () => {
-        if (version !== this.ambienceVersion || !this.ambienceVoice) return
+        if (version !== this.ambienceVersion) return
         const last = this.lastAccent.get(theme)
         const choices = ([1, 2, 3, 4, 5, 6] as const).filter((choice) => choice !== last)
         const choice = choices[Math.floor(Math.random() * choices.length)]
         const sample = await this.buffer(`ambience-${theme}-${choice}`, context)
-        if (version !== this.ambienceVersion || !this.ambienceVoice) return
+        if (version !== this.ambienceVersion || !this.ambienceRoom) return
         if (sample) {
           this.lastAccent.set(theme, choice)
           const source = context.createBufferSource()
@@ -1190,7 +1349,7 @@ class Sound {
             now + Math.min(0.38, sample.duration * 0.18),
           )
           space.gain.setTargetAtTime(0, end - Math.min(0.81, sample.duration * 0.29), 0.16)
-          source.connect(space).connect(this.ambienceVoice.gain)
+          source.connect(space).connect(this.ambienceRoom.gain)
           source.onended = () => {
             source.disconnect()
             space.disconnect()

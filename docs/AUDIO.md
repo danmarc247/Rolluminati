@@ -54,13 +54,25 @@ The night mixes add low church-bell resonance, an opening door, and small metal 
 - senorstudy, *Large Empty Church Hall*, and TSP-Talk, *Quiet Winter Night with Light Snow & Wind*. Their hall and air recordings form the night loop, with another soft air excerpt used as an occasional event. [Freesound 437285, CC0](https://freesound.org/people/senorstudy/sounds/437285/) · [Freesound 845502, CC0](https://freesound.org/people/TSP-Talk/sounds/845502/)
 - Nox_Sound, *Ambiance_Fountain_Small_Loop_Stereo*, and Magnesus, *Forest birds – ambient seamless loop*. The fountain forms the day loop and a short bird excerpt plays occasionally. [Freesound 676173, CC0](https://freesound.org/people/Nox_Sound/sounds/676173/) · [Freesound 723913, CC0](https://freesound.org/people/Magnesus/sounds/723913/)
 
-The room ambience starts quietly after the first gesture. It has separate seamless loops and six occasional accents per style. [Additional room scenes and source credits](AMBIENCE.md) Accents are spaced at randomized intervals and avoid immediate repeats. The ambience fades across style changes and when the game pauses or the tab is hidden. The Ambience setting mutes room loops and accents independently of character sound and interface effects.
+The room ambience starts quietly after the first gesture. Each lighting has three seamless beds and six occasional accents, for 18 environmental tracks across both styles. The room advances to its next bed after 45–75 seconds, using an eight-second crossfade. Alternate beds load when first needed, while the original continues playing. The first accent follows the room bed by 6–16 seconds. Subsequent accents are spaced 15–25 seconds apart and avoid immediate repeats. Accents continue on their own schedule across bed changes. [Additional room scenes and source credits](AMBIENCE.md)
+
+The ambience fades across style changes and when the game pauses or the tab is hidden. The Ambience setting mutes room loops and accents independently of character sound and interface effects. A bed or accent that finishes loading after a theme change or pause cannot enter the new room.
+
+The alternate loops use the CC0 recordings listed above, with circular crossfades at the seams, filtered stereo reflections, and room-matched playback levels.
+
+| Asset stem | Room | Field recordings |
+| --- | --- | --- |
+| `ambience-night-bed-2` | Stone stairwell | senorstudy’s church room and TSP-Talk’s night air |
+| `ambience-night-bed-3` | Moonlit garden wall | TSP-Talk’s night air and senorstudy’s church room |
+| `ambience-day-bed-2` | Garden canopy | Magnesus’s birds and senorstudy’s church room |
+| `ambience-day-bed-3` | Water under the colonnade | Nox_Sound’s fountain, Magnesus’s birds and senorstudy’s church room |
 
 To rebuild, extract the listed Kenney originals into a source folder and save PWL’s second bell as `bell_ding2.wav`. Save the Freesound MP3 previews as `old-church-bell.mp3`, `church-room.mp3`, `night-air.mp3`, `fountain.mp3`, and `birds.mp3`. Run the following from the repository root. Omit `--gothic-only` to rebuild the complete sound bank.
 
 ```sh
 python3 scripts/music-build.py --gothic-only --gothic PATH_TO_ROOM_SOURCES PATH_TO_CASINO_AUDIO VELOCITY_5_AUDIO_DIR
 python3 scripts/music-ambience.py PATH_TO_ROOM_SOURCES
+python3 scripts/music-ambience-beds.py PATH_TO_ROOM_SOURCES
 ```
 
 ## Scene balance and transition timing
@@ -71,9 +83,13 @@ The day/night gesture may preload and start the destination soundtrack behind ze
 
 Night piano receives a gentle treble shelf and a quiet stereo hall send, with early reflections and a diffuse tail under a second. Day piano keeps its direct presence. The night reflections pass through the same track fade as its dry signal, so neither night piano nor its hall tail crosses the central dip. The settings switch for effects also controls the bridge, independently of music.
 
-`sound.whisper(id)` plays an optional two-second wildlife variation for the fox, raven, hare, or badger. Each animal sprite contains ten variants. Wildlife stays below the original character motif and room cues, with a quiet reflection and a shared cooldown. Recent foreground effects suppress it. The game skips optional sprites that are absent from the build.
+`sound.previewAnimal(id)` voices the character card in either selection grid after 130 ms of mouse hover or keyboard focus. Leaving a card before the dwell cancels the preview. Activating a card, including a touch selection, requests the sound immediately. An activation within 850 ms of the same character's preview shares the existing sound. When changing characters, the previous recording fades over 140 ms and its pending decode is discarded if it arrives late. A quieter version of the character's original motif accompanies the randomly chosen recording.
 
-The fox, raven, and hare have companion sprites with ten more takes each. The badger has one ten-take bank. The same cooldown and room reflection apply across both banks, and the most recent take cannot repeat immediately. A bounded gain adjustment keeps variations close in level while preserving their natural contours.
+`sound.whisper(id)` plays an optional two-second passive wildlife variation for the fox, raven, hare, or badger. Each animal sprite contains ten variants. Passive wildlife sits low in the room mix, with a quiet reflection and a shared cooldown. Recent foreground effects suppress it. The game skips optional sprites that are absent from the build.
+
+Each character has two banks of ten takes, for 80 shared clips. Opus and MP3 encode the same performances. These are individual edits of field recordings, some taken from a common recording. [The badger and hare edit list](HARE-BADGER.md) identifies every source interval. The badger’s second bank follows small jaw movements with quiet feeding sounds. Its first bank supplies calls. The hare has feeding and movement sounds. Fox and raven use the ten shortest calls for quieter gestures, ranked by the time between 10% and 90% of each cut’s cumulative energy.
+
+Passive whispers without a gesture have a shared 6.8-second cooldown. Spontaneous gestures wait for at least 9 seconds in the scene and 16 seconds since the last passive wildlife request. On those gestures the sample's energy centre is aligned to the leading movement of the head or muzzle. Each cue is checked again before playback and is dropped if the gesture is gone, the active portrait changed, the scene moved on, the audio is late or a louder cue needs space. The most recent take cannot repeat immediately. A bounded gain adjustment keeps variations close in level while preserving their natural contours.
 
 ## Antique control sounds
 
@@ -134,8 +150,7 @@ remain available while the dedicated bank loads.
 
 Only the selected bank begins loading on the first throw. The next bank is
 prepared near the end of the current one. Every take plays once per full
-rotation, in shuffled groups, before any can repeat. The original sound-effects
-gain and music ducking apply to these takes.
+rotation, in shuffled groups, before any can repeat. A gain of 0.94 on the dedicated takes and 0.63 on the denser opening fallback keeps the first throw subdued. Both share the effects bus and brief music ducking.
 
 All source recordings are by Kenney Vleugels and are CC0 1.0. The sprites
 contain edited mixes of those recordings. [Casino Audio](https://kenney.nl/assets/casino-audio) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
@@ -158,7 +173,9 @@ The title waits for the orientation-specific opening and Vitrail covers, the ena
 
 The prelude prepares a single suspended audio context while the pictures and fonts load. The graph stays disconnected and media requests wait for a trusted gesture. If the browser requires a gesture to construct the context, the first gesture retries. The first valid gesture starts the selected piano track and its room loop if enabled. Gameplay, wildlife, and control samples load on demand. A day/night gesture can start the destination track for its handover. The piano's next-track preparation and the Ogive's delayed violin stem are separate from initial loading. Ogg Opus and MP3 are shipped as alternatives. Playback normally downloads one encoding per asset and tries MP3 if a supported Ogg file fails.
 
-The current tree ships 170 audio asset pairs and 23 WebPs. The piano tracks and violin stem account for about 63 MB of the roughly 68 MB encoded audio total across both formats. These are repository sizes. A single visit requests only the assets it uses.
+On iOS Safari, backgrounding can leave the audio context in an interrupted state. Returning to a visible tab or restoring the page from the back-forward cache attempts to resume it. If the browser requires user activation, the next playback gesture retries with the existing graph and score state.
+
+The current tree ships 171 audio asset pairs and 23 WebPs. The piano tracks and violin stem account for about 63 MB of the roughly 68 MB encoded audio total across both formats. These are repository sizes. A single visit requests only the assets it uses.
 
 ## Score by scene
 

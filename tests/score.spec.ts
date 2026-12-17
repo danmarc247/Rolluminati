@@ -5,6 +5,7 @@ type ScoreProbe = {
   sound: typeof import('../src/sound').sound
   started: string[]
   players: Map<string, HTMLMediaElement>
+  resumeAttempts?: string[]
 }
 
 declare global {
@@ -249,4 +250,44 @@ test('a deliberate tap on the night painting starts the title without opening a 
   await expect(page.locator('.cover')).toBeVisible()
   await expect(page.locator('dialog[open]')).toHaveCount(0)
   await expect.poll(() => page.evaluate(() => window.scoreProbe.players.get('moonlight')?.paused)).toBe(false)
+})
+
+test('foregrounding tries to resume interrupted audio and the next tap retries', async ({ page }) => {
+  await observeScore(page)
+  await page.mouse.click(30, 24)
+  const attempts = await page.evaluate(() => {
+    const { context } = window.scoreProbe.sound as unknown as { context: AudioContext }
+    let hidden = true
+    const attempts: string[] = []
+    let state = 'interrupted'
+    Object.defineProperties(document, {
+      hidden: { configurable: true, get: () => hidden },
+      visibilityState: { configurable: true, get: () => (hidden ? 'hidden' : 'visible') },
+    })
+    Object.defineProperties(context, {
+      state: { configurable: true, get: () => state },
+      resume: {
+        configurable: true,
+        value() {
+          attempts.push(state)
+          return Promise.reject(new DOMException('Retry on user activation', 'NotAllowedError'))
+        },
+      },
+    })
+    document.dispatchEvent(new Event('visibilitychange'))
+    hidden = false
+    document.dispatchEvent(new Event('visibilitychange'))
+    state = 'suspended'
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    state = 'interrupted'
+    window.scoreProbe.resumeAttempts = attempts
+    return attempts.slice()
+  })
+  expect(attempts).toEqual(['interrupted', 'suspended'])
+  await page.mouse.click(30, 24)
+  expect(await page.evaluate(() => window.scoreProbe.resumeAttempts)).toEqual([
+    'interrupted',
+    'suspended',
+    'interrupted',
+  ])
 })

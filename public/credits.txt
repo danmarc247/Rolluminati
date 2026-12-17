@@ -140,10 +140,10 @@ into original effects or ambient loops and accents with room reflections.
 WILDLIFE RECORDINGS
 ====================
 
-7 sprites with ten takes each, in Ogg Opus and MP3. Published names
-animal-0, animal-0-b, animal-1, animal-1-b, animal-2, animal-2-b, animal-3.
+8 sprites with ten takes each, in Ogg Opus and MP3. Published names
+animal-0, animal-0-b, animal-1, animal-1-b, animal-2, animal-2-b, animal-3, animal-3-b.
 The slots contain edited excerpts with filtering, level changes, fades, short
-room reflections, and silence. The badger also received mild spectral noise
+room reflections, and silence. The original badger calls also received mild spectral noise
 reduction. CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
 Fox and raven — original public-domain and CC0 field recordings
@@ -180,6 +180,8 @@ The hare uses recordings of real snowshoe hares (Lepus americanus) in the wild. 
 Hare recordings © 2019 Emily K. Studd, Melanie R. Boudreau, Yasmine N. Majchrzak, Allyson K. Menzies, Michael J. L. Peers, Jacob L. Seguin, Sarah G. Lavergne, Rudy Boonstra, Dennis L. Murray, Stan Boutin, and Murray M. Humphries. Use of Acceleration and Acoustics to Classify Behavior, Generate Time Budgets, and Evaluate Responses to Moonlight in Free-Ranging Snowshoe Hares, Frontiers in Ecology and Evolution 7, article 154. The original supplements and derived hare sprites are licensed under CC BY 4.0. Paper (https://doi.org/10.3389/fevo.2019.00154) · CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 
 The badger uses ten non-overlapping cuts from European Badger (Meles meles), recorded by Aubrey John Williams at Chobham Place, Surrey, England, on 24 February 1975. The recording is © The British Library Board, shelfmark W1CDR0001490 BD4. The original and derived badger sprite are licensed under CC BY-SA 4.0. Original field recording (https://commons.wikimedia.org/wiki/File:European_Badger_(Meles_meles)_(W1CDR0001490_BD4).ogg) · CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+
+The second badger sprite (animal-3-b) uses ten non-overlapping cuts from badger eating peanuts by TEDAgame, published 10 July 2020 under CC0 1.0. The recordist identifies the animal as a badger. The game uses these recorded eating sounds for quiet jaw and idle gestures. The edits were made from the official HQ preview and include downmixing, filtering, trimming, fades, level adjustment, and short room reflections. The derived sprite is also dedicated under CC0 1.0. Freesound recording (https://freesound.org/people/TEDAgame/sounds/527390/) · Official HQ preview (https://cdn.freesound.org/previews/527/527390_9311684-hq.mp3) · CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
 
 FONT NOTICES
 =============

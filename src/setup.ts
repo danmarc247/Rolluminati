@@ -1,5 +1,5 @@
 import { cycle, fleuron, icon, names, portrait, tile } from './art'
-import { prefs, save } from './preferences'
+import { motionReduced, prefs, save } from './preferences'
 import { defaultTray, elements, items } from './types'
 import type { Difficulty, Item } from './types'
 import { changeScene, get, many, on, panel, popup, stage } from './ui'
@@ -32,6 +32,42 @@ const bios = [
   'The badger keeps a meticulous ledger.',
 ]
 const difficulties: Difficulty[] = ['easy', 'normal', 'hard']
+
+function characterPreviews(cards: HTMLElement[], select: (id: number) => void): void {
+  let pending: { card: HTMLElement; timer: ReturnType<typeof setTimeout> } | undefined
+  const cancel = (card?: HTMLElement) => {
+    if (!pending || (card && card !== pending.card)) return
+    clearTimeout(pending.timer)
+    pending = undefined
+  }
+  cards.forEach((card, id) => {
+    const dwell = () => {
+      cancel()
+      pending = {
+        card,
+        timer: setTimeout(() => {
+          pending = undefined
+          const dialog = card.closest('dialog')
+          if (card.isConnected && (!dialog || dialog.open)) sound.previewAnimal(id)
+        }, 130),
+      }
+    }
+    card.onpointerenter = (event) => {
+      if (event.pointerType === 'mouse') dwell()
+    }
+    card.onpointerleave = () => cancel(card)
+    card.onfocus = () => {
+      if (card.matches(':focus-visible')) dwell()
+    }
+    card.onblur = () => cancel(card)
+    card.onclick = () => {
+      cancel()
+      sound.previewAnimal(id)
+      select(id)
+    }
+  })
+}
+
 function updateTitle() {
   const label = document.getElementById('track')
   if (!label) return
@@ -49,7 +85,7 @@ export function settings(back: () => void, gallery?: () => void, online = false)
       if (leaving) return
       leaving = true
       sound.latch(false)
-      if (prefs.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches) return after()
+      if (motionReduced()) return after()
       const article = get('article', panel)
       const release = article.animate(
         [
@@ -146,7 +182,7 @@ export function showScores(back: () => void) {
   const entries = readLeaderboard()
   popup(
     'Leaderboard',
-    `<div class="stack"><p>Endless · On this device</p>
+    `<div class="stack score-book"><p>Endless · On this device</p>
     ${entries.length ? '<ol class="scores"></ol>' : '<p>Defeat the fourth challenger to enter Endless.</p>'}
     <button class="action" id="done">Done</button></div>`,
     back,
@@ -173,7 +209,7 @@ export function loadout(back: () => void, accepted = back, previous = prefs.tray
     <div class="eyebrow" id="slot-label"></div>
     <div class="palette">${elements.map((e) => `<button data-pick="${e}">${tile(e)}${e}</button>`).join('')}</div>
     <p>Each element counters the next.</p>${cycle()}
-    <div class="tray-reset"><button class="text-btn" id="reset">Reset tray</button><button class="text-btn" id="shuffle">Shuffle</button></div>
+    <div class="tray-reset"><button class="action minor-enamel" id="reset">Reset tray</button><button class="action minor-enamel" id="shuffle">Shuffle</button></div>
     <button class="action primary" id="save">Save dice</button>`,
     back,
     'Eight dice · Five elements',
@@ -239,7 +275,7 @@ export function itemSelection(
     title,
     `<p>Bring up to two. Leave a space to win items in wagers.</p><div class="stack item-list">
   ${items.map((item) => `<button class="row" data-item="${item}"><i class="token" aria-hidden="true"></i><span><strong>${itemNames[item]}</strong><small>${itemsText[item]}</small></span>${icon('check')}</button>`).join('')}</div>
-  <button class="text-btn" id="random-items">Random items</button>
+  <button class="action minor-enamel" id="random-items">Random items</button>
   <button class="action primary" id="save">Save items</button>`,
     back,
   )
@@ -278,18 +314,11 @@ export function setup(online: boolean, home: () => void, replacing = false, init
       'Two players · Live',
     )
     const roomPlayers = many('.room-players .animal')
-    roomPlayers.forEach((card, i) => {
-      card.onpointerenter = (event) => {
-        if (event.pointerType === 'mouse') sound.animal(i)
-      }
-      card.onclick = () => {
-        if (prefs.opponent === i) prefs.opponent = prefs.animal
-        prefs.animal = i
-        save()
-        sound.animal(i)
-        sound.whisper(i)
-        roomPlayers.forEach((b) => (b.ariaPressed = String(b === card)))
-      }
+    characterPreviews(roomPlayers, (i) => {
+      if (prefs.opponent === i) prefs.opponent = prefs.animal
+      prefs.animal = i
+      save()
+      roomPlayers.forEach((card, id) => (card.ariaPressed = String(id === i)))
     })
     on('#edit-dice', () => loadout(again))
     on('#edit-items', () => itemSelection(again))
@@ -392,7 +421,7 @@ export function setup(online: boolean, home: () => void, replacing = false, init
       <button class="row" id="cpu-items">CPU items <span>${Array.isArray(cpuKit) ? 'Manual' : cpuKit === 'mirror' ? 'Mirror player' : 'Random'} ${icon('next')}</span></button>
       <button class="action" id="campaign">Campaign</button>
       <p>Defeat three challengers and your own reflection to reach Endless.</p>
-      <button class="text-btn" id="leaderboard">Leaderboard</button></div>`,
+      <button class="action minor-enamel" id="leaderboard">Leaderboard</button></div>`,
       refreshKit,
     )
     on('#exhibition', () => choose(false))
@@ -425,25 +454,12 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     side = 'opponent'
     show()
   })
-  cards.forEach((card, i) => {
-    const voice = () => {
-      sound.animal(i)
-      sound.whisper(i)
-    }
-    card.onpointerenter = (e) => {
-      if (e.pointerType === 'mouse') voice()
-    }
-    card.onfocus = () => {
-      if (card.matches(':focus-visible')) voice()
-    }
-    card.onclick = () => {
-      const other = side === 'animal' ? 'opponent' : 'animal'
-      if (prefs[other] === i) prefs[other] = prefs[side]
-      prefs[side] = i
-      voice()
-      save()
-      show()
-    }
+  characterPreviews(cards, (i) => {
+    const other = side === 'animal' ? 'opponent' : 'animal'
+    if (prefs[other] === i) prefs[other] = prefs[side]
+    prefs[side] = i
+    save()
+    show()
   })
   many('[data-level]').forEach(
     (btn, i) =>
@@ -463,7 +479,7 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     prefs.cover = day ? 'vitrail' : 'nocturne'
     prefs.field = day ? 'glass' : 'eclipse'
     save()
-    setTimeout(() => (toggle.disabled = false), prefs.reduce ? 100 : 3600)
+    setTimeout(() => (toggle.disabled = false), motionReduced() ? 100 : 3600)
   }
   on('#begin', () => {
     const inventory = cpuKit === 'mirror' ? prefs.inventory : cpuKit === 'random' ? randomItems() : cpuKit

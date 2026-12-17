@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { takesFor, takeShape } from '../src/wildlife'
+
+const quiet = [
+  [0, 2, 4, 5, 7, 8, 11, 14, 15, 17],
+  [1, 3, 4, 5, 6, 7, 8, 9, 11, 12],
+  [0, 2, 4, 6, 8, 10, 12, 14, 16, 18],
+  [10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+]
+
+test('all 80 wildlife takes are partitioned by gesture and avoid immediate repeats', () => {
+  for (const [animal, quietTakes] of quiet.entries()) {
+    const all = Array.from({ length: 20 }, (_, take) => take)
+    const marked = all.filter((take) => !quietTakes.includes(take))
+    assert.deepEqual(takesFor(animal, 20), all)
+    assert.deepEqual(takesFor(animal, 20, undefined, 'quiet'), quietTakes)
+    assert.deepEqual(takesFor(animal, 20, undefined, 'marked'), marked)
+    for (const last of all) {
+      assert.deepEqual(
+        takesFor(animal, 20, last),
+        all.filter((take) => take !== last),
+      )
+      assert.deepEqual(
+        takesFor(animal, 20, last, 'quiet'),
+        quietTakes.filter((take) => take !== last),
+      )
+      assert.deepEqual(
+        takesFor(animal, 20, last, 'marked'),
+        marked.filter((take) => take !== last),
+      )
+    }
+  }
+})
+
+test('take selection falls back to the available bank when its accent is absent', () => {
+  assert.deepEqual(takesFor(3, 10, 1, 'quiet'), [0, 2, 3, 4, 5, 6, 7, 8, 9])
+  assert.deepEqual(takesFor(2, 1, undefined, 'marked'), [0])
+  assert.deepEqual(takesFor(2, 1, 0, 'marked'), [])
+})
+
+test('take centers are relative to the slot and exclude adjacent takes', () => {
+  const rate = 8000
+  for (const sprites of [0, 1, 2, 3]) {
+    for (const bank of [0, 1]) {
+      const samples = new Float32Array(20 * rate)
+      const centers = Array.from({ length: 10 }, (_, slot) => 100 + 20 * (20 * sprites + 10 * bank + slot))
+      for (const [slot, center] of centers.entries()) {
+        samples[((2000 * slot + center) * rate) / 1000] = 0.4
+      }
+      for (const [slot, center] of centers.entries()) {
+        assert.ok(Math.abs(takeShape(samples, rate, 2 * slot).centerMs - center) < 1e-8)
+      }
+    }
+  }
+  const samples = new Float32Array(6 * rate)
+  samples.fill(1, 0, 2 * rate)
+  samples.fill(1, 4 * rate)
+  assert.deepEqual(takeShape(samples, rate, 2), { centerMs: 0, balance: 1.27 })
+})
+
+test('take shape uses an energy-weighted center and caps RMS compensation', () => {
+  const rate = 8000
+  const samples = new Float32Array(2 * rate)
+  samples[rate / 2] = 0.25
+  samples[rate * 1.5] = 0.5
+  assert.equal(takeShape(samples, rate, 0).centerMs, 1300)
+  assert.equal(takeShape(samples.fill(0.001), rate, 0).balance, 1.27)
+  assert.equal(takeShape(samples.fill(0.1), rate, 0).balance, 0.8)
+  assert.ok(Math.abs(takeShape(samples.fill(0.031), rate, 0).balance - 1) < 1e-6)
+})

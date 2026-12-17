@@ -166,7 +166,7 @@ WILDLIFE RECORDINGS
 ${wildlifeAssets.length} sprites with ten takes each, in Ogg Opus and MP3. Published names
 ${wildlifeAssets.join(', ')}.
 The slots contain edited excerpts with filtering, level changes, fades, short
-room reflections, and silence. The badger also received mild spectral noise
+room reflections, and silence. The original badger calls also received mild spectral noise
 reduction. CC BY 4.0 ${license.by4}
 
 Fox and raven — original public-domain and CC0 field recordings

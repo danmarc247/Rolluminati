@@ -229,7 +229,7 @@
   --iris-color: #bf882b;
   --glass-light: #d7eff0;
   opacity: 0;
-  transition: opacity 2.4s ease;
+  transition: opacity 3.6s var(--drift);
 }
 
 .daylight .portrait-day {
@@ -282,7 +282,7 @@
   opacity: var(--eye-opacity);
   overflow: hidden;
   transform: translate(-50%, -50%) rotate(var(--eye-angle));
-  animation: portrait-blink var(--scan-time) linear var(--breath-delay) infinite;
+  animation: portrait-blink var(--scan-time) cubic-bezier(0.47, 0, 0.31, 1) var(--breath-delay) infinite;
 }
 
 .portrait .portrait-iris {
@@ -400,8 +400,9 @@
   100% {
     scale: 1 1;
   }
-  37.4%,
-  71.4% {
+  37.1%,
+  71.1% {
+    animation-timing-function: cubic-bezier(0.2, 0, 0.3, 1);
     scale: 1 0.12;
   }
 }
@@ -558,7 +559,8 @@
 }
 
 html:not(.daylight) .portrait-day .portrait-eye,
-.daylight .portrait-night .portrait-eye {
+.daylight .portrait-night .portrait-eye,
+.daylight .portrait-night::after {
   animation-play-state: paused;
 }
 
@@ -583,3 +585,11 @@ html:not(.daylight) .portrait-day .portrait-eye,
 .atelier .expression-veil {
   border-radius: 0;
 }
+
+/* The unmirrored fox and hare look right. Keep the portrait layers together,
+   including the second exposure during a change of expression. */
+:is(.fighter.mine, .saved-actor:first-child) .portrait:is([data-animal='1'], [data-animal='3']),
+:is(.fighter.theirs, .saved-actor:last-child) .portrait:is([data-animal='0'], [data-animal='2']) {
+  scale: -1 1;
+}
+

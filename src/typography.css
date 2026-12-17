@@ -1,26 +1,40 @@
 @media (orientation: portrait) {
+  .board .rail #pause > span:first-child {
+    margin-inline-start: 50px;
+    padding-block-start: 0.1em;
+  }
+
   .board :is(#clock, .dial b, .total b, .bet-total, .bet-rolls) {
     font-kerning: normal;
     font-variant-numeric: lining-nums tabular-nums;
-    letter-spacing: -.025em;
+    letter-spacing: -0.025em;
   }
 
   .board :is(#round, #gem-label) {
-    letter-spacing: .13em;
+    letter-spacing: 0.13em;
   }
 
   .board .fighter > b {
-    letter-spacing: .035em;
+    letter-spacing: 0.035em;
     font-variant-numeric: lining-nums tabular-nums;
   }
 
   .board .total > b {
-    letter-spacing: -.04em;
+    letter-spacing: -0.04em;
+  }
+
+  .board .total > span {
+    line-height: 1.16;
+    margin-block-start: 2px;
+  }
+
+  #count > span:last-child {
+    line-height: 1.22;
   }
 
   .board :is(#lead, #flash) {
     line-height: 1.24;
-    letter-spacing: .008em;
+    letter-spacing: 0.008em;
   }
 
   .board .item-band {
@@ -39,19 +53,23 @@
 
   .board .stake h2 {
     line-height: 1.08;
-    letter-spacing: -.022em;
+    letter-spacing: -0.022em;
     margin-block: 6px 5px;
   }
 
   .board .stake .bet-total > span {
-    font-size: .73em;
+    font-size: 0.73em;
+  }
+
+  .board .stake .bet-total {
+    padding-block-start: 0.16em;
   }
 
   .board .stake:has(#accept) .bet-total > span {
-    font: 700 .38em/1.1 var(--body);
-    letter-spacing: .12em;
+    font: 700 0.38em/1.1 var(--body);
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    vertical-align: .28em;
+    vertical-align: 0.28em;
   }
 
   .board .stake .vitals,
@@ -61,7 +79,7 @@
 
   .board .stake p {
     line-height: 1.23;
-    text-wrap: pretty;
+    text-wrap: balance;
   }
 
   .board .stake small {
@@ -75,7 +93,7 @@
 
   #panel article > #heading {
     font-kerning: normal;
-    letter-spacing: -.022em;
+    letter-spacing: -0.022em;
     line-height: 1.13;
   }
 
@@ -87,10 +105,14 @@
     line-height: 1.03;
   }
 
+  #panel .item-list :is(strong, small) {
+    padding-inline-start: 2px;
+  }
+
   #panel .item-list small {
     margin-top: 3px;
     line-height: 1.19;
-    text-wrap: pretty;
+    text-wrap: balance;
   }
 
   #panel article:has(.item-list) {
@@ -99,11 +121,16 @@
 
   #panel .outcome > strong {
     font-variant-numeric: lining-nums tabular-nums;
-    letter-spacing: .02em;
+    letter-spacing: 0.02em;
   }
 
-  #panel .options :is(.row, .level) {
+  #panel .options .row {
     line-height: 1.12;
+    padding-inline-start: 2px;
+  }
+
+  #panel .options .level {
+    line-height: 1.18;
   }
 
   #panel .options #track {

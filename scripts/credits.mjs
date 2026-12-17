@@ -93,6 +93,11 @@ const credits = `ROLLUMINATI
 Credits and third-party notices
 ================================
 
+Original idea and art direction by Dillon.
+Tailor to the raven and understudy for the moon, Dillon.
+Yelling at the machines by Coalbucket.
+Everything else by Dillon.
+
 The cover and character illustrations were made for Rolluminati with OpenAI.
 Vesper Waltz, synthesized character motifs, original cue arrangements, and the
 first Ogive's separate violin layer were made for Rolluminati.

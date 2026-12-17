@@ -61,7 +61,7 @@
 /* Seat the names and control time together inside the inner brass lip. */
 .board .total > small {
   margin-bottom: 0;
-  translate: 0 1.25px;
+  translate: 0 2.25px;
   color: #fff1d2;
   text-shadow: 0 1px 2px #100906;
 }

@@ -269,14 +269,19 @@ export function mountDice(host: HTMLElement) {
     targetY = 0,
     lightX = 0,
     lightY = 0
+  let lastFrame = 0
+  let pointer: { x: number; y: number } | undefined
+  let originX = 0,
+    originY = 0
   function moveLight(e: PointerEvent) {
     if (prefs.reduce || e.pointerType === 'touch' || !pieces.size) return
-    const box = host.getBoundingClientRect()
-    targetX = (e.clientX - box.left) / width - 0.5
-    targetY = 0.5 - (e.clientY - box.top) / height
+    // Pointer devices can sample faster than the display. Coalesce to
+    // the most recent event and use the same bounds as the dice layout.
+    pointer = { x: e.clientX, y: e.clientY }
     draw()
   }
   function releaseLight() {
+    pointer = undefined
     targetX = targetY = 0
     draw()
   }
@@ -289,9 +294,17 @@ export function mountDice(host: HTMLElement) {
       needsFit = false
       fit(now)
     }
+    if (pointer && width && height) {
+      targetX = (pointer.x - originX) / width - 0.5
+      targetY = 0.5 - (pointer.y - originY) / height
+      pointer = undefined
+    }
+    const dt = now - lastFrame
+    const response = 1 - Math.exp(-(dt > 0 && dt < 100 ? dt : 1000 / 60) / 126)
+    lastFrame = now
     let moving = Math.abs(targetX - lightX) + Math.abs(targetY - lightY) > 0.007
-    lightX += (targetX - lightX) * 0.12
-    lightY += (targetY - lightY) * 0.12
+    lightX += (targetX - lightX) * response
+    lightY += (targetY - lightY) * response
     sun.position.set(-2 + lightX * 8, 4 + lightY * 8, 6)
     for (const piece of pieces.values()) {
       const { mesh, size, local, die } = piece
@@ -303,7 +316,13 @@ export function mountDice(host: HTMLElement) {
       const path = (1 - t) ** 2.1
       const leg = t < 0.575 ? t / 0.575 : t < 0.861 ? (t - 0.575) / 0.286 : (t - 0.861) / 0.139
       const bounce = 4 * leg * (1 - leg) * (t < 0.575 ? 1 : t < 0.861 ? 0.247 : 0.058)
-      const kick = prefs.reduce ? 0 : Math.max(0, 1 - (now - piece.hit) / 306)
+      // A three-phase contact begins at rest, peaks over the first 90 ms
+      // and settles into its new pip value without a one-frame jump.
+      const recoil = prefs.reduce ? 1 : Math.min(1, Math.max(0, (now - piece.hit) / 306))
+      const kick =
+        recoil < 0.3
+          ? 0.5 - 0.5 * Math.cos((Math.PI * recoil) / 0.3)
+          : 0.5 + 0.5 * Math.cos((Math.PI * (recoil - 0.3)) / 0.7)
       const h = size * (0.87 * bounce + 0.22 * kick)
       const seed = die.slot * 17 + die.rolled * 7 + (local ? 0 : 19)
       const spin = seed % 2 === 0 ? 1 : -1
@@ -323,7 +342,7 @@ export function mountDice(host: HTMLElement) {
         spin * (0.045 + (seed % 5) * 0.032 + path * 3.1 * twist + rock * 0.43),
       )
       mesh.scale.setScalar(size * 0.84 + h * 0.21)
-      if (t < 1 || kick > 0 || point.moving) moving = true
+      if (t < 1 || recoil < 1 || point.moving) moving = true
     }
     for (const exit of exits) {
       const progress = Math.max(0, Math.min(1, (now - exit.started) / dissolveMs))
@@ -345,6 +364,8 @@ export function mountDice(host: HTMLElement) {
   function fit(now: number) {
     const area = host.getBoundingClientRect()
     if (!area.width || !area.height) return
+    originX = area.left
+    originY = area.top
     if (width !== area.width || height !== area.height) {
       width = area.width
       height = area.height

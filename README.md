@@ -153,7 +153,7 @@ Every Campaign or Endless victory adds your remaining HP to your run score. An E
 | `Esc` | Open the duel menu and pause solo play |
 | `Tab`, `Enter`, `Space` | Navigate and activate standard controls |
 
-The title screen opens at night on each launch. Tap the painting to listen without leaving the title. Use the day and night control to switch themes. Each theme has dedicated music for the title and character selection, eight shuffled duel pieces and its own sound bank. Settings offer independent switches for music, effects and ambience and reduced motion. The Atelier contains five cover studies, portrait expressions, sample dice, table finishes, and type specimens. A cover choice applies for the session. Loadout, difficulty, table finish, audio preferences, and local wins and losses use browser storage.
+The title screen opens at night on each launch. Tap the painting to listen without leaving the title. Use the day and night control to switch themes. Each theme has dedicated music for the title and character selection, nine shuffled duel pieces and its own sound bank. Settings offer independent switches for music, effects and ambience and reduced motion. The Atelier contains five cover studies, portrait expressions, sample dice, table finishes, and type specimens. A cover choice applies for the session. Loadout, difficulty, table finish, audio preferences, and local wins and losses use browser storage.
 
 ## Verify changes
 

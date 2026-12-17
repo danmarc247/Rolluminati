@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, act, advance } from '../src/engine'
 import { defaultTray } from '../src/types'
-import { openingDie, usefulItem } from '../src/hints'
+import { counterAdvice, openingDie, usefulItem, waitingAdvice } from '../src/hints'
 
 const six = () => 0.99
 const setup = () =>
@@ -45,4 +45,51 @@ test('hint lights prefer a low-health Potion, ignore an expiring board and never
     d.expires = s.elapsed + 8000
   }
   assert.equal(usefulItem(s, 0), undefined)
+})
+
+test('wait advice respects neutral ties, strict clinches and fresh rolls', () => {
+  const s = setup()
+  act(s, 0, { type: 'throw', slot: 0 }, six)
+  advance(s, 4000, six)
+  s.gems[0].control = [5, 0]
+  assert.equal(waitingAdvice(s, 0), undefined)
+  advance(s, 1000, six)
+  assert.equal(waitingAdvice(s, 0), 'secure')
+  s.gems[0].control = [0, 6]
+  assert.equal(waitingAdvice(s, 0), 'lost')
+  assert.ok(act(s, 0, { type: 'throw', slot: 1 }, six))
+  assert.equal(waitingAdvice(s, 0), undefined)
+})
+
+test('waiting for an expiry only highlights a lead the player can actually inherit', () => {
+  const s = setup()
+  act(s, 1, { type: 'throw', slot: 0 }, six)
+  advance(s, 2200, six)
+  act(s, 0, { type: 'throw', slot: 0 }, () => .2)
+  const grant = s.gems.findIndex((gem) => gem.reward === 'damage')
+  ;[s.gems[0], s.gems[grant]] = [s.gems[grant], s.gems[0]]
+  s.dice[0].expires = 11000
+  advance(s, 8000, () => .2)
+  assert.equal(s.phase, 'play')
+  assert.equal(waitingAdvice(s, 0), undefined, 'an exact boundary still samples the old board')
+  s.dice[0].expires = 10999
+  const unchanged = structuredClone(s)
+  assert.equal(waitingAdvice(s, 0), 'expiry')
+  assert.deepEqual(s, unchanged)
+})
+
+test('counter advice reads the real contact chain and its remaining life', () => {
+  const s = setup()
+  act(s, 1, { type: 'throw', slot: 2 }, six)
+  advance(s, 2700, six)
+  assert.deepEqual(counterAdvice(s, 0), { slot: 1, target: s.dice[0] })
+  assert.ok(act(s, 0, { type: 'throw', slot: 1 }, six))
+  assert.equal(counterAdvice(s, 0), undefined)
+  advance(s, 1300, six)
+  assert.deepEqual(counterAdvice(s, 0), { slot: 5, target: s.dice[0] })
+  s.dice[1].element = 'generic'
+  assert.equal(counterAdvice(s, 0), undefined)
+  s.dice[1].element = 'fire'
+  s.dice[0].expires = s.elapsed + 1300
+  assert.equal(counterAdvice(s, 0), undefined, 'the target expires before contact at a shared boundary')
 })

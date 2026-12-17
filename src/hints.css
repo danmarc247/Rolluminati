@@ -137,3 +137,27 @@
     border-radius: 8px 4px;
   }
 }
+
+.board .opening-note.wait-note {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(91%, 15rem);
+  border: 1px solid #d5ab7759;
+  border-radius: .55rem;
+  padding: .24rem .55rem;
+  background: #211610e8;
+  font-size: clamp(14px, 2dvh, 18px);
+}
+.board .opening-note.wait-note::before,
+.board .opening-note.wait-note::after {
+  content: none;
+}
+
+.board .landing.counter-recipient::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  border: 2px dashed #ffe0aa;
+  border-radius: 22%;
+  filter: drop-shadow(0 1px 2px #190e08);
+}

@@ -52,7 +52,7 @@ The night title pairs the first Ogive with its distant violin stem. The day titl
 
 Each lighting mode has 81 recorded instrument performances across nine cue families, nine clicks and ten secondary throws. The separate 35-take dice bank normally supplies throws after it loads. Controls, mechanisms and chamber accents have their own banks. At table entry the game warms the first chamber reel, countdown and start cues. Additional takes load during play. The final five takes for each primary cue share a sprite.
 
-Each style has ten pieces available through Settings. Two pieces have dedicated title and casting assignments. The remaining eight rotate in that style’s duel playlist. A track that fails in both formats is skipped for the rest of the session. [Night recordings and credits](ENCORES.md) · [Daytime recordings and credits](DAYTIME.md)
+Each style has eleven pieces available through Settings. Two pieces have dedicated title and casting assignments. The remaining nine rotate in that style’s duel playlist. A track that fails in both formats is skipped for the rest of the session. [Night recordings and credits](ENCORES.md) · [Daytime recordings and credits](DAYTIME.md)
 
 ## Gothic foley and room ambience
 
@@ -64,7 +64,7 @@ The night room accents use low church-bell resonance, an opening door, and small
 - senorstudy, *Large Empty Church Hall*, and TSP-Talk, *Quiet Winter Night with Light Snow & Wind*. Their hall and air recordings form the night loop, with another soft air excerpt used as an occasional event. [Freesound 437285, CC0](https://freesound.org/people/senorstudy/sounds/437285/) · [Freesound 845502, CC0](https://freesound.org/people/TSP-Talk/sounds/845502/)
 - Nox_Sound, *Ambiance_Fountain_Small_Loop_Stereo*, and Magnesus, *Forest birds – ambient seamless loop*. The fountain forms the day loop and a short bird excerpt plays occasionally. [Freesound 676173, CC0](https://freesound.org/people/Nox_Sound/sounds/676173/) · [Freesound 723913, CC0](https://freesound.org/people/Magnesus/sounds/723913/)
 
-The room ambience starts quietly after the first gesture. Each lighting has three seamless beds and six occasional accents, for 18 environmental tracks across both styles. The room advances to its next bed after 45–75 seconds, using an eight-second crossfade. Alternate beds load when first needed, while the original continues playing. The first accent follows the room bed by 6–16 seconds. Subsequent accents are spaced 15–25 seconds apart and avoid immediate repeats. Accents continue on their own schedule across bed changes. [Additional room scenes and source credits](AMBIENCE.md)
+The room ambience starts quietly after the first gesture. Each lighting has three seamless beds and seven occasional accents, for 20 environmental tracks across both styles. The room advances to its next bed after 45–75 seconds, using an eight-second crossfade. Alternate beds load when first needed, while the original continues playing. The first accent follows the room bed by 6–16 seconds. Subsequent accents are spaced 15–25 seconds apart and avoid immediate repeats. Accents continue on their own schedule across bed changes. [Additional room scenes and source credits](AMBIENCE.md)
 
 The ambience fades across style changes and when the game pauses or the tab is hidden. The Ambience setting mutes room loops and accents independently of character sound and interface effects. A bed or accent that finishes loading after a theme change or pause cannot enter the new room.
 
@@ -193,7 +193,7 @@ The prelude prepares a single suspended audio context while the pictures and fon
 
 On iOS Safari, backgrounding can leave the audio context in an interrupted state. Returning to a visible tab or restoring the page from the back-forward cache attempts to resume it. If the browser requires user activation, the next playback gesture retries with the existing graph and score state.
 
-The current tree ships 185 audio asset pairs and 23 WebPs. Both encodings together occupy about 91 MiB on disk. A single visit requests only the assets it uses.
+The current tree ships 189 audio asset pairs and 23 WebPs. Both encodings together occupy about 78 MiB on disk. A single visit requests only the assets it uses.
 
 ## Score by scene
 
@@ -201,9 +201,9 @@ The current tree ships 185 audio asset pairs and 23 WebPs. Both encodings togeth
 | --- | --- | --- |
 | Title | Satie’s *Ogive No. 1* | *Vesper Waltz* |
 | Casting | Satie’s *Sa Taille* | Mendelssohn’s *Folk Song*, Op. 53 No. 5 |
-| Duel | Eight other night pieces | Eight other day pieces |
+| Duel | Nine other night pieces | Nine other day pieces |
 
-Each duel palette has its own shuffled rotation. All eight pieces play before
+Each duel palette has its own shuffled rotation. All nine pieces play before
 the deck is reshuffled, and the same piece cannot straddle the shuffle. A brief
 visit to another screen leaves the active piece in place. Longer visits bring
 in the new scene’s piece and remember the previous musical position. The
@@ -225,3 +225,16 @@ with 23 ms and 34 ms of pre-delay respectively. The sampled attacks stay on
 their existing direct path. The current reflection fades away on a theme change,
 mute, pause or backgrounding. Chamber strikes, dice, control sprites and the
 piano bridges keep their recorded or offline-mixed ambience.
+
+### Additional solo piano and ambience
+
+The night duel rotation includes Tchaikovsky’s *Old French Song*, and the day
+rotation includes Mendelssohn’s *Inquiétude*. Both use the sampled Yamaha C5
+and public-domain Mutopia MIDI files. The night title’s playback gain drops
+from 0.38 to 0.32, about 1.5 dB, to bring the louder title master closer to
+the daytime score while keeping the acoustic violin accompaniment.
+
+A quiet folio in the reading room and water and birds on the terrace join the
+alternating room accents. These arrangements use recorded sources throughout.
+Their filtered stereo reflections and short fades follow the existing
+independent ambience settings and playback schedule.

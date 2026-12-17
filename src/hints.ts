@@ -1,5 +1,5 @@
 import type { Item, Side, State } from './types'
-import { boardLimit, standardRollDuration } from './types'
+import { boardLimit, segmentDuration, standardRollDuration } from './types'
 import { beats, counterTarget, queueFull, scores } from './engine'
 
 // Advice is read-only. No unrevealed roll, CPU plan or random draw is used.
@@ -47,4 +47,64 @@ export function usefulItem(s: State, side: Side): Item | undefined {
     !s.spent[side].length
   )
     return 'charm'
+}
+
+function fieldAtLanding(s: State, at: number): State | undefined {
+  const dice = s.dice.filter((die) => die.expires > at)
+  if (dice.length < boardLimit) return { ...s, dice }
+}
+
+export function flightContact(s: State) {
+  const roll = s.rolling
+  if (s.phase !== 'play' || !roll || roll.rolled === null || roll.element === 'void') return
+  const at = s.elapsed + roll.remain
+  if (at >= (s.segment + 1) * segmentDuration) return
+  const field = fieldAtLanding(s, at)
+  const target = field && counterTarget(field, roll.side, roll.element)
+  if (target) return { roll, target }
+}
+
+// Recommend a contact only if the target and chain will still be live when
+// the die arrives. Pending throws can move that boundary, so wait for them.
+export function counterAdvice(s: State, side: Side) {
+  if (s.phase !== 'play' || s.elapsed < 2400 || s.rolling || s.queue.length) return
+  const at = s.elapsed + standardRollDuration
+  if (at >= (s.segment + 1) * segmentDuration) return
+  const field = fieldAtLanding(s, at)
+  if (!field) return
+  const tray = s.trays[side]
+  for (const [slot, element] of tray.entries()) {
+    if (s.spent[side].includes(slot)) continue
+    const target = counterTarget(field, side, element)
+    if (target) return { slot, target }
+  }
+}
+
+// Assess only the visible board between throws. Advertise the next sample a
+// player can save a die for, without making promises about the rival's reserve.
+export function waitingAdvice(s: State, side: Side): 'expiry' | 'secure' | 'lost' | undefined {
+  if (
+    s.phase !== 'play' ||
+    s.rolling ||
+    s.queue.length ||
+    !s.spent[side].length ||
+    s.trays[side].length <= s.spent[side].length
+  )
+    return
+
+  const rival = side === 0 ? 1 : 0
+  const end = (s.segment + 1) * segmentDuration
+  const remaining = Math.ceil((end - s.elapsed) / 1000)
+  const control = s.gems[s.segment].control
+  const lead = control[side] - control[rival]
+  if (lead > remaining) return 'secure'
+  if (-lead > remaining) return 'lost'
+  const current = scores(s)
+  if (current[side] >= current[rival]) return
+
+  const nextSample = Math.floor(s.elapsed / 1000) * 1000 + 1000
+  for (let at = nextSample; at <= Math.min(end, s.elapsed + standardRollDuration); at += 1000) {
+    const totals = scores({ ...s, dice: s.dice.filter((die) => die.expires >= at) })
+    if (totals[side] > totals[rival]) return 'expiry'
+  }
 }

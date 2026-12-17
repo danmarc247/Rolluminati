@@ -111,6 +111,9 @@
   text-wrap: pretty;
   margin: 0;
 }
+.credits .licence {
+  white-space: nowrap;
+}
 .credits a {
   text-decoration-color: var(--rule);
   text-underline-offset: .17em;
@@ -123,6 +126,17 @@
   font: 400 clamp(16px, 4.3vw, 18px)/1.12 var(--display);
   color: var(--ink-name);
   min-height: 44px;
+  justify-content: center;
+  gap: 7px;
+}
+.credits .libretto::before,
+.credits .libretto::after {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+  opacity: .75;
 }
 .credits a:is(:hover, :focus-visible) {
   text-decoration-color: currentColor;

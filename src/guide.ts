@@ -1,5 +1,5 @@
 import './hints.css'
-import { openingDie, usefulItem } from './hints'
+import { counterAdvice, flightContact, openingDie, usefulItem, waitingAdvice } from './hints'
 import { prefs } from './preferences'
 import type { Side, State } from './types'
 
@@ -19,13 +19,22 @@ const hand = `<svg class="suggestion" viewBox="0 0 56 40" aria-hidden="true" foc
   </g>
 </svg>`
 
+const waitMessages = {
+  expiry: 'Wait for their die to expire.',
+  secure: 'Gem secured. Save your dice.',
+  lost: 'Save a die for the next gem.',
+}
+const capitalize = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
+
 export class TableGuide {
   private marked?: HTMLButtonElement
   private recommended?: HTMLButtonElement
+  private recipient?: HTMLElement
   private note: HTMLElement
-  constructor(zone: HTMLElement) {
+  constructor(private zone: HTMLElement) {
     this.note = document.createElement('span')
     this.note.className = 'opening-note'
+    this.note.id = 'opening-tip'
     this.note.setAttribute('role', 'status')
     zone.append(this.note)
   }
@@ -40,20 +49,38 @@ export class TableGuide {
       nextItem?.classList.add('recommended')
       this.recommended = nextItem
     }
-    const index = active ? openingDie(s, side) : undefined
+    const advice = active ? waitingAdvice(s, side) : undefined
+    const counter = active && !advice ? counterAdvice(s, side) : undefined
+    const index = counter?.slot ?? (active && !advice ? openingDie(s, side) : undefined)
     const next =
       index === undefined
         ? undefined
         : dice.find((button) => !button.disabled && Number(button.dataset.slot) === index)
+    const flight = active ? flightContact(s) : undefined
+    const contact = flight?.target ?? (next ? counter?.target : undefined)
+    const recipient = contact
+      ? this.zone.querySelector<HTMLElement>(`.landing[data-id="${contact.id}"]`) ?? undefined
+      : undefined
+    if (this.recipient !== recipient) {
+      this.recipient?.classList.remove('counter-recipient')
+      this.recipient?.removeAttribute('aria-describedby')
+      recipient?.classList.add('counter-recipient')
+      recipient?.setAttribute('aria-describedby', this.note.id)
+      this.recipient = recipient
+    }
+    const face = flight?.roll.element ?? (index === undefined ? '' : s.trays[side][index])
+    let message = advice ? waitMessages[advice] : ''
+    if (contact) message = `${capitalize(face)} counters ${capitalize(contact.element)}.`
+    else if (next) message = `Maybe play ${capitalize(face)}…?`
+    if (this.note.textContent !== message) this.note.textContent = message
+    this.note.classList.toggle('wait-note', Boolean(advice))
+    next?.classList.toggle('counter', Boolean(recipient))
     if (this.marked === next) return
     this.marked?.querySelector('.suggestion')?.remove()
-    this.marked?.classList.remove('mark-left')
+    this.marked?.classList.remove('mark-left', 'counter')
     this.marked?.removeAttribute('aria-describedby')
     this.marked = next
-    const face = index === undefined ? '' : s.trays[side][index]
-    this.note.textContent = next ? `Maybe play ${face.charAt(0).toUpperCase() + face.slice(1)}…?` : ''
     if (next) {
-      this.note.id = 'opening-tip'
       next.setAttribute('aria-describedby', this.note.id)
       next.classList.toggle('mark-left', dice.indexOf(next) % 4 >= 2)
       next.insertAdjacentHTML('beforeend', hand)

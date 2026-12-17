@@ -1,7 +1,8 @@
 import { chooseAnimal, starter } from './loadouts'
 import { publicAsset } from './public-assets'
 import { buildNumber } from './build'
-import { cycle, fleuron, icon, names, portrait, tile } from './art'
+import { showMatchup } from './matchup'
+import { fleuron, icon, names, portrait, tile } from './art'
 import { motionReduced, prefs, save } from './preferences'
 import { defaultTray, elements, items } from './types'
 import type { Difficulty, Item } from './types'
@@ -16,6 +17,7 @@ import './inlay.css'
 import './gauge.css'
 import './table.css'
 import './felt.css'
+import './options.css'
 
 const itemNames: Record<Item, string> = {
   potion: 'Healing Potion',
@@ -101,8 +103,10 @@ export function settings(back: () => void, gallery?: () => void, online = false)
       ${
         gallery
           ? `<button class="row" id="gallery">Art &amp; playing tables ${icon('next')}</button>
-      <p>${prefs.wins} wins · ${prefs.losses} losses on this device</p>
-      <button class="text-btn" id="credits">Music &amp; credits</button>`
+      <div class="options-footer">
+        <p title="Duel results on this device">${prefs.wins} wins · ${prefs.losses} losses</p>
+        <button class="text-btn" id="credits">Music &amp; credits</button>
+      </div>`
           : ''
       }
       <button id="done" class="action">Done</button></div>`,
@@ -165,7 +169,7 @@ export function settings(back: () => void, gallery?: () => void, online = false)
             </dl>
             <p class="postscript">The fox has requested a recount.</p>
             ${fleuron}
-            <p class="colophon">Alexander Holm’s <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a><br>
+            <p class="colophon">Alexander Holm’s <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano</a> · <a class="licence" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a><br>
             Kenney · <a href="https://versilian-studios.com/vsco-community/" target="_blank" rel="noopener">Versilian Studios</a> · CC0<br>
             Art with OpenAI · Google Fonts</p>
             <a class="libretto" href="${publicAsset('credits.txt')}" target="_blank" rel="noopener">All music, sources and licences</a>
@@ -210,7 +214,7 @@ export function loadout(back: () => void, accepted = back, previous = prefs.tray
     <div class="edit-grid"></div>
     <div class="eyebrow" id="slot-label"></div>
     <div class="palette">${elements.map((e) => `<button data-pick="${e}">${tile(e)}${e}</button>`).join('')}</div>
-    <p>Each element counters the next.</p>${cycle()}
+    <div class="matchup" role="status" aria-live="polite" aria-atomic="true"></div>
     <div class="tray-reset"><button class="action minor-enamel" id="reset">Reset tray</button><button class="action minor-enamel" id="shuffle">Shuffle</button></div>
     <button class="action primary" id="save">Save dice</button>`,
     back,
@@ -231,16 +235,22 @@ export function loadout(back: () => void, accepted = back, previous = prefs.tray
           many('.edit-grid button')[i].focus()
         }),
     )
+    showMatchup(get('.matchup'), draft[selected])
     get('#slot-label').textContent = `Slot ${selected + 1} · ${draft[selected]}`
   }
   render()
-  elements.forEach((e) =>
-    on('[data-pick="' + e + '"]', () => {
+  elements.forEach((e) => {
+    const pick = get('[data-pick="' + e + '"]')
+    const preview = () => showMatchup(get('.matchup'), e)
+    pick.onfocus = preview
+    pick.onpointerenter = preview
+    pick.onclick = () => {
       draft[selected] = e
       selected = (selected + 1) % draft.length
       render()
-    }),
-  )
+      preview()
+    }
+  })
   on('#reset', () => {
     draft.splice(0, draft.length, ...starter(prefs.animal).tray)
     selected = 0

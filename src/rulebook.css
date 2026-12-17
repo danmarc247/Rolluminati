@@ -83,3 +83,16 @@
   .rule-pages nav button { font-size: 13.5px; }
   .rule-pages nav span { width: 1.05em; }
 }
+
+.rule-pages .rule-strategy {
+  margin: 4px 0 10px;
+  padding: .65em .8em;
+  border-inline-start: 2px solid var(--brass);
+  background: #49311866;
+  font-size: clamp(15px, 3.8vw, 17px);
+  line-height: 1.32;
+}
+.rule-pages .rule-strategy strong {
+  display: block;
+  margin-bottom: .15em;
+}

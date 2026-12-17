@@ -1,0 +1,59 @@
+/* Registered to the portrait plates. Reflections travel across the small
+   illuminated patch of lake. Bubbles dissolve before reaching the meniscus. */
+.lake-reflection, .flask-wine {
+  position: absolute;
+  pointer-events: none;
+  contain: strict;
+}
+.lake-reflection { left: 52.5%; top: 31.32%; width: 7%; height: 4.1%; }
+.flask-wine { left: 17.4%; top: 50.7%; width: 10%; height: 2.45%; }
+.lake-reflection i, .flask-wine i {
+  position: absolute;
+  opacity: 0;
+  border-radius: 50%;
+}
+.lake-reflection i {
+  width: 54%;
+  height: 4%;
+  top: 14%;
+  left: 16%;
+  background: linear-gradient(90deg, transparent, #fffbe4 45%, #ffe69a, transparent);
+  animation: lake-ripple 4.3s ease-in-out infinite;
+}
+.lake-reflection i:nth-child(2) { top: 32%; left: 35%; animation-delay: -2.6s; }
+.lake-reflection i:nth-child(3) { top: 53%; left: 19%; animation: lake-ripple 5.6s -1.6s ease-in-out infinite; }
+.lake-reflection i:last-child { top: 69%; left: 5%; animation-delay: -3.2s; }
+@keyframes lake-ripple {
+  0%, 100% { opacity: 0; transform: translate(-13%, -70%) scaleX(.32); }
+  31% { opacity: .76; }
+  60% { opacity: .1; transform: translate(11%, 140%) scaleX(1.19); }
+  72% { opacity: .43; }
+  91% { opacity: 0; transform: translate(8%, 240%) scaleX(.62); }
+}
+.flask-wine i {
+  left: 29%;
+  bottom: 6%;
+  width: 8%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 30% 23%, #ffecc1, #bc410d4d 45%, #ff9247ad);
+  animation: decant 7.3s -1s linear infinite;
+}
+.flask-wine i:nth-child(2) { left: 48%; animation-delay: -5.7s; }
+.flask-wine i:last-child { left: 63%; animation-duration: 9.2s; animation-delay: -3s; }
+@keyframes decant {
+  0% { opacity: 0; transform: translate(0,0) scale(.45); }
+  11% { opacity: .65; transform: translate(-28%,-120%) scale(.7); }
+  23% { opacity: .45; transform: translate(35%,-280%) scale(.88); }
+  37%, 100% { opacity: 0; transform: translate(-8%,-510%) scale(1.12); }
+}
+.cover[data-resting-plate='night'] .lake-reflection i,
+.cover[data-resting-plate='day'] .flask-wine i,
+.cover[data-motion-asleep] :is(.lake-reflection,.flask-wine) i,
+body:has(#panel[open]) .cover :is(.lake-reflection,.flask-wine) i {
+  animation-play-state: paused;
+}
+/* A modal covers the stage. Preserve each actor's progress for the return. */
+body:has(#panel[open]) .cover.paired .plate-motion :is(.joint,.digit,.living-eye,.living-eye b,.poppy-head i),
+body:has(#panel[open]) .cover.paired .motes i {
+  animation-play-state: paused;
+}

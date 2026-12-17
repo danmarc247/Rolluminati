@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render four quiet stereo accents for the Rolluminati ambience bus."""
+"""Render quiet stereo accents for the Rolluminati ambience bus."""
 
 import argparse
 from pathlib import Path
@@ -152,6 +152,28 @@ def day_canopy():
     return reflections(room, [(.036, .09, True), (.087, .055, False)], 380, 2600)
 
 
+def night_folio(folder):
+    room = np.zeros((len(time(4.2)), 2))
+    church = band(audio_excerpt(folder, "church-room.mp3", 9.2, 3.6), 145, 1280)
+    place(room, headroom(church) * envelope(time(len(church) / RATE), .69, .94)[:, None], .1, .16)
+    for name, when, position, level in [
+        ("bookFlip3.ogg", .72, -.53, .41), ("bookFlip2.ogg", 1.62, .18, .28),
+    ]:
+        page = band(audio_excerpt(folder, name, 0, .23), 260, 1950).mean(axis=1)
+        shape = envelope(time(len(page) / RATE), .04, .09)
+        place(room, stereo(headroom(page) * shape, position), when, level)
+    return reflections(room, [(.067, .17, True), (.141, .11, False), (.204, .065, True)], 135, 1200)
+
+
+def day_terrace(folder):
+    room = np.zeros((len(time(5.3)), 2))
+    water = band(audio_excerpt(folder, "fountain.mp3", 4.9, 4.4), 340, 2780)
+    birds = band(audio_excerpt(folder, "birds.mp3", 11.6, 2.8), 670, 2700)
+    place(room, headroom(water) * envelope(time(len(water) / RATE), .73, 1.1)[:, None], .21, .35)
+    place(room, headroom(birds) * envelope(time(len(birds) / RATE), .44, .68)[:, None], 1.4, .18)
+    return reflections(room, [(.048, .11, True), (.086, .066, False)], 350, 2350)
+
+
 def encode(name, title, signal, peak, credits):
     t = time(len(signal) / RATE)
     shaped = band(signal, 115, 4300) * envelope(t, .23, .79)[:, None]
@@ -172,22 +194,29 @@ def encode(name, title, signal, peak, credits):
             ], check=True)
 
 
-def main(folder):
+def main(folder, only=None):
     cues = [
-        ("night-5", "Leaves in the passage", night_leaves(), -35,
+        ("night-7", "Pages in the reading room", lambda: night_folio(folder), -36,
+         "CC0 book flips by Kenney Vleugels and church room recording by senorstudy. Original trim, mix and reflections."),
+        ("day-7", "The terrace fountain", lambda: day_terrace(folder), -36,
+         "CC0 fountain by Nox_Sound and birds by Magnesus. Original trim, mix and reflections."),
+        ("night-5", "Leaves in the passage", lambda: night_leaves(), -35,
          "Original filtered noise and room synthesis for Rolluminati."),
-        ("night-6", "The gallery settles", night_gallery(folder), -35,
+        ("night-6", "The gallery settles", lambda: night_gallery(folder), -35,
          "Original synthesis and mix; CC0 creak recording by Kenney Vleugels (RPG Audio)."),
-        ("day-4", "Brook behind the wall", day_brook(folder), -34,
+        ("day-4", "Brook behind the wall", lambda: day_brook(folder), -34,
          "Original bubble synthesis and mix; CC0 fountain recording by Nox_Sound (Freesound)."),
-        ("day-5", "Lime leaves in sunlight", day_canopy(), -34,
+        ("day-5", "Lime leaves in sunlight", lambda: day_canopy(), -34,
          "Original filtered noise and room synthesis for Rolluminati."),
     ]
-    for cue in cues:
-        encode(*cue)
+    for name, title, scene, peak, source in cues:
+        if only is None or name == only:
+            encode(name, title, scene(), peak, source)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sources", type=Path, help="Cached CC0 sources described in docs/AMBIENCE.md")
-    main(parser.parse_args().sources)
+    parser.add_argument("--only", choices=("night-5", "night-6", "night-7", "day-4", "day-5", "day-7"))
+    args = parser.parse_args()
+    main(args.sources, args.only)

@@ -28,7 +28,7 @@ type Theme = 'day' | 'night'
 type SceneStage = 'home' | 'cast' | 'table' | 'result'
 type ScoreScene = Exclude<SceneStage, 'result'>
 type AmbienceBed = `ambience-${Theme}` | `ambience-${Theme}-bed-${2 | 3}`
-type AmbienceAsset = AmbienceBed | `ambience-${Theme}-${1 | 2 | 3 | 4 | 5 | 6}`
+type AmbienceAsset = AmbienceBed | `ambience-${Theme}-${1 | 2 | 3 | 4 | 5 | 6 | 7}`
 type WildlifeAsset = `animal-${0 | 1 | 2 | 3}` | `animal-${0 | 1 | 2 | 3}-b`
 type ControlAsset = `controls-${Theme}`
 type DiceAsset = `dice-${Theme}-${number}`
@@ -56,6 +56,7 @@ const nightPlaylist = [
   'nocturne7',
   'nocturne8',
   'nocturne9',
+  'nocturne10',
 ] as const
 const dayPlaylist = [
   'vesper-waltz',
@@ -68,6 +69,7 @@ const dayPlaylist = [
   'elation7',
   'elation8',
   'elation9',
+  'elation10',
 ] as const
 export type SoundTrack = (typeof nightPlaylist | typeof dayPlaylist)[number]
 
@@ -95,6 +97,7 @@ const titles: Record<SoundTrack, string> = {
   nocturne7: 'Mendelssohn — Song Without Words, Op. 85 No. 1',
   nocturne8: 'Scriabin — Prelude in C major, Op. 11 No. 1',
   nocturne9: 'Schubert — Impromptu in A-flat major, D. 935 No. 2',
+  nocturne10: 'Tchaikovsky — Old French Song, Op. 39 No. 16',
   'vesper-waltz': 'Vesper Waltz',
   elation: 'Mendelssohn — Scherzo in E minor, Op. 16 No. 2',
   elation2: 'Joplin — Peacherine Rag',
@@ -105,6 +108,7 @@ const titles: Record<SoundTrack, string> = {
   elation7: 'Joplin — Eugenia',
   elation8: 'Schubert — Hungarian Melody, D. 817',
   elation9: 'Joplin & Hayden — Something Doing',
+  elation10: 'Mendelssohn — Inquiétude, Op. 19 No. 5',
 }
 
 type AnimalMotif = readonly (readonly [note: number, onset: number, length: number, level: number])[]
@@ -1367,7 +1371,7 @@ class Sound {
       async () => {
         if (version !== this.ambienceVersion) return
         const last = this.lastAccent.get(theme)
-        const choices = ([1, 2, 3, 4, 5, 6] as const).filter((choice) => choice !== last)
+        const choices = ([1, 2, 3, 4, 5, 6, 7] as const).filter((choice) => choice !== last)
         const choice = choices[Math.floor(Math.random() * choices.length)]
         const sample = await this.buffer(`ambience-${theme}-${choice}`, context)
         if (version !== this.ambienceVersion || !this.ambienceRoom) return
@@ -1381,8 +1385,9 @@ class Sound {
           const now = context.currentTime
           const end = now + sample.duration
           space.gain.setValueAtTime(0, now)
+          const trim = choice === 7 ? 1.24 : choice > 3 ? 1.84 : 1
           space.gain.linearRampToValueAtTime(
-            choice > 3 ? 1.84 : 1,
+            trim,
             now + Math.min(0.38, sample.duration * 0.18),
           )
           space.gain.setTargetAtTime(0, end - Math.min(0.81, sample.duration * 0.29), 0.16)
@@ -1803,7 +1808,8 @@ class Sound {
   }
 
   private musicLevel(track: SoundTrack): number {
-    if (track === 'moonlight') return 0.38
+    // The title master is about 2 LU louder than the night duel recordings.
+    if (track === 'moonlight') return 0.32
     if (track === 'vesper-waltz') return 0.3
     const baseline = playlistFor(track) === dayPlaylist ? 0.31 : 0.35
     return reservedScores.has(track) ? baseline : baseline * (0.72 + this.momentum * 0.28)

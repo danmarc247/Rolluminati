@@ -20,8 +20,8 @@ function tableRows(file, test) {
 }
 
 function catalogue(file, prefix) {
-  const rows = tableRows(file, key => new RegExp(`^\x60${prefix}(?:[2-9])?\x60$`).test(key))
-  if (rows.length !== 9) throw new Error(`Expected nine tracks in ${file}, found ${rows.length}.`)
+  const rows = tableRows(file, key => new RegExp(`^\x60${prefix}(?:[2-9]|10)?\x60$`).test(key))
+  if (rows.length !== 10) throw new Error(`Expected ten tracks in ${file}, found ${rows.length}.`)
   return rows.map(([asset, title, source]) => {
     const shareAlike = source.includes('CC BY-SA 4.0')
     const transcript = prefix === 'elation' ? `${plain(source)} · public-domain MIDI` : plain(source)
@@ -34,7 +34,7 @@ const audioNames = new Set(readdirSync(new URL('public/audio/', root)))
 const wildlife = [...audioNames].filter(name => /^animal-[0-3](?:-b)?\.ogg$/.test(name))
 const wildlifeAssets = wildlife.map(name => name.slice(0, -4)).sort()
 const scores = ['vesper-waltz', 'moonlight', ...['elation', 'nocturne'].flatMap(prefix =>
-  [prefix, ...Array.from({ length: 8 }, (_, index) => prefix + (index + 2))])]
+  [prefix, ...Array.from({ length: 9 }, (_, index) => prefix + (index + 2))])]
 for (const name of [...scores, 'moonlight-strings', ...wildlifeAssets]) {
   if (!audioNames.has(`${name}.ogg`) || !audioNames.has(`${name}.mp3`)) {
     throw new Error(`Missing an audio encoding for ${name}.`)
@@ -105,7 +105,7 @@ first Ogive's separate acoustic violin layer were made for Rolluminati.
 MUSIC AND PIANO SAMPLES
 =======================
 
-Two playlists, ten pieces each. The 20 rendered piano pieces and the sampled
+Two playlists, eleven pieces each. The 22 rendered piano pieces and the sampled
 piano effects use Alexander Holm’s Salamander Grand Piano V3 (Yamaha C5),
 CC BY 3.0 Unported. The project uses Jan Forst’s Ogg packaging of the velocity-5
 and velocity-9 layers, version 1.0.5. Adaptations include changes to tempo,
@@ -115,7 +115,7 @@ Ogg packaging https://github.com/darosh/samples-piano
 CC BY 3.0 Unported ${license.by3}
 CC BY-SA 4.0 International ${license.sa4}
 
-Day — Vesper Waltz and nine encores
+Day — Vesper Waltz and ten encores
 
 vesper-waltz — Vesper Waltz, original Rolluminati composition arranged and
   performed with the sampled Yamaha C5. This rendering uses voiced chords,
@@ -124,7 +124,7 @@ vesper-waltz — Vesper Waltz, original Rolluminati composition arranged and
 
 ${catalogue('docs/DAYTIME.md', 'elation')}
 
-Night — Ogive No. 1 and nine encores
+Night — Ogive No. 1 and ten encores
 
 moonlight — Erik Satie, Ogive No. 1
   MIDI by David Cooke, released by its creator into the public domain.
@@ -159,13 +159,13 @@ into original effects or ambient loops and accents with room reflections.
   https://freesound.org/people/dsp9000/sounds/76405/
 - PWL — Bell dings/chimes, second chime. Menu mechanisms and day room accent.
   https://opengameart.org/content/bell-dingschimes
-- senorstudy — Large Empty Church Hall. Night room tone.
+- senorstudy — Large Empty Church Hall. Night room tone and reading-room accent.
   https://freesound.org/people/senorstudy/sounds/437285/
 - TSP-Talk — Quiet Winter Night with Light Snow & Wind. Night air and room accent.
   https://freesound.org/people/TSP-Talk/sounds/845502/
-- Nox_Sound — Ambiance_Fountain_Small_Loop_Stereo. Day courtyard loop.
+- Nox_Sound — Ambiance_Fountain_Small_Loop_Stereo. Day courtyard loop and terrace accent.
   https://freesound.org/people/Nox_Sound/sounds/676173/
-- Magnesus — Forest birds – ambient seamless loop. Day courtyard accent.
+- Magnesus — Forest birds – ambient seamless loop. Day courtyard and terrace accents.
   https://freesound.org/people/Magnesus/sounds/723913/
 
 WILDLIFE RECORDINGS

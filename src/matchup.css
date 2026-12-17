@@ -1,0 +1,28 @@
+.matchup {
+  margin: clamp(5px,1.4dvh,14px) auto;
+  padding: clamp(4px,.9dvh,10px) 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(90deg, transparent, #0003 35% 65%, transparent);
+  border-block: 1px solid;
+  border-image: linear-gradient(90deg, transparent, var(--brass), transparent) 1;
+  font: 600 clamp(14px,4.2vw,18px)/1.1 var(--body);
+}
+.matchup span, .matchup b { display: grid; justify-items: center; gap: 3px; }
+.matchup span { width: 21%; text-transform: capitalize; }
+.matchup b { width: 16%; color: var(--brass); font-size: .88em; white-space: nowrap; }
+.matchup .icon { width: 1.5em; height: 1.2em; }
+.matchup .tile { width: clamp(23px,4dvh,36px); }
+.matchup span:nth-child(3) .tile {
+  box-shadow: 0 0 9px #fbc56577;
+  scale: 1.1;
+}
+.matchup em { max-width: 57%; text-align: left; padding-left: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .matchup .icon { animation: point-counter .68s var(--out) backwards; }
+  html:not(.still) .matchup b:nth-child(4) .icon { animation-delay: .14s; }
+}
+@keyframes point-counter {
+  from { opacity: .3; translate: -5px 0; }
+}

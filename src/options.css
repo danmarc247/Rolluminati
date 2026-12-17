@@ -1,0 +1,69 @@
+#panel .options {
+  --settings-rule: #b28a534d;
+  --settings-mount: #c5a16b12;
+}
+
+.daylight #panel .options {
+  --settings-rule: #c5b07a61;
+  --settings-mount: #a4d5c218;
+}
+
+#panel .options > .row {
+  border-color: var(--settings-rule);
+}
+
+#panel .options > .row:is(:hover, :focus-visible) {
+  background: linear-gradient(90deg, var(--settings-mount), transparent);
+}
+
+#panel .options .playlist {
+  padding-block: 4px;
+  min-height: 44px;
+}
+
+#panel .options .playlist small {
+  margin-bottom: 0;
+  color: #dec490;
+  font-size: 13px;
+}
+
+#panel .options .playlist #track {
+  white-space: nowrap;
+}
+
+#panel .options-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: 12px;
+}
+
+#panel .options-footer p {
+  margin: 0;
+  color: #e7d2a9;
+  font-size: clamp(13px, 3.65vw, 15px);
+  font-variant-numeric: tabular-nums;
+}
+
+#panel .options-footer #credits {
+  margin-left: auto;
+  min-height: 44px;
+  padding-inline: 5px;
+  text-decoration-color: var(--settings-rule);
+  text-underline-offset: .24em;
+}
+
+#panel .options-footer #credits:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+
+@media (max-height: 600px) {
+  #panel article:has(.options) {
+    padding-block: 8px;
+  }
+
+  #panel .options.stack {
+    gap: 0;
+  }
+}

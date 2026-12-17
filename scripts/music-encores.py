@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the two Chopin encores from Mutopia MIDI and Salamander piano samples."""
+"""Render piano encores from Mutopia MIDI and Salamander piano samples."""
 
 import argparse
 from collections import defaultdict, deque
@@ -38,6 +38,14 @@ def night_piece(title, composer, contributor, source_id, speed, pulse, touch,
 
 
 TRACKS = {
+    "nocturne10": night_piece(
+        "Old French Song, Op. 39 No. 16", "Pyotr Ilyich Tchaikovsky", "David McNamara",
+        2080, .87, 2, [(0, .31), (.24, .43), (.50, .33), (.70, .48), (1, .24)], .39,
+    ),
+    "elation10": night_piece(
+        "Inquiétude, Op. 19 No. 5", "Felix Mendelssohn", "Neil Puttock",
+        989, .35, 3, [(0, .39), (.22, .50), (.46, .42), (.64, .54), (.79, .46), (1, .30)], .28,
+    ) | {"loudness": -21.2},
     "nocturne": night_piece(
         "Gnossienne No. 2", "Erik Satie", "Frédéric Duperray", 2130, .85, 1.5,
         [(0, .31), (.20, .41), (.36, .34), (.62, .46), (.74, .36), (1, .24)], .39, share_alike=True,
@@ -197,7 +205,7 @@ def encode(name, recording, settings):
         ], capture_output=True, text=True, check=True).stderr
         loudness = float(re.findall(r"^\s*I:\s*([-\d.]+) LUFS", analysis, re.MULTILINE)[-1])
         peak = float(re.findall(r"^\s*Peak:\s*([-\d.]+) dBFS", analysis, re.MULTILINE)[-1])
-        gain = min(-22.5 - loudness, -2 - peak)
+        gain = min(settings.get("loudness", -22.5) - loudness, -2 - peak)
         metadata = [
             "-metadata", f"title={settings['title']}",
             "-metadata", f"composer={settings['composer']}",

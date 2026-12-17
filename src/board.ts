@@ -2,7 +2,7 @@ import { TableGuide } from './guide'
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
 import { flightDuration } from './types'
 import { castMotion, deliveries, dissolveDuration, type Flight } from './flight'
-import { counterTarget, queueFull, scores } from './engine'
+import { queueFull, scores } from './engine'
 import { icon, names, muteStroke, portrait, rewardName, tile } from './art'
 import { get, many, on, stage, write } from './ui'
 import { inscribe, scatter } from './lettering'
@@ -722,12 +722,6 @@ export class Board {
           delivery,
         })
       } else this.syncDice(s.dice)
-      this.slots.forEach((b, i) =>
-        b.classList.toggle(
-          'counter',
-          prefs.hints && !!counterTarget(s, mine, s.trays[mine][this.traySlots[i]]),
-        ),
-      )
     }
     this.progress(s)
     const full = queueFull(s)

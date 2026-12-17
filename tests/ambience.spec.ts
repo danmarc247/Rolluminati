@@ -6,6 +6,7 @@ type Bed = { file: string; startedAt: number; stops: number[] }
 declare global {
   interface Window {
     ambienceBeds: Bed[]
+    ambienceAccents: string[]
     ambienceScore: typeof import('../src/sound').sound
   }
 }
@@ -15,6 +16,7 @@ async function observeAmbience(page: Page) {
   await page.clock.pauseAt(new Date(Date.now() + 1_000))
   await page.addInitScript(() => {
     window.ambienceBeds = []
+    window.ambienceAccents = []
     const encoded = new WeakMap<ArrayBuffer, string>()
     const decoded = new WeakMap<AudioBuffer, string>()
     const playing = new WeakMap<AudioBufferSourceNode, Bed>()
@@ -23,7 +25,7 @@ async function observeAmbience(page: Page) {
     window.fetch = async (...args) => {
       const input = args[0]
       const path = new URL(input instanceof Request ? input.url : input, location.href).pathname
-      const bed = /\/audio\/(ambience-(?:day|night)(?:-bed-[23])?)\.(?:ogg|mp3)$/.exec(path)
+      const bed = /\/audio\/(ambience-(?:day|night)(?:-bed-[23]|-[1-7])?)\.(?:ogg|mp3)$/.exec(path)
       const response = await fetchResource(...args)
       if (bed) {
         const read = response.arrayBuffer.bind(response)
@@ -67,7 +69,7 @@ async function observeAmbience(page: Page) {
         const bed = { file, startedAt: args[0] ?? 0, stops: [] }
         playing.set(this, bed)
         window.ambienceBeds.push(bed)
-      }
+      } else if (file) window.ambienceAccents.push(file)
       return start.apply(this, args)
     }
     const stop = AudioBufferSourceNode.prototype.stop
@@ -147,4 +149,21 @@ test('disabling ambience invalidates an alternate bed still loading', async ({ p
   } finally {
     release()
   }
+})
+
+test('both rooms schedule the new recorded accent without immediately repeating it', async ({ page }) => {
+  await observeAmbience(page)
+  await expectBeds(page, ['ambience-night'])
+  await page.evaluate(() => { Math.random = () => .999 })
+  const heard = () => page.evaluate(() => window.ambienceAccents)
+  await page.clock.fastForward(16_000)
+  await expect.poll(heard).toEqual(['ambience-night-7'])
+  await page.clock.fastForward(26_000)
+  await expect.poll(heard).toEqual(['ambience-night-7', 'ambience-night-6'])
+
+  await page.evaluate(() => window.ambienceScore.setDay(true))
+  await page.clock.fastForward(1_500)
+  await expectBeds(page, ['ambience-night', 'ambience-day'])
+  await page.clock.fastForward(16_000)
+  await expect.poll(heard).toEqual(['ambience-night-7', 'ambience-night-6', 'ambience-day-7'])
 })

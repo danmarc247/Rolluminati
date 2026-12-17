@@ -168,7 +168,7 @@ export function tutorial(back: () => void, play: () => void): void {
         .filter((piece) => piece.side === side)
         .map((piece) => die(piece.element, piece.value))
         .join('')
-    render(`<p>Each element beats the next in the row. Fire takes a pip from Grass, even on a 1. A silver Generic die is immune.</p>
+    render(`<p>Each element beats the next in the row. Fire takes a pip from Grass, even on a 1. Only dice in contact can counter. A silver Generic die blocks the chain.</p>
       ${duel(die('generic', 0), active(1))}
       <div class="tutorial-cycle">${cycle()}</div>
       <p class="tutorial-result" role="status">Raven has 7 pips. Try Fire against the green 2.</p>
@@ -254,7 +254,7 @@ export function tutorial(back: () => void, play: () => void): void {
           `You won ${earned} seconds. ` +
             (throwExtra
               ? 'Waiting would have won the same time and saved your Fire die.'
-              : 'You kept Fire. Sometimes a small hit is worth taking to save a die for the next gem.'),
+              : 'You kept Fire. Check the rival’s die lifetimes before committing. If a gem is already lost, take the hit and save the die for the next one.'),
           button('retry', 'Replay', false) + button('next', 'Next lesson'),
           'next',
         )

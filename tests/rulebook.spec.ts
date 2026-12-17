@@ -14,6 +14,7 @@ for (const [width, height] of [
       await page.locator('#rulebook').click()
       const book = page.getByRole('region', { name: 'Rules of play' })
       await expect(book.locator('h3')).toHaveCount(8)
+      await expect(book.locator('.rule-strategy')).toContainText('rival’s die lifetimes')
       await expect(book.getByRole('table')).toHaveAccessibleName('Gem payouts')
       await expect(book.locator('tbody tr')).toHaveCount(11)
       await expect(book).toContainText('neither damage nor an item')
@@ -30,6 +31,7 @@ for (const [width, height] of [
         await expect(book.getByRole('heading', { name })).toBeInViewport()
         await page.locator('#rule-index').click()
         await expect(book.locator('nav')).toBeInViewport()
+        await expect(book.locator('.rule-strategy')).toBeInViewport()
       }
       await page.locator(theme === 'night' ? '#rule-back' : '#close').click()
       await expect(page.locator('.tutorial-result')).toHaveText(result!)

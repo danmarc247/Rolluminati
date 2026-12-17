@@ -147,7 +147,7 @@ for (const viewport of phones)
         const track = page.locator('#track')
         const first = await track.textContent()
         const seen = new Set<string>()
-        for (let index = 0; index < 10; index++) {
+        for (let index = 0; index < 11; index++) {
           const previous = await track.textContent()
           const fullTitle = await track.getAttribute('title')
           expect(fullTitle).toBeTruthy()
@@ -157,7 +157,7 @@ for (const viewport of phones)
           await page.locator('#next-track').press('Enter')
           await expect(track).not.toHaveText(previous ?? '')
         }
-        expect(seen.size).toBe(10)
+        expect(seen.size).toBe(11)
         expect(seen).toContain(
           theme === 'day'
             ? 'Mendelssohn — Scherzo in E minor, Op. 16 No. 2'

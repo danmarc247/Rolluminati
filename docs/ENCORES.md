@@ -13,14 +13,15 @@ The night playlist draws from lesser-played solo piano repertoire, including thr
 | `nocturne7` | Felix Mendelssohn, Song Without Words, Op. 85 No. 1 | Ryan Prince, public domain. [Mutopia 1744](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1744) |
 | `nocturne8` | Alexander Scriabin, Prelude in C major, Op. 11 No. 1 | Keith O’Hara, public domain. [Mutopia 1779](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1779) |
 | `nocturne9` | Franz Schubert, Impromptu in A-flat major, D. 935 No. 2 | Ph. Raynaud, public domain. [Mutopia 1195](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1195) |
+| `nocturne10` | Pyotr Ilyich Tchaikovsky, Old French Song, Op. 39 No. 16 | David McNamara, public domain. [Mutopia 2080](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2080) |
 
 All performances use Alexander Holm’s **Salamander Grand Piano V3** under CC BY 3.0 Unported. The renderer retimes and repitches stereo samples from two velocity layers of Jan Forst’s Ogg package, shapes their releases, mixes and reverberates the performances, then adjusts their integrated loudness. The compressed assets carry the score and sample credits in their metadata. [Original sample library](https://github.com/sfzinstruments/SalamanderGrandPiano) · [Ogg packaging](https://github.com/darosh/samples-piano) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 
-The Satie and Grieg renders are licensed under **CC BY-SA 4.0 International** as adaptations of the credited transcriptions. The five other renders use public-domain MIDI sources and are licensed under **CC BY 3.0 Unported**. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · [Mutopia licensing details](https://www.mutopiaproject.org/legal.html)
+The Satie and Grieg renders are licensed under **CC BY-SA 4.0 International** as adaptations of the credited transcriptions. The six other renders use public-domain MIDI sources and are licensed under **CC BY 3.0 Unported**. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · [Mutopia licensing details](https://www.mutopiaproject.org/legal.html)
 
 ## Render verification
 
-The nine recordings total about 24 minutes and 25 seconds. FFmpeg decoded both encodings of every recording. Opus measures −22.5 LUFS throughout, MP3 measures −23.0 to −22.9 LUFS, and decoded true peaks stay below −5 dBTP. The longest recording is 3.3 MB in Opus and 4.6 MB in MP3.
+The first nine recordings total about 24 minutes and 25 seconds. FFmpeg decoded both encodings of every recording. Opus measures −22.5 LUFS throughout, MP3 measures −23.0 to −22.9 LUFS, and decoded true peaks stay below −5 dBTP. The longest recording is 3.3 MB in Opus and 4.6 MB in MP3. Old French Song adds 51 seconds, at −22.5 LUFS in Opus and −22.9 LUFS in MP3, with a true peak of −8.9 dBTP in both.
 
 ## Reproducing the renders
 

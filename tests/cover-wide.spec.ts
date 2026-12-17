@@ -184,3 +184,18 @@ test('reduced motion presents the wide painting with no moving cutouts', async (
   await expect(page.locator('#solo')).toBeFocused()
   await expect(page.locator('.cover')).not.toHaveAttribute('data-attend')
 })
+
+test('desktop matte below the glass plate stays black through day and night', async ({page}) => {
+  await page.setViewportSize({width: 1440, height: 1080})
+  await page.goto('/')
+  const cover = page.locator('.cover')
+  const paper = page.locator('.cover > .paper')
+  for (const [step, theme] of ['night','day','night'].entries()) {
+    await expect(cover).toHaveAttribute('data-resting-plate',theme,{timeout:8500})
+    const frame = await cover.boundingBox()
+    const plate = await paper.boundingBox()
+    expect(plate!.y + plate!.height).toBeLessThan(frame!.y + frame!.height - 50)
+    await expect(cover).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+    if (step < 2) await page.locator('#eclipse').click()
+  }
+})

@@ -198,6 +198,7 @@ export function atelier(back: () => void, onCoverSelected?: (cover: string) => v
   }
 
   function exit() {
+    if (closed) return
     closed = true
     pendingCover?.remove()
     pendingCover = undefined
@@ -337,7 +338,11 @@ export function atelier(back: () => void, onCoverSelected?: (cover: string) => v
   }
 
   root.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') exit()
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      exit()
+      return
+    }
     if (!(event.target as HTMLElement).closest('.atelier-folio')) return
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()

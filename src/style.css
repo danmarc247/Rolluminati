@@ -138,6 +138,10 @@ a {
   --foot: #442e21;
   background: #ebd3a9;
 }
+@media (aspect-ratio > 1/1) {
+  /* Letterboxing belongs to the window, outside either painted print. */
+  #stage .cover { background: #000; }
+}
 .paper,
 .paper picture,
 .paper img,

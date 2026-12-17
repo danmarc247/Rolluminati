@@ -52,13 +52,14 @@ export function rulebook(back: () => void) {
     .join('')
   const entries = chapters
     .map(
-      ({ title, blocks }, i) =>
+      ({ title, blocks }) =>
         `<section>${fleuron}<h3 tabindex="-1">${prose(title)}</h3>${blocks.map(block).join('')}</section>`,
     )
     .join('')
   popup(
     'Rulebook',
     `<div class="rule-pages" tabindex="0" role="region" aria-label="Rules of play">
+    <p class="rule-strategy"><strong>Before you throw</strong> Check the rival’s die lifetimes, the time left on the gem, and how many dice you have for the next one.</p>
     <nav aria-label="Chapters">${links}</nav>${entries}${fleuron}
   </div>
   <div class="rule-foot"><button id="rule-index" type="button">Contents</button>
@@ -68,14 +69,14 @@ export function rulebook(back: () => void) {
     true,
   )
   const pages = get('.rule-pages', panel)
-  const jump = (node: HTMLElement) => {
+  const jump = (node: HTMLElement, top = node.offsetTop - 8) => {
     node.focus({ preventScroll: true })
-    pages.scrollTo({ top: node.offsetTop - 8, behavior: motionReduced() ? 'instant' : 'smooth' })
+    pages.scrollTo({ top, behavior: motionReduced() ? 'instant' : 'smooth' })
   }
   const headings = pages.querySelectorAll('h3')
   pages.querySelectorAll<HTMLButtonElement>('[data-chapter]').forEach((link, index) => {
     link.onclick = () => jump(headings[index])
   })
-  on('#rule-index', () => jump(get('nav button', pages)), panel)
+  on('#rule-index', () => jump(get('nav button', pages), 0), panel)
   on('#rule-back', back, panel)
 }

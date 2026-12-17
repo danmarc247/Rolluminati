@@ -26,7 +26,7 @@ async function observeScore(page: Page) {
     const original = HTMLMediaElement.prototype.play
     HTMLMediaElement.prototype.play = function () {
       this.muted = true
-      const match = /\/audio\/(moonlight|vesper-waltz|(?:elation|nocturne)[2-9]?)\.(?:ogg|mp3)$/.exec(
+      const match = /\/audio\/(moonlight|vesper-waltz|(?:elation|nocturne)(?:[2-9]|10)?)\.(?:ogg|mp3)$/.exec(
         this.src,
       )
       if (match) {
@@ -97,7 +97,7 @@ test('each palette has its own fixed title and casting pieces, and Settings can 
   await named(page, /Ogive No\. 1/)
 })
 
-test('the duel shuffles eight distinct pieces per palette and keeps its place across brief visits', async ({
+test('the duel shuffles nine distinct pieces per palette and keeps its place across brief visits', async ({
   page,
 }) => {
   await observeScore(page)
@@ -112,7 +112,7 @@ test('the duel shuffles eight distinct pieces per palette and keeps its place ac
     const { sound } = window.scoreProbe
     const draw = () => {
       const titles = [sound.title()]
-      for (let turn = 0; turn < 8; turn++) {
+      for (let turn = 0; turn < 9; turn++) {
         sound.nextTrack()
         titles.push(sound.title())
       }
@@ -125,13 +125,15 @@ test('the duel shuffles eight distinct pieces per palette and keeps its place ac
     return { night, day, returned: sound.title() }
   })
   expect(tracks.night[0]).toBe(firstNight)
-  expect(new Set(tracks.night.slice(0, 8)).size).toBe(8)
-  expect(new Set(tracks.day.slice(0, 8)).size).toBe(8)
-  expect(tracks.night.at(-1)).not.toBe(tracks.night[7])
-  expect(tracks.day.at(-1)).not.toBe(tracks.day[7])
+  expect(new Set(tracks.night.slice(0, 9)).size).toBe(9)
+  expect(new Set(tracks.day.slice(0, 9)).size).toBe(9)
+  expect(tracks.night.at(-1)).not.toBe(tracks.night[8])
+  expect(tracks.day.at(-1)).not.toBe(tracks.day[8])
   expect(tracks.returned).toBe(tracks.night.at(-1))
   expect(tracks.night.join(' ')).not.toMatch(/Ogive|Sa Taille|Folk Song|Vesper Waltz/)
   expect(tracks.day.join(' ')).not.toMatch(/Ogive|Sa Taille|Folk Song|Vesper Waltz/)
+  expect(tracks.night.slice(0, 9).join(' ')).toContain('Old French Song')
+  expect(tracks.day.slice(0, 9).join(' ')).toContain('Inquiétude')
   expect(tracks.day.some((piece) => tracks.night.includes(piece))).toBe(false)
 
   await page.evaluate(() => {

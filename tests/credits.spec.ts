@@ -52,3 +52,30 @@ test('all six credits have matching roles and names in both prints', async ({ pa
   await page.locator('#return').press('Enter')
   await expect(page.locator('#heading')).toHaveText('Settings')
 })
+
+test('compact Settings keeps Done and the credits link in view in both palettes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.locator('#settings').press('Enter')
+  const panel = page.locator('#panel')
+  const credits = panel.getByRole('button', { name: 'Music & credits', exact: true })
+  const done = panel.getByRole('button', { name: 'Done', exact: true })
+  for (const light of ['night', 'day']) {
+    if (light === 'day') await panel.locator('#panel-sky').press('Enter')
+    await expect(page.locator('html')).toHaveClass(light === 'day' ? /\bdaylight\b/ : /^(?!.*\bdaylight\b)/)
+    await page.evaluate(() => document.fonts.ready)
+    await expect.poll(() => panel.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1)
+    for (const button of [credits, done]) {
+      await expect(button).toBeInViewport({ ratio: 1 })
+      const bounds = await button.boundingBox()
+      expect(bounds?.height).toBeGreaterThanOrEqual(44)
+    }
+    await credits.press('Enter')
+    await expect(panel.getByRole('heading', { name: 'The credits' })).toBeFocused()
+    await panel.getByRole('button', { name: 'Settings', exact: true }).press('Enter')
+    await expect(panel.getByRole('heading', { name: 'Settings' })).toBeFocused()
+  }
+  await done.press('Enter')
+  await expect(panel).toBeHidden()
+})

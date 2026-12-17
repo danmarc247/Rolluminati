@@ -1,6 +1,7 @@
 import { sound } from './sound'
 import { coverOrnament } from './cover-ornament'
 import './cover.css'
+import './cover-details.css'
 import './fit.css'
 
 // Each prop has its own bounds and articulation, in the coordinates of the
@@ -212,6 +213,8 @@ export function animateCover(cover: HTMLElement) {
     const w = index ? 863 : 864
     const h = index ? 1823 : 1821
     const portrait =
+      (index ? '<div class="lake-reflection"><i></i><i></i><i></i><i></i></div>'
+        : '<div class="flask-wine"><i></i><i></i><i></i></div>') +
       buildJoints(portraitPlates[index], index, w, h) + buildPoppies(portraitPoppies[index], w, h, index)
     const wide =
       buildJoints(widePlates[index], index, 1586, 992) + buildPoppies(widePoppies[index], 1586, 992, index)
@@ -316,16 +319,40 @@ export function animateCover(cover: HTMLElement) {
   cover.dataset.restingPlate = currentPlate()
   const night = pictures[0]
   const ornament = coverOrnament(cover, night.nextElementSibling as HTMLElement, night.querySelector('img')!, wideLayout, quiet)
+  // Occasional silent exchanges use the same head and hand joints as touch.
+  // Never compete with a visitor's gesture, an open dialog or a dissolve.
+  let exchange = 0
+  let foxLeads = true
+  const schedule = () => {
+    clearTimeout(exchange)
+    if (quietWide()) return
+    exchange = window.setTimeout(() => {
+      if (!cover.isConnected) return
+      if (!quietWide() && !cover.dataset.attend && cover.dataset.restingPlate &&
+          !cover.classList.contains('custom-ready') && !document.querySelector('dialog[open]')) {
+        acknowledge(foxLeads, false)
+        foxLeads = !foxLeads
+      }
+      schedule()
+    }, 7600 + Math.random() * 6100)
+  }
   const syncAwake = () => {
+    schedule()
     cover.toggleAttribute('data-motion-asleep', document.hidden)
     ornament.refresh()
   }
+  const motion = new MutationObserver(syncAwake)
+  motion.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  quiet.addEventListener('change', syncAwake)
   syncAwake()
   document.addEventListener('visibilitychange', syncAwake)
   let destination = currentPlate()
   const sky = new MutationObserver(() => {
     if (!cover.isConnected) {
       sky.disconnect()
+      motion.disconnect()
+      quiet.removeEventListener('change', syncAwake)
+      clearTimeout(exchange)
       document.removeEventListener('visibilitychange', syncAwake)
       ornament.stop()
       clearTimeout(timer)

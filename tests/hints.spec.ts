@@ -1,7 +1,7 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { createGame, act, advance } from '../src/engine'
 import { soloSaveKey } from '../src/snapshot'
-import { defaultTray } from '../src/types'
+import { defaultTray, type State } from '../src/types'
 
 test('the opening arrow and usable items share one local Hints switch', async ({ page }) => {
   test.setTimeout(50000)
@@ -66,7 +66,8 @@ test('the opening arrow and usable items share one local Hints switch', async ({
   await expect(target).toHaveCSS('border-top-width', '0px', {pseudo:'after'})
   await expect(target).toHaveCSS('box-shadow', /19px/, {pseudo:'after'})
   await expect(target).toHaveAccessibleName('grass 6')
-  await expect(target).toHaveAccessibleDescription('Fire counters Grass.')
+  await expect(target).toHaveAccessibleDescription(/seconds remaining/)
+  await expect(target).toHaveAttribute('aria-details', 'opening-tip')
   await expect(arrow).toHaveCSS('pointer-events', 'none')
   await expect(page.locator('.opening-note')).toHaveText('Fire counters Grass.')
   if (process.env.HINT_CAPTURE)
@@ -85,7 +86,9 @@ test('the opening arrow and usable items share one local Hints switch', async ({
   await expect(target).toHaveCount(0)
   await page.clock.runFor(450)
   await expect(target).toHaveAccessibleName('grass 6')
-  await expect(target).toHaveAccessibleDescription('Fire counters Grass.')
+  await expect(target).toHaveAccessibleDescription(/seconds remaining/)
+  await expect(target).toHaveAttribute('aria-details', 'opening-tip')
+  await expect(page.locator('#opening-tip')).toHaveText('Your Fire → their Grass −1')
   await expect(page.locator('.suggestion')).toHaveCount(0)
   await page.clock.runFor(850)
   await expect(page.getByRole('img', { name: 'grass 5' })).toBeVisible()
@@ -126,4 +129,65 @@ test('a secured gem recommends saving dice without marking or locking a slot', a
   await spare.press('Enter')
   await page.clock.runFor(100)
   await expect(advice).toHaveCount(0)
+})
+
+async function resumeCounter(page: Page, state: State) {
+  await page.addInitScript(
+    ({ key, snapshot }) => localStorage.setItem(key, snapshot),
+    { key: soloSaveKey, snapshot: JSON.stringify({ state, cast: [0, 1], level: 'easy' }) },
+  )
+  await page.goto('/')
+  await page.locator('#solo').press('Enter')
+  await expect(page.locator('#continue')).toBeVisible()
+  const epoch = new Date('2026-01-03T00:00:00Z')
+  await page.clock.install({ time: epoch })
+  await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
+  await page.locator('#continue').press('Enter')
+  await expect(page.locator('.board')).toBeVisible()
+  await page.clock.fastForward(3100)
+}
+
+test('the counter guide follows a clipped die without taking control of the tray', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const six = () => .99
+  const state = createGame([['water','water','grass','ground','electric','generic','grass','fire'], defaultTray], six)
+  act(state, 1, { type: 'throw', slot: 2 }, six)
+  advance(state, 2600, six)
+  state.spent[1] = defaultTray.map((_, i) => i)
+  await resumeCounter(page, state)
+  await page.clock.runFor(250)
+  const note = page.locator('#opening-tip')
+  const tray = page.locator('.tray')
+  const fire = tray.locator('[data-slot="7"]')
+  await expect(note).toHaveText('Fire counters Grass. Swipe left.')
+  expect(await tray.evaluate(el => el.scrollLeft)).toBe(0)
+  await tray.evaluate(el => { el.scrollLeft = el.scrollWidth })
+  await page.clock.runFor(100)
+  await expect(note).toHaveText('Fire counters Grass.')
+  await expect(fire).toHaveClass(/mark-left/)
+  await page.locator('#sort-hand').press('Enter')
+  await page.clock.runFor(100)
+  await expect(fire).not.toHaveClass(/mark-left/)
+  await expect(fire.locator('.suggestion')).toBeInViewport({ratio: .95})
+  await expect(tray.locator('.away')).toHaveCount(0)
+  await page.locator('#sort-hand').press('Enter')
+  await expect(note).toHaveText('Fire counters Grass. Swipe left.')
+})
+
+test('a rival throw identifies the player die it will weaken before contact', async ({page}) => {
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six)
+  act(state, 0, { type: 'throw', slot: 2 }, six)
+  advance(state, 2700, six)
+  act(state, 1, { type: 'throw', slot: 1 }, six)
+  advance(state, 550, six)
+  state.spent[1] = defaultTray.map((_, i) => i)
+  await resumeCounter(page, state)
+  await page.clock.runFor(100)
+  await expect(page.locator('#opening-tip')).toHaveText('Their Fire → your Grass −1')
+  await expect(page.locator('.mine .counter-recipient')).toHaveAccessibleName('grass 6')
+  await expect(page.locator('.tray .suggestion')).toHaveCount(0)
+  await page.clock.runFor(800)
+  await expect(page.locator('.mine .landing')).toHaveAccessibleName('grass 5')
+  await expect(page.locator('.mine .counter-recipient')).toHaveCount(0)
 })

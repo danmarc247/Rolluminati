@@ -172,6 +172,7 @@ export class Board {
       sort.textContent = this.sorted ? 'Original' : 'Sort dice'
       this.orderHand()
       this.tray.scrollLeft = 0
+      this.guide.alignHint()
     }
     this.cpuSupply = this.surface.querySelector('.cpu-supply')
     this.tray = get('.tray', this.root)
@@ -179,6 +180,7 @@ export class Board {
     const thumb = get('i', track)
     const trace = () => {
       const { scrollLeft, scrollWidth, clientWidth } = this.tray
+      this.guide.alignHint()
       track.hidden = scrollWidth <= clientWidth
       if (track.hidden) return
       thumb.style.width = 100 * clientWidth / scrollWidth + '%'

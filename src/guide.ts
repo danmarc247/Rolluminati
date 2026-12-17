@@ -31,6 +31,7 @@ export class TableGuide {
   private recommended?: HTMLButtonElement
   private recipient?: HTMLElement
   private note: HTMLElement
+  private message = ''
   constructor(private zone: HTMLElement) {
     this.note = document.createElement('span')
     this.note.className = 'opening-note'
@@ -72,24 +73,50 @@ export class TableGuide {
     let message = advice ? waitMessages[advice] : ''
     if (contact) message = `${capitalize(face)} counters ${capitalize(contact.element)}.`
     else if (next) message = `Try ${capitalize(face)} to start.`
-    if (this.note.textContent !== message) {
-      const previous = this.note.textContent
-      this.note.textContent = message
-      if (previous && message && !motionReduced()) {
-        this.note.animate([{ opacity: .46 }, { opacity: 1 }], { duration: 230, easing: 'ease-out' })
-      }
+    if (flight && contact) {
+      const owner = flight.roll.side === side ? 'Your' : 'Their'
+      const other = flight.roll.side === side ? 'their' : 'your'
+      message = `${owner} ${capitalize(face)} → ${other} ${capitalize(contact.element)} −1`
     }
+    const changed = this.message !== message
+    this.message = message
     this.note.classList.toggle('wait-note', Boolean(advice))
     next?.classList.toggle('counter', Boolean(recipient))
-    if (this.marked === next) return
+    if (this.marked === next) {
+      if (changed) this.alignHint()
+      return
+    }
     this.marked?.querySelector('.suggestion')?.remove()
     this.marked?.classList.remove('mark-left', 'counter')
     this.marked?.removeAttribute('aria-describedby')
     this.marked = next
     if (next) {
       next.setAttribute('aria-describedby', this.note.id)
-      next.classList.toggle('mark-left', dice.indexOf(next) % 4 >= 2)
       next.insertAdjacentHTML('beforeend', hand)
+    }
+    this.alignHint()
+  }
+
+  // Read geometry only on a new suggestion, a scroll, a sort or a resize.
+  // Never scroll the player's hand out from under a finger.
+  alignHint() {
+    const button = this.marked
+    let message = this.message
+    if (button?.parentElement) {
+      const tray = button.parentElement.getBoundingClientRect()
+      const die = button.getBoundingClientRect()
+      const clippedLeft = die.left < tray.left - 2
+      const clippedRight = die.right > tray.right + 2
+      button.classList.toggle('mark-left', die.left - tray.left > tray.right - die.right)
+      if (clippedLeft || clippedRight) {
+        message += clippedLeft ? ' Swipe right.' : ' Swipe left.'
+      }
+    }
+    if (this.note.textContent === message) return
+    const previous = this.note.textContent
+    this.note.textContent = message
+    if (previous && message && !motionReduced()) {
+      this.note.animate([{ opacity: .46 }, { opacity: 1 }], { duration: 230, easing: 'ease-out' })
     }
   }
 }

@@ -688,7 +688,7 @@
   --ix: 777;
   --iy: 1257;
 }
-.board .jewel:is(.grant-counter, .grant-generic, .grant-random):before {
+:is(.board, .round-record) .jewel:is(.grant-counter, .grant-generic, .grant-random):before {
   background: linear-gradient(
     143deg,
     #f2d89e,
@@ -713,7 +713,7 @@
     42% 11%
   );
 }
-.board .jewel:is(.grant-counter, .grant-generic, .grant-random) .icon {
+:is(.board, .round-record) .jewel:is(.grant-counter, .grant-generic, .grant-random) .icon {
   display: block;
   color: #ffefcc;
   width: 104%;
@@ -727,13 +727,13 @@
   stroke-width: 2;
   filter: none;
 }
-.board .jewel.grant-counter {
+:is(.board, .round-record) .jewel.grant-counter {
   --stone: #ab2e26;
 }
-.board .jewel.grant-generic {
+:is(.board, .round-record) .jewel.grant-generic {
   --stone: #447790;
 }
-.board .jewel.grant-random {
+:is(.board, .round-record) .jewel.grant-random {
   --stone: #098b81;
 }
 .board .slot.away {

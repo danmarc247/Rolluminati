@@ -144,6 +144,12 @@ After applying a payout, check both sides for revive before ending the match. A 
 
 ## Between rounds
 
+<img src="docs/screens/recap-night.png" width="238" alt="Night recap with two player claims, one CPU claim, two ties and one unclaimed gem"> <img src="docs/screens/recap-day.png" width="238" alt="The same six gem results after switching to day">
+
+Each column gives the reward, the claimant and the seconds controlled by each side, with your seconds first. **4–4** is a tie. **0–0** is unclaimed. Neither counts toward the claim totals. A wager steal leaves the original claim intact. The knockout screen shows only the gems that resolved in the final round.
+
+The solo recap remains available if you cancel the dice editor. Saving at this point resumes at the next round. Private duels continue automatically.
+
 A round ends after all six gems and any final wager resolve, or sooner on knockout. An empty table and empty trays alone do not end a round. A normal reset clears active dice, outstanding rolls, spent markers, and granted dice. It disarms the active Charm, replenishes the eight starting dice, and shuffles six new gems.
 
 In solo, the reference shows an HP recap. **Continue with Dice** keeps the saved eight. **Select New Dice** opens the editor with the previous selection and requires eight at confirmation. Both paths give the CPU a new random eight and begin a fresh countdown. HP carries over against the same rival. In Exhibition surviving items also carry over. Campaign refreshes the player's stage kit as described below. Automatic private-room advancement keeps both humans' configured trays and carried inventory, with no separate draft or recap vote.

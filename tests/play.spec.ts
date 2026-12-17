@@ -231,6 +231,7 @@ test('knockout clears the save and rematch resets damage, hand and timer', async
   await page.clock.fastForward(300)
   await page.clock.fastForward(925)
   await expect(page.locator('.outcome')).toContainText('Renard wins in round 1.')
+  await expect(page.locator('.outcome .round-record li b')).toHaveText(['You'])
   expect(await page.evaluate((k) => localStorage.getItem(k), soloSaveKey)).toBeNull()
   await page.locator('#again').click({ force: true })
   await page.clock.fastForward(3100)

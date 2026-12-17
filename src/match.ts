@@ -1,3 +1,4 @@
+import { recapGems } from './recap'
 import { act, advance, createCpu, createGame } from './engine'
 import { connectRoom } from './network'
 import { starter, chooseAnimal } from './loadouts'
@@ -144,6 +145,8 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
   sound.stage('table')
   let cpu = createCpu(game.level)
   const initialRound = s.round
+  // Resolution updates this array in place before the engine deals a new one.
+  const roundGems = s.gems
   const startingItems = s.inventory[1].slice()
   const run = game.campaign
   const mode = run
@@ -303,6 +306,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
   function intermission() {
     paused = true
     cancelAnimationFrame(frame)
+    board.settleRound(roundGems, s.hp)
     prepareIntermission()
     store()
     sound.accent('round')
@@ -314,6 +318,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
         'End of round ' + initialRound,
         `<div class="stack">
         <p>You · ${s.hp[me]} HP &nbsp; / &nbsp; ${names[game.cast[1 - me]]} · ${s.hp[1 - me]} HP</p>
+        ${recapGems(roundGems, me)}
         <button class="action primary" id="keep-dice">Continue with dice</button>
         <button class="action" id="new-dice">Select new dice</button>
         <button class="action minor-enamel" id="round-save">Save &amp; exit</button></div>`,
@@ -374,6 +379,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
         `<div class="stack outcome">${portrait(winner)}
         <p>${names[winner]} wins in round ${s.round}.</p>
         <strong>${s.hp[me]} HP &nbsp;·&nbsp; ${s.hp[1 - me]} HP</strong>
+        ${recapGems(s.gems, me, Boolean(room))}
         ${next && won ? `<p class="campaign-progress">+${s.hp[me]} points for your remaining HP. ${next.mode === 'campaign'
           ? `Next up, ${next.stage === 3 ? 'your reflection' : names[next.opponent]}. Both duelists start at 100 HP.`
           : 'Choose up to two items for the next duel. Your rival draws two at random.'}</p>` : ''}

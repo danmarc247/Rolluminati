@@ -112,6 +112,7 @@ test('a sixth-gem wager and palette switch wait for the owner before the recap',
   await expect(page.locator('#keep-dice')).toHaveCount(0)
   await click(page, 'wager-continue')
   await expect(page.locator('#keep-dice')).toBeVisible()
+  await expect(page.locator('#panel .round-record li b')).toHaveText(['–','–','–','–','–','You'])
   await click(page, 'round-save')
   await expect(page.locator('#solo')).toHaveText('Resume duel')
   await click(page, 'solo')
@@ -146,4 +147,38 @@ test('dialog lighting preserves the current settings page and the paused solo st
   expect(await snapshot(page)).toEqual(before)
   await click(page, 'resume')
   await expect(page.locator('#panel')).toBeHidden()
+})
+
+test('the last gem and all previous control splits survive the new deal and editor', async ({page}) => {
+  await page.setViewportSize(process.env.DOC_SHOTS ? {width:390,height:844} : {width:320,height:568})
+  const game = createGame([defaultTray,defaultTray],six)
+  for (const control of [[6,2],[4,4],[0,0],[1,8],[5,4]] as const) {
+    game.gems[game.segment].control = [...control]
+    advance(game, 10000, six)
+  }
+  advance(game,9800,six)
+  game.gems[5].control = [3,3]
+  await enter(page,game)
+  await page.clock.fastForward(3100)
+  await page.clock.fastForward(250)
+  const record = page.locator('#panel .round-record')
+  await expect(page.locator('#clock')).toHaveText('0:00')
+  await expect(page.locator('.fighter.mine > b')).toHaveText('75 HP')
+  await expect(page.locator('.fighter.theirs > b')).toHaveText('73 HP')
+  await expect(page.locator('#timeline .claim')).toHaveText(['You','Tie','–','CPU','You','Tie'])
+  await expect(record.locator('li b')).toHaveText(['You','Tie','–','CPU','You','Tie'])
+  await expect(record.locator('li span:last-child')).toHaveText(['6–2','4–4','0–0','1–8','5–4','3–3'])
+  await expect(record.locator('div b')).toHaveText(['You 2','CPU 1'])
+  for (const palette of ['night','day']) {
+    await expect(page.locator('#round-save')).toBeInViewport({ratio:.99})
+    await expect(page.locator('.board')).toHaveAttribute('data-light', palette)
+    if (palette === 'day') await expect.poll(() => page.locator('#panel article').evaluate(node =>
+      getComputedStyle(node, '::before').opacity)).toBe('1')
+    if (process.env.DOC_SHOTS) await page.screenshot({path:'docs/screens/recap-'+palette+'.png'})
+    if (process.env.RECAP_SHOTS) await page.screenshot({path:'.cache/recap-'+palette+'.png'})
+    if (palette === 'night') await click(page,'panel-sky')
+  }
+  await click(page,'new-dice')
+  await click(page,'close')
+  await expect(record.locator('li b')).toHaveText(['You','Tie','–','CPU','You','Tie'])
 })

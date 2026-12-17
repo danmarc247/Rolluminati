@@ -6,7 +6,7 @@ import { guideStamp } from '../scripts/guide-stamp'
 test('the illustrated guide matches this build and links each portrait', () => {
   const docs = ['README.md','RULES.md','RULE_ISSUES.md'].map(path => readFileSync(path,'utf8')).join('\n')
   const paths = new Set([...docs.matchAll(/src="(docs\/(?:screens|issues)\/[^"]+\.png)"/g)].map(match => match[1]))
-  assert.equal(paths.size,14)
+  assert.equal(paths.size,16)
   for (const path of paths) {
     const png = readFileSync(path)
     assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)], [390,844], path)

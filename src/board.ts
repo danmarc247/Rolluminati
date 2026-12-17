@@ -1,3 +1,4 @@
+import { gemOwner } from './recap'
 import { TableGuide } from './guide'
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
 import { elements, flightDuration } from './types'
@@ -477,6 +478,9 @@ export class Board {
       expression(fighter, next)
       fighter.dataset.mood = ['calm', 'dominant', 'hurt', 'battered'][next]
     }
+    this.updateHealth(i, hp)
+  }
+  private updateHealth(i: number, hp: number) {
     const { label, bar } = this.health[i]
     if (label.textContent !== hp + ' HP') {
       inscribe(label, hp + ' HP')
@@ -508,6 +512,47 @@ export class Board {
     if (Math.abs(position - this.lastArc) >= 0.3 || (position === 100 && this.lastArc !== 100)) {
       this.dialArc.style.strokeDashoffset = position.toFixed(2)
       this.lastArc = position
+    }
+  }
+  // The next hand is already dealt in state. Finish only the outgoing
+  // scoreboard under the recap, keeping its dice, kit and sound cues intact.
+  settleRound(roundGems: State['gems'], hp: State['hp']) {
+    const last = roundGems.length - 1
+    this.paintGems(roundGems, last)
+    write(this.clock, '0:00')
+    write(this.dialNumbers, '0.0')
+    this.dialArc.style.strokeDashoffset = '100'
+    for (const [i, side] of ([this.me, this.enemy] as const).entries()) {
+      this.updateHealth(i, hp[side])
+      const secondsHeld = roundGems[last].control[side]
+      write(this.control[i].control, secondsHeld + ' s')
+      this.ownership[i].style.transform = 'scaleX(' + secondsHeld / 10 + ')'
+    }
+  }
+  private paintGems(roundGems: State['gems'], segment: number) {
+    const mine = this.me
+    const gem = roundGems[segment]
+    const gems = roundGems.map((g) => g.reward + g.winner + g.grade + g.tied).join('.') + segment
+    if (gems !== this.gemKey) {
+      this.gemKey = gems
+      this.root.dataset.reward = gem.reward
+      inscribe(get('#reward'), rewardName[gem.reward], 'reward')
+      write(get('#gem-label'), `Gem ${segment + 1} of 6`)
+      this.timeline.innerHTML = roundGems
+        .map((g, i) => {
+          const settled = g.grade !== 'unrevealed'
+          const status = settled
+            ? g.winner === null ? 'draw' : team(g.winner === mine)
+            : i === segment ? 'current' : 'pending'
+          const owner = gemOwner(g, mine, this.online)
+          const stamp = settled ? `<strong class="claim" aria-hidden="true">${owner}</strong>` : ''
+          const purity = g.winner === null ? '' : Math.round(g.purity * 100) + '%'
+          const outcome =
+            status === 'mine' ? 'you claimed' : status === 'theirs' ? `${this.remoteName} claimed` : settled ? (g.tied ? 'tied' : 'unclaimed') : status
+          const label = `${i + 1} · ${rewardName[g.reward]} · ${outcome} ${purity}${purity ? ' · ' + g.grade : ''}`
+          return `<div class="jewel ${status} ${g.reward}" role="listitem" aria-label="${label}" title="${label}">${icon(g.reward)}${status === 'current' ? '<i class="refraction" aria-hidden="true"></i>' : ''}${stamp}<small>${purity}</small></div>`
+        })
+        .join('')
     }
   }
   paint(s: State, live: boolean) {
@@ -545,29 +590,7 @@ export class Board {
         )
     }
     write(this.round, 'Round ' + s.round)
-    const gems = s.gems.map((g) => g.reward + g.winner + g.grade + g.tied).join('.') + s.segment
-    if (gems !== this.gemKey) {
-      this.gemKey = gems
-      this.root.dataset.reward = gem.reward
-      inscribe(get('#reward'), rewardName[gem.reward], 'reward')
-      write(get('#gem-label'), `Gem ${s.segment + 1} of 6`)
-      this.timeline.innerHTML = s.gems
-        .map((g, i) => {
-          const settled = g.grade !== 'unrevealed'
-          const status = settled
-            ? g.winner === null ? 'draw' : team(g.winner === mine)
-            : i === s.segment ? 'current' : 'pending'
-          const owner = status === 'mine' ? 'You' : status === 'theirs' ? (this.online ? 'Rival' : 'CPU')
-            : g.tied ? 'Tie' : '–'
-          const stamp = settled ? `<strong class="claim" aria-hidden="true">${owner}</strong>` : ''
-          const purity = g.winner === null ? '' : Math.round(g.purity * 100) + '%'
-          const outcome =
-            status === 'mine' ? 'you claimed' : status === 'theirs' ? `${this.remoteName} claimed` : settled ? (g.tied ? 'tied' : 'unclaimed') : status
-          const label = `${i + 1} · ${rewardName[g.reward]} · ${outcome} ${purity}${purity ? ' · ' + g.grade : ''}`
-          return `<div class="jewel ${status} ${g.reward}" role="listitem" aria-label="${label}" title="${label}">${icon(g.reward)}${status === 'current' ? '<i class="refraction" aria-hidden="true"></i>' : ''}${stamp}<small>${purity}</small></div>`
-        })
-        .join('')
-    }
+    this.paintGems(s.gems, s.segment)
     const total = scores(s)
     const leading = total[mine] - total[enemy]
     const zoneControl = leading > 0 ? 'mine' : leading < 0 ? 'theirs' : 'neutral'

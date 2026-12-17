@@ -195,6 +195,8 @@ You can carry two items. Tap one just above your dice tray during combat. The sm
 
 ### Finish the Duel
 
+The solo recap shows who claimed each gem. Read the seconds below each one from left to right, yours first. A **6–2** split means you led for six seconds, the CPU led for two, and neither side led for the remaining two. See the [illustrated examples](RULES.md#between-rounds).
+
 Finish a sixth-gem wager before moving on. Solo pauses when you open the menu. Use **Save & exit** to return later. Both sides check for a Feather before the fight ends, so two simultaneous revivals are possible. If neither can survive simultaneous zero, the CPU wins in solo and the guest wins in a private room. Having more HP at the end of one round simply gives you an advantage in the next.
 
 Each new round clears the board, queue, spent markers and granted dice, then replenishes the starting eight. Solo offers **Continue with dice** or **Select new dice** and gives the CPU a new random hand. Exhibition carries HP and unused items. Campaign refreshes the player’s stage kit for each round against that rival. Private play advances with both players’ current HP, carried items and configured hands.
@@ -233,7 +235,7 @@ npm run docs:shots
 npm test
 ```
 
-Run this after bumping the build number. The guide test checks a fingerprint of all three guides, client source, room logic and captures so that a release cannot silently reuse old pictures. The [walkthrough](tests/illustrations.spec.ts) launches Firefox against a local test build at 390 × 844. It plays the lessons, enters Campaign and opens Settings during a duel. Inspect the ten [guide portraits](docs/screens/) and [issue examples](docs/issues/) before committing them. Rolls and opponents vary, so captions explain what to look for without assuming the same face every time. Run the walkthrough on all three engines with `npm run test:ui -- tests/illustrations.spec.ts` to check button clearance at 320, 390 and 430 pixels.
+Run this after bumping the build number. The guide test checks a fingerprint of all three guides, client source, room logic and captures so that a release cannot silently reuse old pictures. The [walkthrough](tests/illustrations.spec.ts) launches Firefox against a local test build at 390 × 844. It plays the lessons, enters Campaign and opens Settings during a duel. The [round recap test](tests/rounds.spec.ts) also captures both palettes. Inspect the twelve [guide portraits](docs/screens/) and [issue examples](docs/issues/) before committing them. Rolls and opponents vary, so captions explain what to look for without assuming the same face every time. Run the walkthrough on all three engines with `npm run test:ui -- tests/illustrations.spec.ts` to check button clearance at 320, 390 and 430 pixels.
 
 ## Verify changes
 

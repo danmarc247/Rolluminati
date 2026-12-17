@@ -58,7 +58,8 @@ function snapshot(panel: HTMLDialogElement, closing: boolean) {
   ghost.ariaHidden = 'true'
   ghost.inert = true
   ghost.setAttribute('popover', 'manual')
-  ghost.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;pointer-events:none;overflow:clip;z-index:2147483647'
+  ghost.style.cssText =
+    'position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;pointer-events:none;overflow:clip;z-index:2147483647'
   const shadow = ghost.attachShadow({ mode: 'closed' })
   if (sheet) shadow.adoptedStyleSheets = [sheet]
   else {
@@ -75,7 +76,8 @@ function snapshot(panel: HTMLDialogElement, closing: boolean) {
     margin:0;min-width:0;max-width:none;min-height:0;max-height:none;box-sizing:border-box;display:block;
     pointer-events:none;animation:none;transition:none;opacity:${opacity};scale:none`
   const still = document.createElement('style')
-  still.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; pointer-events: none !important; }'
+  still.textContent =
+    '*, *::before, *::after { animation: none !important; transition: none !important; pointer-events: none !important; }'
   shadow.append(still, frame)
   if (closing) {
     const backdrop = document.createElement('div')
@@ -121,7 +123,10 @@ export function bringInPanel(panel: HTMLDialogElement, replacing: boolean) {
   entrance?.cancel()
   if (!allowed()) return
   entrance = panel.animate(
-    [{ opacity: replacing ? 0.48 : 0.2, translate: '0 4px' }, { opacity: 1, translate: '0 0' }],
+    [
+      { opacity: replacing ? 0.48 : 0.2, translate: '0 4px' },
+      { opacity: 1, translate: '0 0' },
+    ],
     { duration: replacing ? 290 : 250, easing },
   )
 }

@@ -1,0 +1,116 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+test.describe.configure({ timeout: 60_000 })
+
+async function selectMidnight(page: Page) {
+  await page.locator('#art').click()
+  await page.getByRole('button', { name: 'Previous cover' }).click()
+  await expect(page.locator('.atelier-plate')).toHaveText('Court of Midnight')
+  await page.getByRole('button', { name: 'Set as cover' }).click()
+  await page.getByRole('button', { name: 'Main menu', exact: true }).click()
+  await expect(page.locator('.cover')).toHaveClass(/custom-ready/)
+  await expect(page.locator('.custom-cover img')).toHaveAttribute('src', '/art/midnight.webp')
+}
+
+async function holdDecode(page: Page, file: string) {
+  await page.evaluate((file) => {
+    const decode = HTMLImageElement.prototype.decode
+    let finish: (success: boolean) => void
+    const gate = new Promise<boolean>((resolve) => { finish = resolve })
+    window.addEventListener('cover-test-decode', (event) => {
+      HTMLImageElement.prototype.decode = decode
+      finish((event as CustomEvent<boolean>).detail)
+    }, { once: true })
+    HTMLImageElement.prototype.decode = async function () {
+      await decode.call(this)
+      if (this.src.endsWith(file) && !await gate) throw new DOMException('Decode interrupted', 'EncodingError')
+    }
+  }, file)
+}
+
+async function settleDecode(page: Page, success: boolean) {
+  await page.evaluate((success) => {
+    window.dispatchEvent(new CustomEvent('cover-test-decode', { detail: success }))
+  }, success)
+}
+
+test('the stained-glass and selected Atelier covers dissolve in both directions after decoding', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await selectMidnight(page)
+
+  const cover = page.locator('.cover')
+  const print = page.locator('.custom-cover')
+  const glass = page.locator('.cover .sunrise')
+  const switcher = page.locator('#eclipse')
+  const opacity = () => glass.evaluate((layer) => Number(getComputedStyle(layer).opacity))
+  const isBlending = async () => {
+    const alpha = await opacity()
+    return alpha > 0.02 && alpha < 0.98
+  }
+
+  await holdDecode(page, '/art/vitrail.webp')
+  await switcher.click()
+  await expect(switcher).toBeDisabled()
+  await expect(cover).not.toHaveClass(/\bday\b/)
+  await expect(print).toBeVisible()
+  expect(await opacity()).toBe(0)
+  await settleDecode(page, true)
+
+  await expect(cover).toHaveClass(/\bday\b/)
+  await expect.poll(isBlending).toBe(true)
+  await expect(print).toBeVisible()
+  await expect(switcher).toBeEnabled({ timeout: 6000 })
+  expect(await opacity()).toBe(1)
+  await expect(print).toBeHidden()
+
+  await holdDecode(page, '/art/midnight.webp')
+  await switcher.click()
+  await expect(switcher).toBeDisabled()
+  await expect(cover).toHaveClass(/\bday\b/)
+  expect(await opacity()).toBe(1)
+  await settleDecode(page, true)
+
+  await expect(cover).not.toHaveClass(/\bday\b/)
+  await expect(print).toBeVisible()
+  await expect.poll(isBlending).toBe(true)
+  await expect(switcher).toBeEnabled({ timeout: 6000 })
+  expect(await opacity()).toBe(0)
+  await expect(print.locator('img')).toHaveAttribute('src', '/art/midnight.webp')
+})
+
+test('a failed decode leaves the selected cover whole and retry honors reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await selectMidnight(page)
+
+  const cover = page.locator('.cover')
+  const switcher = page.locator('#eclipse')
+  const glass = page.locator('.cover .sunrise')
+  await holdDecode(page, '/art/vitrail.webp')
+  await switcher.click()
+  await settleDecode(page, false)
+  await expect(page.getByText('This light could not be loaded.')).toBeVisible()
+  await expect(cover).not.toHaveClass(/\bday\b/)
+  await expect(page.locator('.custom-cover')).toBeVisible()
+  await expect(switcher).toBeEnabled()
+
+  await switcher.click()
+  await expect(cover).toHaveClass(/\bday\b/)
+  await expect(glass).toHaveCSS('opacity', '1')
+  await switcher.click()
+  await expect(page.locator('.custom-cover')).toBeVisible()
+  await expect(glass).toHaveCSS('opacity', '0')
+  await page.locator('#art').click()
+  await page.getByRole('button', { name: 'Next cover' }).click()
+  await expect(page.locator('.atelier-plate')).toHaveText('The Raven’s Nocturne')
+  await page.getByRole('button', { name: 'Set as cover' }).click()
+  await page.getByRole('button', { name: 'Main menu', exact: true }).click()
+  await expect(page.locator('.custom-cover')).toHaveCount(0)
+  await selectMidnight(page)
+  await page.reload()
+  await expect(cover).toHaveClass(/\bpaired\b/)
+  await expect(cover).not.toHaveClass(/\bday\b/)
+  await expect(page.locator('.custom-cover')).toHaveCount(0)
+})

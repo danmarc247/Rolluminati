@@ -24,9 +24,14 @@ import './hud.css'
 import './timepiece.css'
 import './facets.css'
 import './typography.css'
+import './custom-cover.css'
 
 // The first reveal is always candlelight. A choice in the Atelier lasts for the session.
 prefs.cover = 'nocturne'
+let nightCover = prefs.cover
+function rememberCover(cover: string) {
+  nightCover = cover === 'vitrail' ? 'nocturne' : cover
+}
 if (prefs.field === 'glass') prefs.field = 'eclipse'
 save()
 function scene(name: string) {
@@ -40,12 +45,16 @@ export function home() {
   sound.stage('home')
   sound.intensity(0.09)
   const resume = savedDuel()
-  let paired = ['nocturne', 'vitrail'].includes(prefs.cover)
   let day = prefs.cover === 'vitrail'
-  stage.innerHTML = `<section class="cover ${day ? 'day' : ''} ${paired ? 'paired' : ''}" aria-labelledby="name">
+  if (!day && prefs.cover !== nightCover) {
+    prefs.cover = nightCover
+    save()
+  }
+  const alternate = nightCover !== 'nocturne'
+  stage.innerHTML = `<section class="cover paired ${day ? 'day' : ''} ${alternate ? 'custom-night' : ''}" aria-labelledby="name">
     <h1 class="sr" id="name">Rolluminati</h1>
-    <div class="paper">${scene(paired ? 'opening' : prefs.cover)}${paired ? scene('vitrail') : ''}
-      ${paired ? '<div class="nightlight"><i class="flame"></i></div>' : ''}
+    <div class="paper">${scene('opening')}${scene('vitrail')}
+      <div class="nightlight"><i class="flame"></i></div>
     </div>
     <div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, i) => `<i style="left:${((i * 37) % 95) + 2}%;top:${((i * 61) % 95) + 3}%;animation-delay:-${i * 0.77}s;animation-duration:${7 + (i % 9)}s"></i>`).join('')}</div>
     <nav class="invitation" aria-label="Main menu">
@@ -100,12 +109,12 @@ export function home() {
       () => {
         changeScene(() => {
           closePanel()
-          atelier(backHome)
+          atelier(backHome, rememberCover)
         })
       },
     ),
   )
-  on('#art', () => changeScene(() => atelier(backHome)))
+  on('#art', () => changeScene(() => atelier(backHome, rememberCover)))
   const syncSound = () => {
     const b = get('#sound')
 
@@ -116,69 +125,58 @@ export function home() {
     save()
     syncSound()
   })
+  const cover = get('.cover')
+  const paper = get('.paper', cover)
   const switcher = get<HTMLButtonElement>('#eclipse')
-  const failedPrints = new WeakSet<HTMLImageElement>()
+  animateCover(cover)
+  lake(cover)
+  let nightPicture = get<HTMLPictureElement>(':scope > picture', paper)
+  let dayPicture = get<HTMLPictureElement>('.day-print picture', paper)
+  gild(get('img', nightPicture), false)
+  gild(get('img', dayPicture), true)
+
+  const alternateLayer = alternate ? document.createElement('div') : undefined
+  if (alternateLayer) {
+    alternateLayer.className = 'custom-cover'
+    alternateLayer.innerHTML = scene(nightCover)
+    paper.append(alternateLayer)
+    nightPicture = get('picture', alternateLayer)
+    // Keep the opening plate beneath the alternate until its first pixels are ready.
+    void get<HTMLImageElement>('img', nightPicture).decode().then(() => {
+      if (cover.isConnected) cover.classList.add('custom-ready')
+    }, () => {})
+  }
+
   switcher.onclick = async () => {
     switcher.disabled = true
-    const paper = get('.paper', cover)
     let staged: HTMLElement | undefined
-    const stagePrints = (markup: string) => {
-      staged = document.createElement('div')
-      staged.hidden = true
-      staged.innerHTML = markup
-      cover.append(staged)
-      return staged
-    }
     try {
-      if (!paired) {
-        // Decode the new pair without reparenting or altering the displayed study.
-        const pair = stagePrints(scene('opening') + scene('vitrail') + '<div class="nightlight"><i class="flame"></i></div>')
-        await Promise.all([...pair.querySelectorAll('img')].map((image) => image.decode()))
+      const current = day ? nightPicture : dayPicture
+      const image = get<HTMLImageElement>('img', current)
+      if (image.complete && !image.naturalWidth) {
+        staged = document.createElement('div')
+        staged.hidden = true
+        staged.innerHTML = scene(day ? (alternate ? nightCover : 'opening') : 'vitrail')
+        cover.append(staged)
+        const replacement = get<HTMLPictureElement>('picture', staged)
+        const retry = get<HTMLImageElement>('img', replacement)
+        await retry.decode()
         if (!switcher.isConnected) return
-        const previous = get('picture', paper)
-        paper.replaceChildren(...pair.children)
-        animateCover(cover)
-        lake(cover)
-        paper.querySelectorAll<HTMLImageElement>('picture img').forEach((image, index) => gild(image, index === 1))
-        paired = true
-        cover.classList.add('paired')
-        atmosphere(cover)
-        if (!motionReduced()) {
-          previous.style.zIndex = '2'
-          paper.append(previous)
-          const fade = previous.animate([{ opacity: 1 }, { opacity: 0 }], {
-            duration: 2900,
-            fill: 'forwards',
-            easing: 'ease-in-out',
-          })
-          fade.oncancel = fade.onfinish = () => previous.remove()
-        }
+        current.replaceWith(replacement)
+        if (!day || !alternate) gild(retry, !day)
+        if (day) nightPicture = replacement
+        else dayPicture = replacement
       } else {
-        const target = get<HTMLImageElement>(day ? ':scope > picture img' : '.day-print picture img', paper)
-        if (failedPrints.has(target)) {
-          const retry = stagePrints(scene(day ? 'opening' : 'vitrail'))
-          const picture = get('picture', retry)
-          const image = get<HTMLImageElement>('img', picture)
-          await image.decode()
-          if (!switcher.isConnected) return
-          target.closest('picture')!.replaceWith(picture)
-          gild(image, !day)
-        } else {
-          try {
-            await target.decode()
-          } catch (error) {
-            failedPrints.add(target)
-            throw error
-          }
-        }
+        await image.decode()
       }
       if (!switcher.isConnected) return
+      if (day && alternate) cover.classList.add('custom-ready')
       day = !day
       sound.cue(day ? 'daybreak' : 'eclipse')
       cover.classList.toggle('day', day)
       switcher.title = day ? 'Switch to night' : 'Switch to day'
-      switcher.ariaLabel = 'Switch to ' + (day ? 'night' : 'day')
-      prefs.cover = day ? 'vitrail' : 'nocturne'
+      switcher.ariaLabel = switcher.title
+      prefs.cover = day ? 'vitrail' : nightCover
       if (['glass', 'eclipse'].includes(prefs.field)) prefs.field = day ? 'glass' : 'eclipse'
       save()
       setTimeout(() => (switcher.disabled = false), motionReduced() ? 100 : 3600)
@@ -190,7 +188,6 @@ export function home() {
       staged?.remove()
     }
   }
-  const cover = get('.cover')
   // A deliberate tap on the print can start the score without navigating.
   // Leave the theme button's first gesture to the destination-aware unlock.
   cover.addEventListener('click', (event) => {
@@ -198,15 +195,8 @@ export function home() {
       sound.unlock()
   })
   atmosphere(cover)
-  if (paired) {
-    animateCover(cover)
-    lake(cover)
-    cover
-      .querySelectorAll<HTMLImageElement>('.paper picture img')
-      .forEach((image, index) => gild(image, index === 1))
-  }
 }
 prelude(() => {
   home()
-  if (location.hash === '#atelier') atelier(() => changeScene(home))
+  if (location.hash === '#atelier') atelier(() => changeScene(home), rememberCover)
 })

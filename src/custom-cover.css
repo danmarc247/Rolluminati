@@ -1,0 +1,35 @@
+.custom-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.custom-ready .custom-cover {
+  visibility: visible;
+}
+
+.custom-ready.day .custom-cover {
+  visibility: hidden;
+  transition: visibility 0s 3.6s;
+}
+
+/* The illustration replaces the complete night frame beneath the stained glass. */
+.cover.paired.custom-ready .paper::after {
+  visibility: hidden;
+}
+
+.cover.paired.custom-ready .paper > :is(picture, .players, .nightlight) {
+  visibility: hidden;
+  transition: none;
+}
+
+.cover.paired.custom-ready .paper > :is(picture, .players, .nightlight) *,
+.cover.paired.custom-ready .paper > :is(picture, .players, .nightlight)::after {
+  animation-play-state: paused;
+}
+
+.cover.custom-night .sunrise {
+  transition: opacity 3.6s ease-in-out;
+}

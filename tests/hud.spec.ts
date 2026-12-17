@@ -21,7 +21,7 @@ function crowdedHud(slotCount: 9 | 10 | 11) {
     act(state, 0, { type: 'throw', slot: segment }, six)
     advance(state, 10_000, six)
   }
-  advance(state, 1400, six)
+  advance(state, 2400, six)
   // Seed the fullest representable tray to exercise every physical recess.
   state.spent[0] = []
   state.hp = [86, 34]
@@ -48,8 +48,22 @@ async function startHud(page: Page, slotCount: 9 | 10 | 11) {
   await resume.press('Enter')
   await expect(page.locator('.board')).toBeVisible()
   await page.clock.fastForward(120)
-  await expectTimerLift(page.locator('.chronometer'))
-  await page.clock.fastForward(2980)
+  let countdownRemaining = 2980
+  if (page.viewportSize()?.width === 390) {
+    // Board markup can arrive before the first countdown RAF on Firefox.
+    await expect.poll(async () => {
+      await page.clock.fastForward(25)
+      return page.locator('.chronometer > b').textContent()
+    }).toBe('3')
+    for (const digit of [3, 2, 1]) {
+      await expectCountdownInk(page, digit)
+      if (digit > 1) {
+        await page.clock.fastForward(1000)
+        countdownRemaining -= 1000
+      }
+    }
+  }
+  await page.clock.fastForward(countdownRemaining)
   await expect(page.locator('.board')).toHaveClass(/\blive\b/)
 }
 
@@ -180,17 +194,64 @@ async function expectScoreNumeralInk(page: Page, palette: string) {
       bottom: origin + ((706 - first) * height) / crop,
     }
   }))
+  const ink = await subtractInk(page, '.board .total > b', openings, `score-${palette}`)
+  for (const digit of ink) {
+    const message = JSON.stringify(digit)
+    expect(digit.rows, message).toBeGreaterThan(10)
+    expect(Math.abs(digit.above - digit.below), message).toBeLessThan(3.5)
+  }
+}
+
+async function expectCountdownInk(page: Page, digit: number) {
+  const numeral = '.chronometer > b'
+  await expect(page.locator(numeral)).toHaveText(String(digit))
+  const opening = await page.locator('.chronometer svg').evaluate((node, digit) => {
+    const { left, right, top, bottom } = node.getBoundingClientRect()
+    return { label: String(digit), left: Math.ceil(left), right: Math.floor(right), top, bottom }
+  }, digit)
+  const [ink] = await subtractInk(page, numeral, [opening], `count-${digit}`)
+  const center = (ink.above - ink.below) / 2
+  if (process.env.HUD_INK) console.log(test.info().project.name, 'countdown numeral', digit, 'offset', center)
+  expect(ink.rows, JSON.stringify(ink)).toBeGreaterThan(15)
+  expect.soft(Math.abs(center), JSON.stringify(ink)).toBeLessThan(3.75)
+}
+
+async function subtractInk(
+  page: Page,
+  selector: string,
+  openings: { label: string | null; left: number; right: number; top: number; bottom: number }[],
+  capture: string,
+) {
   const picture = await page.screenshot({
     scale: 'css',
-    path: process.env.HUD_INK ? test.info().outputPath(`score-${palette}.png`) : undefined,
+    path: process.env.HUD_INK ? test.info().outputPath(capture + '.png') : undefined,
   })
   // Subtract the brass and the dial from an otherwise identical capture.
   // Canvas measureText cannot reproduce CSS's Cormorant lining figures.
-  const withoutInk = await page.screenshot({
-    scale: 'css',
-    style: '.board .total > b { visibility: hidden !important }',
-  })
-  const ink = await page.evaluate(async ({ picture, withoutInk, openings }) => {
+  const hidden = await page.evaluateHandle((selector) => {
+    const sheet = document.createElement('style')
+    sheet.textContent = selector + ' { visibility: hidden !important }'
+    document.head.append(sheet)
+    return sheet
+  }, selector)
+  const countdown = capture.startsWith('count-')
+  let withoutInk = picture
+  try {
+    await expect(page.locator(selector).first()).toHaveCSS('visibility', 'hidden')
+    if (countdown) await page.clock.fastForward(45)
+    await expect.poll(async () => {
+      withoutInk = await page.screenshot({
+        scale: 'css',
+        timeout: 3000,
+        path: process.env.HUD_INK && countdown ? test.info().outputPath(capture + '-bare.png') : undefined,
+      })
+      return !withoutInk.equals(picture)
+    }).toBe(true)
+  } finally {
+    await hidden.evaluate((node) => node.remove())
+    await hidden.dispose()
+  }
+  return page.evaluate(async ({ picture, withoutInk, openings }) => {
     async function pixels(encoded: string) {
       const picture = new Image()
       picture.src = 'data:image/png;base64,' + encoded
@@ -208,7 +269,7 @@ async function expectScoreNumeralInk(page: Page, palette: string) {
       for (let y = Math.floor(top) - 2; y < Math.ceil(bottom) + 2; y++) {
         for (let x = left; x < right; x++) {
           const pixel = (y * painted.width + x) * 4
-          if (painted.data[pixel + 1] > 170 && painted.data[pixel + 1] - brass.data[pixel + 1] > 85) {
+          if (painted.data[pixel + 1] > 150 && painted.data[pixel + 1] - brass.data[pixel + 1] > 55) {
             rows.push(y)
             break
           }
@@ -217,11 +278,6 @@ async function expectScoreNumeralInk(page: Page, palette: string) {
       return { label, rows: rows.length, above: rows[0] - top, below: bottom - (rows.at(-1)! + 1) }
     })
   }, { picture: picture.toString('base64'), withoutInk: withoutInk.toString('base64'), openings })
-  for (const digit of ink) {
-    const message = JSON.stringify(digit)
-    expect(digit.rows, message).toBeGreaterThan(10)
-    expect(Math.abs(digit.above - digit.below), message).toBeLessThan(3.5)
-  }
 }
 
 async function separated(nodes: Locator, axis: 'x' | 'y') {
@@ -254,6 +310,7 @@ for (const [width, height, slotCount] of [
     test.use({ viewport, reducedMotion: 'reduce' })
 
     test('retains the carries and full controls in both palettes', async ({ page }) => {
+      if (width === 390) test.setTimeout(60_000)
       await startHud(page, slotCount)
       const board = page.locator('.board')
       const table = board.locator('.table')

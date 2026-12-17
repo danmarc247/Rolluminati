@@ -31,7 +31,7 @@ const specimens = [
   ['Almendra', 'An eclipse at dusk', '1234567890'],
 ]
 
-export function atelier(back: () => void): void {
+export function atelier(back: () => void, onCoverSelected?: (cover: string) => void): void {
   let index = Math.max(
     0,
     covers.findIndex((cover) => cover.id === prefs.cover),
@@ -302,6 +302,7 @@ export function atelier(back: () => void): void {
     '.atelier-select-cover',
     () => {
       prefs.cover = covers[index].id
+      onCoverSelected?.(prefs.cover)
       light.ariaLabel = prefs.cover === 'vitrail' ? 'Switch to night' : 'Switch to day'
       save()
       showCaption()

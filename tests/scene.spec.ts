@@ -98,10 +98,13 @@ for (const mode of ['unavailable', 'throws', 'reduced'] as const) {
       window.sceneCalls = 0
       Object.defineProperty(document, 'startViewTransition', {
         configurable: true,
-        value: mode === 'unavailable' ? undefined : () => {
-          window.sceneCalls++
-          throw new DOMException('Cannot capture a scene', 'InvalidStateError')
-        },
+        value:
+          mode === 'unavailable'
+            ? undefined
+            : () => {
+                window.sceneCalls++
+                throw new DOMException('Cannot capture a scene', 'InvalidStateError')
+              },
       })
     }, mode)
     await page.route('**/audio/**', (route) => route.abort())
@@ -120,7 +123,9 @@ for (const mode of ['unavailable', 'throws', 'reduced'] as const) {
 }
 
 for (const reduced of [false, true]) {
-  test(`dialog entrance, replacement, return and dismissal obey motion preference (${reduced ? 'still' : 'animated'})`, async ({ page }) => {
+  test(`dialog entrance, replacement, return and dismissal obey motion preference (${reduced ? 'still' : 'animated'})`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' })
     await page.route('**/audio/**', (route) => route.abort())
     await page.goto('/')
@@ -130,7 +135,7 @@ for (const reduced of [false, true]) {
       const snapshot = () => {
         const old = document.querySelector<HTMLElement>('[data-panel-curtain]')
         const opacityFrames = (element: HTMLElement | null) =>
-          element?.getAnimations().some(animation => {
+          element?.getAnimations().some((animation) => {
             const effect = animation.effect as KeyframeEffect
             const frames = effect.getKeyframes()
             return frames.length > 1 && frames[0].opacity !== frames.at(-1)?.opacity
@@ -140,20 +145,24 @@ for (const reduced of [false, true]) {
           dialogs: document.querySelectorAll('dialog[open]').length,
           headings: document.querySelectorAll('#heading').length,
           entering: panel.open && opacityFrames(panel),
-          outgoing: !!old && old.inert && old.ariaHidden === 'true' &&
-            getComputedStyle(old).pointerEvents === 'none' && opacityFrames(old),
+          outgoing:
+            !!old &&
+            old.inert &&
+            old.ariaHidden === 'true' &&
+            getComputedStyle(old).pointerEvents === 'none' &&
+            opacityFrames(old),
           copies: document.querySelectorAll('[data-panel-curtain]').length,
         }
       }
       const show = (id: string) => {
-        document.querySelector<HTMLButtonElement>('#'+id)!.click()
+        document.querySelector<HTMLButtonElement>('#' + id)!.click()
         return snapshot()
       }
       const enter = show('settings')
       const next = show('credits')
       const back = show('return')
       const close = show('done')
-      return {enter, next, back, close}
+      return { enter, next, back, close }
     })
     for (const [step, state] of Object.entries(result)) {
       expect(state.dialogs, step).toBe(step === 'close' ? 0 : 1)

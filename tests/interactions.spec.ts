@@ -35,6 +35,7 @@ test('home music can be muted by keyboard and settings expose credits and a trac
   await page.locator('#credits').click()
   await expect(heading(page)).toHaveText('The credits')
   await expect(panel(page).locator('dl')).toContainText(/Original idea\s*Dillon/)
+  await expect(panel(page).getByText('Yelling at the machines by Coalbucket.', { exact: true })).toBeVisible()
   await expect(panel(page).getByText('The fox has requested a recount.', { exact: true })).toBeVisible()
   await expect(panel(page).getByRole('link', { name: 'All music, sources and licences' })).toHaveAttribute(
     'href',

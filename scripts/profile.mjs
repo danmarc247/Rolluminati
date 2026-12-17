@@ -1,9 +1,10 @@
-import { chromium, firefox, expect } from '@playwright/test'
+import { chromium, firefox, webkit, expect } from '@playwright/test'
 
 // Run with the app serving at 5182. PROFILE_URL can point at a production preview.
 const url = process.env.PROFILE_URL || 'http://127.0.0.1:5182'
 const browsers = {
   firefox: { launcher: firefox, options: { firefoxUserPrefs: { 'media.volume_scale': '0.0' } } },
+  webkit: { launcher: webkit, options: {} },
   chromium: { launcher: chromium, options: { args: ['--mute-audio'] } },
 }
 const viewports = [
@@ -93,6 +94,25 @@ async function profile(browser, name, viewport) {
     hasTouch: true,
     deviceScaleFactor: Number(process.env.PROFILE_DPR || 1),
   })
+  // No player output during WebKit measurements. Keep the actual graph,
+  // decoders and transitions so their cost is included in frame timing.
+  if (name === 'webkit')
+    await context.addInitScript(() => {
+      const connect = AudioNode.prototype.connect
+      const sinks = new WeakMap()
+      AudioNode.prototype.connect = function (target, ...ports) {
+        if (this.context instanceof AudioContext && target === this.context.destination) {
+          if (!sinks.has(this.context)) {
+            const sink = this.context.createGain()
+            sink.gain.value = 0
+            connect.call(sink, target)
+            sinks.set(this.context, sink)
+          }
+          target = sinks.get(this.context)
+        }
+        return Reflect.apply(connect, this, [target, ...ports])
+      }
+    })
   const page = await context.newPage()
   const diagnostics = []
   const requests = []
@@ -157,6 +177,8 @@ async function profile(browser, name, viewport) {
     }
     const nightToDay = await transition(true)
     const dayToNight = await transition(false)
+    if (process.env.PROFILE_COVER_ONLY)
+      return { browser: name, viewport, startup, nightToDay, dayToNight, diagnostics }
 
     phase = 'match-entry'
     await beginFrames(page, 2400)

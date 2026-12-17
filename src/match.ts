@@ -144,18 +144,40 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     painted = 0
   const listeners = new AbortController()
   const opts = { signal: listeners.signal }
+  const idleSaves = typeof window.requestIdleCallback === 'function'
+  let pendingSave: number | undefined
+  function cancelSave() {
+    if (pendingSave === undefined) return
+    if (idleSaves) window.cancelIdleCallback(pendingSave)
+    else window.clearTimeout(pendingSave)
+    pendingSave = undefined
+  }
   function store() {
-    if (room || ended) return true
+    cancelSave()
+    if (room || ended || closed) return true
+    savedAt = performance.now()
     try {
       localStorage.setItem(key, JSON.stringify(game))
-      savedAt = performance.now()
       return true
     } catch {
       return false
     }
   }
+  function queueSave() {
+    if (pendingSave !== undefined) return
+    const saveLatest = () => {
+      pendingSave = undefined
+      store()
+    }
+    // Let the board paint before serializing a routine snapshot. Forced
+    // saves still cancel this job and write current state synchronously.
+    pendingSave = idleSaves
+      ? window.requestIdleCallback(saveLatest, { timeout: 500 })
+      : window.setTimeout(saveLatest, 40)
+  }
   function stop() {
     closed = true
+    cancelSave()
     listeners.abort()
     cancelAnimationFrame(frame)
     board.destroy()
@@ -179,12 +201,13 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     if (ended || closed) return
     if (room) {
       popup(
-        'Leave this duel?',
+        'Duel menu',
         `<div class="stack"><p>The clock is still running. Leaving ends the duel for both players.</p>
-        <button id="resume" class="action primary">Keep playing</button><button id="leave" class="action">Leave duel</button></div>`,
+        <button id="resume" class="action primary">Keep playing</button><button class="action" id="options">Settings</button><button id="leave" class="action">Leave duel</button></div>`,
         () => panel.close(),
       )
       on('#resume', () => panel.close())
+      on('#options', () => settings(pause, undefined, true))
       on('#leave', leave)
       return
     }
@@ -238,6 +261,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     store()
     sound.accent('round')
     sound.intensity(0.18)
+    sound.roundScore()
     const next = () => launch(() => play(game, home, me))
     function recap() {
       popup(
@@ -270,6 +294,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     recap()
   }
   function finish() {
+    cancelSave()
     ended = true
     panel.close()
     if (!room) {
@@ -411,8 +436,8 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
       if (now - painted >= 33 || s.phase === 'over') {
         painted = now
         render()
-      }
-      if (now - savedAt >= 1000) store()
+      } else if (s.phase === 'play') board.progress(s)
+      if (now - savedAt >= 1000) queueSave()
     }
     if (!paused && !ended && (!live || !room)) frame = requestAnimationFrame(loop)
   }

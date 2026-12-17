@@ -139,7 +139,6 @@
 }
 .faces .portrait + .portrait {
   opacity: 0;
-  transition: opacity 0.42s ease;
 }
 .top .faces .portrait + .portrait {
   opacity: 1;
@@ -651,11 +650,6 @@
 .slot.away svg {
   opacity: 0.2;
 }
-.slot.counter:enabled .tile {
-  outline: 2px solid #ffdc96;
-  outline-offset: 3px;
-  box-shadow: 0 0 20px #fbc46764;
-}
 .slot.counter:enabled small {
   color: #ffdc96;
 }
@@ -696,20 +690,8 @@
 #count b {
   display: grid;
   place-items: center;
-  width: 1.18em;
-  aspect-ratio: 1;
-  border: 1px solid #e0b576a8;
-  border-radius: 50%;
-  box-shadow:
-    0 0 30px #f4c88329,
-    inset 0 0 0 6px #191910b0;
-  font: 500 clamp(66px, 13dvh, 120px) / 1 'Grenze Gotisch';
-  color: var(--accent);
-  background: radial-gradient(#59412bfa, #151a13fa 74%);
-  padding-bottom: 0.075em;
-}
-#count b:empty {
-  visibility: hidden;
+  font: 400 clamp(50px, 9.75dvh, 93px) / 1 var(--display);
+  color: #ffe4a0;
 }
 .board.live .zone::before {
   animation: table-reveal 0.9s var(--out) both;

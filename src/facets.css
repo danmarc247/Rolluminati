@@ -1,0 +1,148 @@
+/* Coloured light belongs to the stone. No additional painted frame. */
+.tile.water,
+.jewel.grant-generic {
+  --gleam: #6ecbff;
+}
+.tile.grass,
+.jewel.heal {
+  --gleam: #61efb3;
+}
+.tile.electric,
+.jewel.wager {
+  --gleam: #ce96ff;
+}
+.tile.ground,
+.jewel.strike {
+  --gleam: #ffb862;
+}
+.tile.fire,
+.jewel.double,
+.jewel.grant-counter {
+  --gleam: #ff8266;
+}
+.tile.generic {
+  --gleam: #ffd39c;
+}
+.jewel.grant-random {
+  --gleam: #6ce3d3;
+}
+.board .slot.counter:enabled .tile,
+.edit-grid [aria-pressed='true'] .tile,
+.tutorial .spent .tile {
+  filter: brightness(1.22) saturate(1.14) drop-shadow(0 0 1px #fff3bb) drop-shadow(0 0 5px var(--gleam));
+  box-shadow:
+    inset 0 0 8px #fff1a855,
+    0 0 14px color-mix(in srgb, var(--gleam) 45%, transparent);
+}
+.edit-grid [aria-pressed='true']:not(:focus-visible) {
+  outline: none;
+  background: none;
+  box-shadow: none;
+}
+.board .slot.counter:enabled .tile:before,
+.edit-grid [aria-pressed='true'] .tile:before,
+.tutorial .spent .tile:before {
+  translate: none;
+  inset: 2%;
+  border-radius: 14%;
+  background:
+    linear-gradient(118deg, transparent 32%, #fff1c8b3 43%, transparent 52%) center/230% 100%,
+    radial-gradient(ellipse at 24% 14%, #fff5d5, transparent 22%),
+    radial-gradient(ellipse at 76% 88%, var(--gleam), transparent 25%);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  padding: clamp(2px, 0.55dvh, 4px);
+  opacity: 0.88;
+  animation: enamel-edge 4s infinite ease-in-out alternate;
+}
+@keyframes enamel-edge {
+  0% {
+    background-position:
+      0 0,
+      center,
+      center;
+    opacity: 0.42;
+  }
+  to {
+    background-position:
+      100% 0,
+      center,
+      center;
+    opacity: 0.97;
+  }
+}
+.board .slot.counter:enabled small {
+  color: #fff3c8;
+  text-shadow: 0 0 8px var(--brass);
+}
+.board .jewel.current:before {
+  filter: brightness(1.37) saturate(1.16) drop-shadow(0 0 1.5px #ffe2a5)
+    drop-shadow(0 0 6px var(--gleam, #ffa848));
+}
+.board .jewel .refraction {
+  pointer-events: none;
+  position: absolute;
+  inset: 4%;
+  transform: rotate(45deg);
+  border-radius: 15%;
+  box-shadow:
+    0 0 7px var(--gleam, #ffa848),
+    inset 0 0 4px #ffe8ac;
+  animation: facet 3.45s ease-in-out alternate infinite;
+}
+.board .jewel .refraction:after {
+  content: '';
+  position: absolute;
+  width: 54%;
+  height: 54%;
+  left: -24%;
+  top: -23%;
+  transform: rotate(-45deg);
+  background: radial-gradient(#fffde2, #ffe696 24%, transparent 71%);
+  clip-path: polygon(
+    45% 0,
+    55% 0,
+    60% 41%,
+    100% 48%,
+    100% 52%,
+    59% 59%,
+    54% 100%,
+    46% 100%,
+    41% 58%,
+    0 52%,
+    0 48%,
+    42% 41%
+  );
+}
+@keyframes facet {
+  0% {
+    opacity: 0.42;
+  }
+  to {
+    opacity: 0.96;
+  }
+}
+
+.board .slot {
+  transition: opacity 0.2s ease-out;
+}
+.board .slot .tile {
+  transition:
+    filter 0.25s ease,
+    box-shadow 0.22s ease,
+    transform 0.31s var(--out);
+}
+.board .slot.away .tile {
+  transition-duration: 0.18s, 0.15s, 0.2s;
+}
+.board .slot.away b {
+  animation: queue-arrive 0.18s ease-out;
+}
+@keyframes queue-arrive {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}

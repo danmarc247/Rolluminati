@@ -35,13 +35,17 @@ function crowdedHud(slotCount: 9 | 10 | 11) {
 async function startHud(page: Page, slotCount: 9 | 10 | 11) {
   const saved = crowdedHud(slotCount)
   expect(parseSoloSnapshot(saved, 4)).toBeTruthy()
+  await page.addInitScript(({ key, saved }) => localStorage.setItem(key, saved), { key: soloSaveKey, saved })
+  await page.goto('/')
+  await page.locator('#solo').click()
+  // Let the real clock finish the font prelude and open the resume dialog.
+  // Freeze only the duel so all browsers measure the same crowded layout.
+  const resume = page.locator('#continue')
+  await expect(resume).toBeVisible()
   const epoch = new Date('2026-01-01T00:00:00Z')
   await page.clock.install({ time: epoch })
   await page.clock.pauseAt(new Date(epoch.getTime() + 1000))
-  await page.addInitScript(({ key, saved }) => localStorage.setItem(key, saved), { key: soloSaveKey, saved })
-  await page.goto('/')
-  await page.locator('#solo').click({ force: true })
-  await page.locator('#continue').click({ force: true })
+  await resume.press('Enter')
   await expect(page.locator('.board')).toBeVisible()
   await page.clock.fastForward(3100)
   await expect(page.locator('.board')).toHaveClass(/\blive\b/)
@@ -85,6 +89,65 @@ async function inside(nodes: Locator, boundary: string) {
       ),
     )
     .toEqual([])
+}
+
+async function scorePlateInk(panels: Locator) {
+  const readings = await panels.evaluateAll(async (plates) => {
+    await document.fonts.ready
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')!
+    function ink(node: HTMLElement) {
+      const css = getComputedStyle(node)
+      ctx.font = `${css.fontStyle} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}`
+      const metrics = ctx.measureText(node.textContent ?? '')
+      // An empty inline block with zero height ends at the actual CSS baseline.
+      const probe = document.createElement('i')
+      probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline;padding:0;margin:0'
+      node.append(probe)
+      const baseline = probe.getBoundingClientRect().bottom
+      probe.remove()
+      return {
+        top: baseline - metrics.actualBoundingBoxAscent,
+        bottom: baseline + metrics.actualBoundingBoxDescent,
+      }
+    }
+
+    return plates.map((panel) => {
+      const metal = getComputedStyle(panel, '::before')
+      const box = panel.getBoundingClientRect()
+      const origin = box.top + Number.parseFloat(metal.top)
+      const height = Number.parseFloat(metal.height)
+      const start = Number.parseFloat(metal.getPropertyValue('--gy1'))
+      const crop = Number.parseFloat(metal.getPropertyValue('--gh'))
+      // Atlas rows along the straight, center section of both score panels.
+      // Keep ink clear of the lower edge of the top lip and the upper edge below.
+      const upper = origin + ((594 - start) * height) / crop
+      const lower = origin + ((706 - start) * height) / crop
+      const name = panel.querySelector<HTMLElement>('small')!
+      const time = panel.querySelector<HTMLElement>('span')!
+      const total = panel.querySelector<HTMLElement>('b')!
+      const title = ink(name)
+      const seconds = ink(time)
+      const digits = ink(total)
+      return {
+        label: name.textContent,
+        upperGap: Math.min(title.top, digits.top) - upper,
+        lowerGap: lower - Math.max(seconds.bottom, digits.bottom),
+        lineGap: seconds.top - title.bottom,
+        nameTop: title.top - upper,
+        secondsBottom: lower - seconds.bottom,
+        digitsBottom: lower - digits.bottom,
+      }
+    })
+  })
+
+  expect(readings).toHaveLength(2)
+  for (const result of readings) {
+    const message = JSON.stringify(result)
+    expect.soft(result.upperGap, message).toBeGreaterThanOrEqual(2.5)
+    expect.soft(result.lowerGap, message).toBeGreaterThanOrEqual(2.5)
+    expect.soft(result.lineGap, message).toBeGreaterThanOrEqual(1)
+  }
 }
 
 async function separated(nodes: Locator, axis: 'x' | 'y') {
@@ -144,6 +207,7 @@ for (const [width, height, slotCount] of [
           table.locator('.fighter .caption, .fighter > b, .hp, .total small, .total span, .total b'),
           '.table',
         )
+        await scorePlateInk(table.locator('.total'))
         await inside(header.locator('.carry span, #gem-label'), '.jewels')
         await separated(header.locator('.carry.mine, #gem-label, .carry.theirs'), 'x')
         await separated(board.locator('.gem-heading, #timeline, .reward-place'), 'y')
@@ -164,7 +228,7 @@ for (const [width, height, slotCount] of [
         await inside(items.locator('button, small'), '.hand')
         await inside(board.locator('.hand'), '.table')
         await separated(board.locator('.zone, .hand'), 'y')
-        if (palette === 'night') await board.locator('#light').click({ force: true })
+        if (palette === 'night') await board.locator('#light').press('Enter')
       }
     })
   })

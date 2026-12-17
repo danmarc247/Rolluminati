@@ -162,3 +162,13 @@ test('knockout clears the save and rematch resets damage, hand and timer', async
   await expect(page.locator('.slot:enabled')).toHaveCount(8)
   await expect(page.locator('#clock')).toHaveText('1:00')
 })
+
+test('the enabled elemental counter catches light and its rim clears on use', async ({ page }) => {
+  await load(page, heldGem('grant-generic', 1))
+  const slot = page.locator('.slot.electric')
+  await expect(slot).toBeEnabled()
+  await expect(slot.locator('.tile')).toHaveCSS('filter', /drop-shadow/)
+  await slot.click({ force: true })
+  await expect(slot).toBeDisabled()
+  await expect(slot.locator('.tile')).not.toHaveCSS('filter', /drop-shadow/)
+})

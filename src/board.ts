@@ -3,15 +3,17 @@ import { counterTarget, queueFull, scores } from './engine'
 import { icon, names, muteStroke, portrait, rewardName, tile } from './art'
 import { get, many, on, stage, write } from './ui'
 import { inscribe, scatter } from './lettering'
+import { expression, react, veil } from './expression'
 import { sound } from './sound'
 import { prefs, save } from './preferences'
 import type { mountDice } from './dice'
+import './dice-motion.css'
 
 const fieldImage = (field: string) => `var(--felt-${field})`
 const seconds = (ms: number) => (ms / 1000).toFixed(1)
 const team = (mine: boolean) => (mine ? 'mine' : 'theirs')
 const player = (id: number, mine: boolean) => `<div class="fighter ${team(mine)}">
-  <div class="faces">${portrait(id)}${portrait(id)}<em></em></div>
+  <div class="faces">${portrait(id)}${portrait(id)}${veil}<em></em></div>
   <div class="caption">${mine ? 'You' : names[id]}</div><div class="hp"><i></i></div><b>100 HP</b>
 </div>`
 
@@ -65,6 +67,8 @@ export class Board {
   private gemKey = ''
   private trayKey = ''
   private itemKey = ''
+  private health: { label: HTMLElement; bar: HTMLElement }[]
+  private lastArc = -1
   private wagerKey = ''
   private lastEvent?: number
   private faces: Pair<number> = [0, 0]
@@ -87,7 +91,7 @@ export class Board {
     stage.innerHTML = `<section class="board" data-field="${prefs.field}" data-light="${prefs.cover === 'vitrail' ? 'day' : 'night'}">
       <div class="felt" style="background-image:${fieldImage(prefs.field)}"></div><div class="table">
         <header class="rail">
-         <button id="pause" aria-label="${online ? 'Leave room' : 'Pause duel'}">${icon(online ? 'exit' : 'pause')}</button>
+         <button id="pause" aria-label="Menu · ${online ? 'Room settings and exit' : 'Pause duel'}" aria-haspopup="dialog"><span>Menu</span></button>
          <span class="eyebrow" id="round"></span>
          <time id="clock">1:00</time>
          <button id="light" aria-label="Switch to ${prefs.cover === 'vitrail' ? 'night' : 'day'}"></button><button id="music" aria-label="${prefs.music ? 'Mute' : 'Play'} music">${muteStroke}</button>
@@ -121,7 +125,14 @@ export class Board {
       </div>
       <div id="curtain"><div id="count" role="status" aria-atomic="true">
         <span class="eyebrow">${this.localName} &amp; ${this.remoteName}</span>
-        <b></b><span>${online ? 'Lead for longer to win the gem' : 'Queue up to three dice'}</span>
+        <div class="chronometer">
+          <svg aria-hidden="true" viewBox="0 0 120 120">
+            <circle class="graduations" cx="60" cy="60" r="52" pathLength="60"/>
+            <circle class="escapement" cx="60" cy="60" r="49" pathLength="1"/>
+            <path class="crown" d="M56 12 L60 8 L64 12 L60 16 Z M58 106 L60 104 L62 106 L60 108 Z"/>
+          </svg>
+          <b></b>
+        </div><span>${online ? 'Lead for longer to win the gem' : 'Queue up to three dice'}</span>
       </div></div>
       <div id="wager" hidden></div>
     </section>`
@@ -130,6 +141,7 @@ export class Board {
     this.tray = get('.tray', this.root)
     this.lanes = [get('.lane.mine', this.root), get('.lane.theirs', this.root)]
     this.portraitNodes = many('.fighter', this.root)
+    this.health = this.portraitNodes.map((node) => ({ label: get('b', node), bar: get('.hp i', node) }))
     this.timeline = get('#timeline', this.root)
     this.clock = get('#clock', this.root)
     this.round = get('#round', this.root)
@@ -191,18 +203,38 @@ export class Board {
       })
   }
   countdown(n: number) {
-    this.curtain.hidden = n === 0
-    if (!n) return
+    if (!n) {
+      if (prefs.reduce || document.hidden) this.curtain.hidden = true
+      else {
+        const release = this.curtain.animate(
+          [
+            { opacity: 1, scale: 1 },
+            { opacity: 0, scale: 1.04 },
+          ],
+          { duration: 420, easing: 'cubic-bezier(.27,.58,.25,1)', fill: 'forwards' },
+        )
+        release.onfinish = () => {
+          this.curtain.hidden = true
+        }
+      }
+      return
+    }
     write(this.countdownDigit, n)
-    if (!prefs.reduce)
-      this.countdownDigit.animate(
-        [
-          { opacity: 0, transform: 'scale(.84)' },
-          { opacity: 1, transform: 'scale(1)', offset: 0.28 },
-          { opacity: 0.85, transform: 'scale(1.025)' },
-        ],
-        { duration: 890, easing: 'ease-out' },
-      )
+    if (prefs.reduce) return
+    // Keep the metal case fixed. The hand completes one circuit per note.
+    get('.escapement', this.curtain).animate([{ strokeDashoffset: '0' }, { strokeDashoffset: '1' }], {
+      duration: 1000,
+      easing: 'linear',
+    })
+    this.countdownDigit.animate(
+      [
+        { opacity: 0, translate: '0 6%', scale: 0.88 },
+        { opacity: 1, translate: '0 0', scale: 1, offset: 0.28 },
+        { opacity: 1, translate: '0 0', scale: 1.025, offset: 0.63 },
+        { opacity: 0, translate: '0 -5%', scale: 1.11 },
+      ],
+      { duration: 1000, easing: 'ease-in-out', fill: 'both' },
+    )
   }
   destroy() {
     this.renderer?.destroy()
@@ -240,6 +272,23 @@ export class Board {
         )
       } else {
         flash.style.opacity = '1'
+      }
+    }
+    if (e.side !== null) {
+      const actor = this.portraitNodes[local ? 0 : 1],
+        opponent = this.portraitNodes[local ? 1 : 0]
+      if (e.kind === 'throw' || e.kind === 'roll') {
+        react(actor, 'cast')
+        react(opponent, 'watch')
+      }
+      if (e.kind === 'counter' || e.kind === 'stolen') {
+        react(actor, 'claim')
+        react(opponent, 'answer')
+      }
+      if (e.kind === 'heal' || e.kind === 'prize') react(actor, 'heal')
+      if (e.kind === 'hit') {
+        react(actor, 'claim')
+        react(opponent, 'hit')
       }
     }
     switch (e.kind) {
@@ -341,15 +390,27 @@ export class Board {
     if (next !== this.faces[i]) {
       this.faces[i] = next
       if (next !== 0) sound.whisper(Number(get('.portrait', fighter).dataset.animal))
-      const layers = many('.portrait', fighter)
-      const top = fighter.classList.toggle('top')
-      layers[Number(top)].dataset.face = String(next)
+      expression(fighter, next)
       fighter.dataset.mood = ['calm', 'dominant', 'hurt', 'battered'][next]
     }
-    const label = get('b', fighter)
+    const { label, bar } = this.health[i]
     if (label.textContent !== hp + ' HP') {
       inscribe(label, hp + ' HP')
-      get('.hp i', fighter).style.transform = 'scaleX(' + hp / 100 + ')'
+      bar.style.transform = 'scaleX(' + hp / 100 + ')'
+    }
+  }
+  // Bind these few moving marks to the display clock. Structural work such as
+  // rebuilding the queue and evaluating counters stays on the HUD cadence.
+  progress(s: State) {
+    for (const die of s.dice) {
+      const life = this.spots.get(die.id)?.life
+      if (life)
+        life.style.transform = 'scaleX(' + Math.max(0, (die.expires - s.elapsed) / 10000).toFixed(4) + ')'
+    }
+    const position = Math.min(100, Math.max(0, (s.elapsed - s.segment * 10000) / 100))
+    if (Math.abs(position - this.lastArc) >= 0.3 || (position === 100 && this.lastArc !== 100)) {
+      this.dialArc.style.strokeDashoffset = position.toFixed(2)
+      this.lastArc = position
     }
   }
   paint(s: State, live: boolean) {
@@ -366,7 +427,18 @@ export class Board {
     const liveTime = Math.max(0, 60000 - s.elapsed)
     const remain = Math.max(0, (s.segment + 1) * 10000 - s.elapsed)
     const sec = Math.ceil(liveTime / 1000)
-    write(this.clock, sec === 60 ? '1:00' : '0:' + String(sec).padStart(2, '0'))
+    const stamp = sec === 60 ? '1:00' : '0:' + String(sec).padStart(2, '0')
+    if (this.clock.textContent !== stamp) {
+      write(this.clock, stamp)
+      if (!prefs.reduce)
+        this.clock.animate(
+          [
+            { opacity: 0.81, translate: '0 .04em' },
+            { opacity: 1, translate: '0 0' },
+          ],
+          { duration: 320, easing: 'ease-out' },
+        )
+    }
     write(this.round, 'Round ' + s.round)
     const gems = s.gems.map((g) => g.reward + g.winner).join('.') + s.segment
     if (gems !== this.gemKey) {
@@ -388,7 +460,7 @@ export class Board {
           const outcome =
             status === 'mine' ? 'you claimed' : status === 'theirs' ? `${this.remoteName} claimed` : status
           const label = `${i + 1} · ${rewardName[g.reward]} · ${outcome} ${purity}${purity ? ' · ' + g.grade : ''}`
-          return `<div class="jewel ${status} ${g.reward}" role="listitem" aria-label="${label}" title="${label}">${icon(g.reward)}<small>${purity}</small></div>`
+          return `<div class="jewel ${status} ${g.reward}" role="listitem" aria-label="${label}" title="${label}">${icon(g.reward)}${status === 'current' ? '<i class="refraction" aria-hidden="true"></i>' : ''}<small>${purity}</small></div>`
         })
         .join('')
     }
@@ -407,7 +479,6 @@ export class Board {
     this.ownership[0].style.transform = 'scaleX(' + gem.control[mine] / 10 + ')'
     this.ownership[1].style.transform = 'scaleX(' + gem.control[enemy] / 10 + ')'
     write(this.dialNumbers, seconds(remain))
-    this.dialArc.style.strokeDashoffset = String(100 - remain / 100)
     const lead =
       leading === 0
         ? s.dice.length
@@ -545,17 +616,14 @@ export class Board {
         b.classList.toggle('counter', !!counterTarget(s, mine, s.trays[mine][this.traySlots[i]])),
       )
     }
-    for (const die of s.dice) {
-      const life = this.spots.get(die.id)?.life
-      if (life) life.style.transform = 'scaleX(' + Math.max(0, (die.expires - s.elapsed) / 10000) + ')'
-    }
+    this.progress(s)
     const full = queueFull(s)
     this.slots.forEach((button, i) => {
       const slot = this.traySlots[i]
       const spent = s.spent[mine].includes(slot)
       const blocked = (!playing && !reserve) || spent || full
       if (button.disabled !== blocked) button.disabled = blocked
-      button.classList.toggle('away', spent)
+      if (spent !== button.classList.contains('away')) button.classList.toggle('away', spent)
       const waiting = spent && pending.some((d) => d.side === mine && d.slot === slot)
       write(this.cooldowns[i], waiting ? '…' : '')
     })
@@ -564,20 +632,29 @@ export class Board {
     if (this.itemKey !== itemKey) {
       this.itemKey = itemKey
       const label = s.charm[mine] ? `Charm · ${s.charm[mine]}` : ''
-      this.items.innerHTML =
-        `<small>${label}</small>` +
-        inventory
-          .map((item, slot) => {
-            const locked =
-              !playing ||
-              item === 'feather' ||
-              (item === 'potion' && s.hp[mine] === 100) ||
-              (item === 'charm' && s.charm[mine]) ||
-              (item === 'void' && full)
-            return `<button data-use="${slot}" data-item="${item}" ${locked ? 'disabled' : ''}><i class="token" aria-hidden="true"></i>${item}</button>`
-          })
-          .join('')
-      many('[data-use]', this.items).forEach((b, slot) => (b.onclick = () => this.act({ type: 'use', slot })))
+      if (!this.items.firstElementChild) this.items.append(document.createElement('small'))
+      write(this.items.firstElementChild as HTMLElement, label)
+      inventory.forEach((item, slot) => {
+        let button = this.items.children[slot + 1] as HTMLButtonElement | undefined
+        if (button?.dataset.item !== item) {
+          const next = document.createElement('button')
+          next.dataset.use = String(slot)
+          next.dataset.item = item
+          next.innerHTML = `<i class="token" aria-hidden="true"></i>${item}`
+          next.onclick = () => this.act({ type: 'use', slot })
+          if (button) button.replaceWith(next)
+          else this.items.append(next)
+          button = next
+        }
+        const locked =
+          !playing ||
+          item === 'feather' ||
+          (item === 'potion' && s.hp[mine] === 100) ||
+          (item === 'charm' && !!s.charm[mine]) ||
+          (item === 'void' && full)
+        if (button.disabled !== locked) button.disabled = locked
+      })
+      while (this.items.childElementCount > inventory.length + 1) this.items.lastElementChild!.remove()
     }
     this.wager(s, live)
   }
@@ -586,6 +663,42 @@ export class Board {
     if (button && !button.disabled) this.act({ type: 'throw', slot: this.traySlots[i] })
   }
   private syncDice(dice: Die[], flight?: { duration: number; remain: number }) {
+    const ids = new Set(dice.map((die) => die.id))
+    const animateExit = !prefs.reduce && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    // Sample all outgoing positions before removing anything from the flex lanes.
+    // These snapshots are decorative only and never match live dice selectors.
+    const exits = animateExit
+      ? [...this.spots]
+          .filter(([id]) => id > 0 && !ids.has(id))
+          .map(([, spot]) => ({
+            box: spot.die.getBoundingClientRect(),
+            color: spot.node.classList[1],
+            pips: spot.pips.textContent,
+          }))
+      : []
+    if (exits.length) {
+      const surface = this.surface.getBoundingClientRect()
+      const fragment = document.createDocumentFragment()
+      for (const { box, color, pips } of exits) {
+        if (!box.width || !box.height) continue
+        const ghost = document.createElement('div')
+        ghost.className = 'dice-dissolve ' + color
+        ghost.ariaHidden = 'true'
+        ghost.style.left = box.left - surface.left + 'px'
+        ghost.style.top = box.top - surface.top + 'px'
+        ghost.style.width = box.width + 'px'
+        ghost.style.height = box.height + 'px'
+        ghost.style.setProperty('--exit-face-size', box.width + 'px')
+        const face = document.createElement('span')
+        face.textContent = pips
+        ghost.append(face)
+        const remove = () => ghost.remove()
+        ghost.addEventListener('animationend', remove, { once: true })
+        ghost.addEventListener('animationcancel', remove, { once: true })
+        fragment.append(ghost)
+      }
+      this.surface.append(fragment)
+    }
     // Keep the landing node through the reveal. Replacing it would replay
     // the native throw animation on browsers without WebGL.
     for (const die of dice) {
@@ -598,7 +711,6 @@ export class Board {
       this.spots.delete(moving)
       this.spots.set(die.id, current)
     }
-    const ids = new Set(dice.map((die) => die.id))
     for (const [id, spot] of this.spots) {
       if (ids.has(id)) continue
       spot.node.remove()
@@ -648,7 +760,7 @@ export class Board {
         }
       }
     }
-    this.renderer?.update(dice, this.me, flight)
+    this.renderer?.update(dice, this.me, flight, animateExit)
   }
   private wager(s: State, live: boolean) {
     const w = s.wager

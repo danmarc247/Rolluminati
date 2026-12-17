@@ -6,7 +6,7 @@
 .board .jewel:before,
 .board .total:before,
 .board .beat:before,
-.board #count b:before,
+.board .chronometer:before,
 .options .playlist:after,
 .options #gallery:after,
 .ownership:before,
@@ -35,7 +35,7 @@
     filter 0.6s,
     scale 0.55s;
 }
-.rail #pause[aria-label='Leave room'] {
+.rail #pause[aria-label*='Room'] {
   --gx1: 515;
 }
 .rail #pause svg {
@@ -267,7 +267,7 @@ dialog .level {
   line-height: 1.08;
 }
 .board .beat:before,
-.board #count b:before {
+.board .chronometer:before {
   --gx1: 5;
   --gy1: 971;
   --gw: 522;
@@ -277,15 +277,8 @@ dialog .level {
   mask: none;
   box-shadow: none;
 }
-.board #count b {
-  position: relative;
-  isolation: isolate;
-  box-shadow: none;
-  background: none;
-  border: 0;
-}
-.board #count b:before {
-  inset: -21%;
+.board .chronometer:before {
+  inset: -7%;
   z-index: -1;
 }
 .board .dial {
@@ -372,11 +365,6 @@ dialog .level {
 .board .hp,
 .board .life {
   border-radius: 3px;
-}
-.board .slot.counter:enabled .tile {
-  outline: 1px solid #ffdc96;
-  outline-offset: 2px;
-  box-shadow: 0 0 14px #fbc46760;
 }
 .board .stake {
   background:

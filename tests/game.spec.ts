@@ -233,7 +233,10 @@ test('private duel connects two players and synchronizes throws and leaving', as
   await expect(landed(page)).toHaveCount(2)
   await expect(landed(guest)).toHaveCount(2)
 
-  await guest.locator('#pause').click()
+  await guest.getByRole('button', { name: /Menu · Room/ }).click()
+  await guest.locator('#options').click()
+  await expect(guest.locator('#cpu-difficulty')).toBeHidden()
+  await guest.locator('#done').click()
   await guest.locator('#leave').click()
   await expect(guest.locator('.board')).not.toBeVisible()
   await expect(page.locator('.board')).not.toBeVisible()

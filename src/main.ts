@@ -1,4 +1,5 @@
 import { prelude } from './prelude'
+import { gild } from './gilding'
 import '@fontsource/cormorant-garamond/latin-700.css'
 import '@fontsource/cormorant-garamond/latin-600-italic.css'
 import '@fontsource/alegreya-sans/latin-500.css'
@@ -20,8 +21,10 @@ import { tutorial } from './tutorial'
 import { atelier } from './atelier'
 import './landscape.css'
 import './hud.css'
+import './timepiece.css'
+import './facets.css'
+import './typography.css'
 
-const phone = matchMedia('(max-aspect-ratio: 1/1)')
 // The first reveal is always candlelight. A choice in the Atelier lasts for the session.
 prefs.cover = 'nocturne'
 if (prefs.field === 'glass') prefs.field = 'eclipse'
@@ -42,7 +45,7 @@ export function home() {
   stage.innerHTML = `<section class="cover ${day ? 'day' : ''} ${paired ? 'paired' : ''}" aria-labelledby="name">
     <h1 class="sr" id="name">Rolluminati</h1>
     <div class="paper">${scene(paired ? 'opening' : prefs.cover)}${paired ? scene('vitrail') : ''}
-      ${paired ? '<i class="glint"></i><div class="nightlight"><i class="flame"></i><i class="halo"></i></div>' : ''}
+      ${paired ? '<div class="nightlight"><i class="flame"></i><i class="halo"></i></div>' : ''}
     </div>
     <div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, i) => `<i style="left:${((i * 37) % 95) + 2}%;top:${((i * 61) % 95) + 3}%;animation-delay:-${i * 0.77}s;animation-duration:${7 + (i % 9)}s"></i>`).join('')}</div>
     <nav class="invitation" aria-label="Main menu">
@@ -115,9 +118,12 @@ export function home() {
       paper.innerHTML =
         scene('opening') +
         scene('vitrail') +
-        '<i class="glint"></i><div class="nightlight"><i class="flame"></i><i class="halo"></i></div>'
+        '<div class="nightlight"><i class="flame"></i><i class="halo"></i></div>'
       animateCover(cover)
       lake(cover)
+      cover
+        .querySelectorAll<HTMLImageElement>('.paper picture img')
+        .forEach((image, index) => gild(image, index === 1))
       previous.style.zIndex = '2'
       paper.append(previous)
       paired = true
@@ -152,20 +158,10 @@ export function home() {
   if (paired) {
     animateCover(cover)
     lake(cover)
+    cover
+      .querySelectorAll<HTMLImageElement>('.paper picture img')
+      .forEach((image, index) => gild(image, index === 1))
   }
-  const track = (e: PointerEvent) => {
-    if (prefs.reduce) return
-    const box = cover.getBoundingClientRect()
-    const x = (e.clientX - box.left) / box.width,
-      y = (e.clientY - box.top) / box.height
-    cover.style.setProperty(
-      '--gx',
-      Math.min(1, Math.max(-1, (x - (phone.matches ? 0.5 : 0.26)) * 3)).toFixed(2),
-    )
-    cover.style.setProperty('--gy', Math.min(1, Math.max(-1, (y - 0.31) * 3)).toFixed(2))
-  }
-  cover.onpointermove = track
-  cover.onpointerdown = track
 }
 prelude(() => {
   home()

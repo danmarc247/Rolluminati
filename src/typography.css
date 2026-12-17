@@ -1,0 +1,113 @@
+@media (orientation: portrait) {
+  .board :is(#clock, .dial b, .total b, .bet-total, .bet-rolls) {
+    font-kerning: normal;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -.025em;
+  }
+
+  .board :is(#round, #gem-label) {
+    letter-spacing: .13em;
+  }
+
+  .board .fighter > b {
+    letter-spacing: .035em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .board .total > b {
+    letter-spacing: -.04em;
+  }
+
+  .board :is(#lead, #flash) {
+    line-height: 1.24;
+    letter-spacing: .008em;
+  }
+
+  .board .item-band {
+    column-gap: clamp(7px, 2.25vw, 13px);
+  }
+
+  .board #items small:not(:empty) {
+    white-space: nowrap;
+    margin-inline-end: 2px;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .board .tray .slot small {
+    line-height: 1.12;
+  }
+
+  .board .stake h2 {
+    line-height: 1.08;
+    letter-spacing: -.022em;
+    margin-block: 6px 5px;
+  }
+
+  .board .stake .bet-total > span {
+    font-size: .73em;
+  }
+
+  .board .stake:has(#accept) .bet-total > span {
+    font: 700 .38em/1.1 var(--body);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    vertical-align: .28em;
+  }
+
+  .board .stake .vitals,
+  .board .stake .eyebrow {
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .board .stake p {
+    line-height: 1.23;
+    text-wrap: pretty;
+  }
+
+  .board .stake small {
+    line-height: 1.2;
+  }
+
+  .board .stake .choices .action {
+    line-height: 1.08;
+    padding-block: 2px 3px;
+  }
+
+  #panel article > #heading {
+    font-kerning: normal;
+    letter-spacing: -.022em;
+    line-height: 1.13;
+  }
+
+  #panel article p {
+    line-height: 1.29;
+  }
+
+  #panel .item-list strong {
+    line-height: 1.03;
+  }
+
+  #panel .item-list small {
+    margin-top: 3px;
+    line-height: 1.19;
+    text-wrap: pretty;
+  }
+
+  #panel article:has(.item-list) {
+    padding-block-end: max(18px, 2.15dvh);
+  }
+
+  #panel .outcome > strong {
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: .02em;
+  }
+
+  #panel .options :is(.row, .level) {
+    line-height: 1.12;
+  }
+
+  #panel .options #track {
+    line-height: 1.2;
+    text-wrap: pretty;
+  }
+}

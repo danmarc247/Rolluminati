@@ -40,7 +40,7 @@ function updateTitle() {
 }
 window.addEventListener('rolluminati-track', updateTitle)
 
-export function settings(back: () => void, gallery?: () => void) {
+export function settings(back: () => void, gallery?: () => void, online = false) {
   sound.latch(true)
   function show() {
     let leaving = false
@@ -85,6 +85,7 @@ export function settings(back: () => void, gallery?: () => void) {
       get('#skill').textContent = skill
       level.setAttribute('aria-valuetext', skill)
     }
+    if (online) get('.level', panel).hidden = true
     level.oninput = () => {
       prefs.difficulty = difficulties[level.valueAsNumber]
       updateLevel()
@@ -125,7 +126,7 @@ export function settings(back: () => void, gallery?: () => void) {
           `<div class="stack credits">
       <dl><dt>Original idea</dt><dd>Dillon</dd><dt>Art direction</dt><dd>Dillon</dd>
       <dt>Tailor to the raven</dt><dd>Dillon</dd><dt>Understudy for the moon</dt><dd>Dillon</dd>
-      <dt>Everything else</dt><dd>Dillon</dd></dl>
+      <dt>Everything else</dt><dd>Dillon</dd></dl><p>Yelling at the machines by Coalbucket.</p>
       <p><em>The fox has requested a recount.</em></p>${fleuron}
       <p>Ten pieces in each salon, including Erik Satie’s <em>Ogive No. 1</em> and Scott Joplin’s <em>Peacherine Rag</em>.</p>
       <p>Performances use samples adapted from Alexander Holm’s <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano</a> under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Dice recordings by Kenney, CC0.</p>

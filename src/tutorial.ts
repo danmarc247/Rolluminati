@@ -21,15 +21,40 @@ const prizes: Record<Item, string> = {
 const button = (id: string, label: string, primary = true, disabled = false) =>
   `<button id="tutorial-${id}" type="button" class="action${primary ? ' primary' : ''}"${disabled ? ' disabled' : ''}>${label}</button>`
 
-function die(element: Element, value: number) {
-  return `<span class="tutorial-die">${tile(element)}<b>${value}</b></span>`
+const pipPositions = [[], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]]
+
+function die(element: Element, value: number, emptyLabel = 'No active die') {
+  const shape = pipPositions[value]
+    .map((position) => `<i style="grid-area:${Math.ceil(position / 3)} / ${((position - 1) % 3) + 1}"></i>`)
+    .join('')
+  const label = value ? `${element} die showing ${value}` : emptyLabel
+  return `<span class="tutorial-die ${element}" role="img" aria-label="${label}">${value ? icon(element) : ''}${shape}</span>`
 }
 
 function duel(player: string, opponent: string) {
   return `<div class="tutorial-duel">
     <div class="tutorial-duelist">${portrait(0)}<span>You</span>${player}</div>
+    ${icon('swap')}
     <div class="tutorial-duelist">${portrait(1)}<span>Raven</span>${opponent}</div>
   </div>`
+}
+
+function jewelTrail(id: string, size: number, label: string) {
+  return `<div id="${id}" class="tutorial-jewels" role="progressbar"
+    aria-label="${label}" aria-valuemin="0" aria-valuemax="${size}" aria-valuenow="0">
+    ${'<i aria-hidden="true"></i>'.repeat(size)}</div>`
+}
+
+function lightJewels(track: HTMLElement, value: number, description: string) {
+  const max = Number(track.getAttribute('aria-valuemax'))
+  track.setAttribute('aria-valuenow', String(Math.min(value, max)))
+  track.setAttribute('aria-valuetext', description)
+  track.toggleAttribute('data-over', value > max)
+  for (const [index, jewel] of [...track.children].entries()) jewel.toggleAttribute('data-lit', index < value)
+}
+
+function throwWells(rolls: number[] = []) {
+  return Array.from({ length: 3 }, (_, slot) => die('generic', rolls[slot] ?? 0, 'Unused roll')).join('')
 }
 
 export function tutorial(back: () => void, play: () => void): void {
@@ -50,16 +75,16 @@ export function tutorial(back: () => void, play: () => void): void {
   function render(html: string) {
     popup(
       titles[lesson],
-      `<div class="tutorial">
-      ${html}${fleuron}
-    </div>`,
+      `<div class="tutorial">${html}${fleuron}</div>`,
       exit,
       `Tutorial · ${lesson + 1} of ${titles.length}`,
     )
   }
 
   function result(message: string, controls: string, focus: string) {
-    write(get('.tutorial-result', panel), message)
+    const note = get('.tutorial-result', panel)
+    write(note, message)
+    note.classList.add('settled')
     const actions = get('.tutorial-actions', panel)
     actions.innerHTML = controls
     get(`#tutorial-${focus}`, actions).focus()
@@ -85,11 +110,11 @@ export function tutorial(back: () => void, play: () => void): void {
   }
 
   function throwLesson() {
-    render(`<p>Start each round with eight dice. A throw spends its slot and queues a roll of 1–6. Only one die rolls at a time.</p>
+    render(`<p>You start each round with eight dice. Choose one to roll. Throws wait their turn, and each slot can be used once per round.</p>
       <div class="tutorial-tray" role="group" aria-label="Practice tray">
         ${defaultTray.map((element, slot) => `<button type="button" data-slot="${slot}" aria-label="Throw ${element} die ${slot + 1}">${tile(element)}</button>`).join('')}
       </div>
-      <p class="tutorial-result" role="status">Pick a die to throw.</p>
+      <p class="tutorial-result" role="status">Choose a die to begin.</p>
       <div class="tutorial-actions"></div>`)
     for (const [slot, element] of defaultTray.entries()) {
       on(
@@ -104,7 +129,7 @@ export function tutorial(back: () => void, play: () => void): void {
           for (const option of panel.querySelectorAll<HTMLButtonElement>('button[data-slot]'))
             option.disabled = true
           result(
-            `You rolled ${scores(game)[0]}. The die counts for ten seconds. Its slot stays spent when the die expires.`,
+            `You rolled ${scores(game)[0]}. It counts toward your score for ten seconds. You’ll get that slot back next round.`,
             button('next', 'Next lesson'),
             'next',
           )
@@ -117,10 +142,10 @@ export function tutorial(back: () => void, play: () => void): void {
 
   function counterLesson() {
     throwPractice(1, 1, five)
-    render(`<p>Elemental attacks happen at the contact edge. Water beats Fire. A chain of matching dice can reach the rival at its far end.</p>
-      ${duel('<b>0</b>', die('fire', scores(game)[1]))}
+    render(`<p>Water beats Fire when the two dice meet. A chain of matching dice can carry that attack through to the rival at the far end.</p>
+      ${duel(die('generic', 0), die('fire', scores(game)[1]))}
       <div class="tutorial-cycle">${cycle()}</div>
-      <p class="tutorial-result" role="status">A Generic die is immune to counters and breaks chains.</p>
+      <p class="tutorial-result" role="status">A Generic die stops a chain and can’t be countered.</p>
       <div class="tutorial-actions">${button('water', `${icon('water')} Throw Water`)}</div>`)
     on(
       '#tutorial-water',
@@ -134,7 +159,7 @@ export function tutorial(back: () => void, play: () => void): void {
           die('fire', scores(game)[1]),
         )
         result(
-          `Raven’s Fire drops from ${before} to ${scores(game)[1]}. A favorable contact removes one pip.`,
+          `Raven’s Fire drops from ${before} to ${scores(game)[1]}. Your Water knocked off a pip.`,
           button('next', 'Next lesson'),
           'next',
         )
@@ -153,12 +178,12 @@ export function tutorial(back: () => void, play: () => void): void {
 
   function gemLesson() {
     placeFirstGem('grant-generic')
-    render(`<p>Each second, the higher active total earns one point of control. The player ahead after ten seconds claims the gem. After six gems, a new round clears the board and refills both trays.</p>
+    render(`<p>Each second, the higher dice total earns control. Lead for longer to claim the gem. After six gems, a new round clears the board and refills both trays.</p>
       <div class="tutorial-gem">
         <span class="tutorial-sigil">${icon('grant-generic')}</span>
         <span>Generic die</span>
+        ${jewelTrail('tutorial-control', 10, 'Time in control')}
       </div>
-      <div class="tutorial-time"><progress aria-label="Time in control" max="10" value="0"></progress><span>0 / 10 s</span></div>
       <p class="tutorial-result" role="status">Throw before the practice clock starts.</p>
       <div class="tutorial-actions">${button('gem', 'Throw and start clock')}</div>`)
     on(
@@ -168,20 +193,17 @@ export function tutorial(back: () => void, play: () => void): void {
         start.disabled = true
         act(game, 0, { type: 'throw', slot: 0 }, six)
         sound.cue('throw')
-        const progress = get<HTMLProgressElement>('.tutorial-time progress', panel)
-        write(
-          get('.tutorial-result', panel),
-          'Watch how often your dice lead when the clock samples the board.',
-        )
+        const progress = get('#tutorial-control', panel)
+        write(get('.tutorial-result', panel), 'A jewel lights each second your dice lead.')
         timer = window.setInterval(() => {
           if (!panel.open || !progress.isConnected) return stopTimer()
           advance(game, 1000, six)
           const controlled = game.gems[0].control[0]
-          progress.value = controlled
-          write(get('.tutorial-time span', panel), `${controlled} / 10 s`)
+          lightJewels(progress, controlled, `${controlled} of ten seconds in control`)
           if (game.segment !== 1) return
           stopTimer()
           sound.cue('gem')
+          sound.accent('grant', 0.6)
           const timing = controlled === 10 ? 'all 10 seconds' : `${controlled} of 10 seconds`
           result(
             `You controlled ${timing}, dealt ${game.gems[0].damage} damage and gained a Generic die.`,
@@ -204,13 +226,12 @@ export function tutorial(back: () => void, play: () => void): void {
     const offer = game.wager!
     const target = offer.target
     const before = [...game.hp]
-    render(`<p>Cash out to continue safely, or stake the gem’s damage and an item. Roll up to three dice to hit the target exactly.</p>
+    render(`<p>Cash out to continue safely, or stake the gem’s damage and an item. With up to three rolls, try to reach exactly ${target}.</p>
       <div class="tutorial-wager">
-        <span>Target <b>${target}</b></span>
-        <span>Total <b class="tutorial-total">0</b></span>
-        <span>Rolls <b class="tutorial-roll-count">0 / 3</b></span>
+        ${jewelTrail('tutorial-target', target, 'Wager total')}
+        <div class="tutorial-throw-wells" role="group" aria-label="Practice rolls">${throwWells()}</div>
       </div>
-      <p class="tutorial-result" role="status">On the table: ${offer.damage} damage and a ${prizes[offer.prize]}.</p>
+      <p class="tutorial-result" role="status">Win the wager to deal ${offer.damage} damage and claim a ${prizes[offer.prize]}.</p>
       <div class="tutorial-actions">${button('stake', 'Stake')}${button('cash', 'Cash out', false)}</div>`)
 
     function finish(message: string) {
@@ -221,8 +242,9 @@ export function tutorial(back: () => void, play: () => void): void {
     on(
       '#tutorial-cash',
       () => {
-        if (act(game, 0, { type: 'cash-out' }, low))
-          finish('You cashed out. No damage or item changes hands.')
+        if (!act(game, 0, { type: 'cash-out' }, low)) return
+        sound.accent('pass', 0.68)
+        finish('You cashed out and kept playing. No damage or item changed hands.')
       },
       panel,
     )
@@ -231,7 +253,7 @@ export function tutorial(back: () => void, play: () => void): void {
       () => {
         if (!act(game, 0, { type: 'wager' }, low)) return
         result(
-          'Roll to start. Holding below the target lets Raven try to beat your bank without going over.',
+          'Roll to start. If you hold below the target, Raven can try to beat your total without going over.',
           button('roll', 'Roll') + button('hold', 'Hold', false, true),
           'roll',
         )
@@ -240,13 +262,17 @@ export function tutorial(back: () => void, play: () => void): void {
           () => {
             const count = game.wager!.rolls.length
             const value = count === 0 ? 6 : 5
-            const total = game.wager!.rolls.reduce((sum, roll) => sum + roll, value)
+            const rolls = [...game.wager!.rolls, value]
+            const total = rolls.reduce((sum, roll) => sum + roll, 0)
             if (!act(game, 0, { type: 'roll' }, count === 0 ? six : five)) return
-            sound.cue('wager')
-            write(get('.tutorial-roll-count', panel), `${count + 1} / 3`)
-            write(get('.tutorial-total', panel), String(total))
+            sound.cue('throw', 0.7)
+            lightJewels(get('#tutorial-target', panel), total, `${total} rolled, target ${target}`)
+            get('.tutorial-throw-wells', panel).innerHTML = throwWells(rolls)
             if (total > target) {
-              finish(`You rolled 6 + 5 and busted. You lost ${before[0] - game.hp[0]} HP and the stake.`)
+              sound.accent('bust', 0.74)
+              finish(
+                `Your second roll went over the target. You busted and lost ${before[0] - game.hp[0]} HP.`,
+              )
               return
             }
             write(
@@ -264,10 +290,8 @@ export function tutorial(back: () => void, play: () => void): void {
             const bank = game.wager!.bank
             act(game, 1, { type: 'roll' }, () => 0.5)
             act(game, 1, { type: 'roll' }, () => 0.35)
-            sound.cue('wager')
-            finish(
-              `You banked your ${bank}. Raven rolled 7 and stole the stake. No damage or item was awarded.`,
-            )
+            sound.accent('stolen', 0.72)
+            finish(`You banked your ${bank}. Raven rolled 7 and stole the stake. No prize changed hands.`)
           },
           panel,
         )

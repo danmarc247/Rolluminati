@@ -1,111 +1,274 @@
+/* Tutorial furniture uses the same brass, dark lacquer and enamel as the table. */
+dialog:has(.tutorial) #heading:focus {
+  outline: none;
+}
+
 .tutorial {
+  --lesson-rim: #bb8b51;
+  --lesson-dark: #211512;
+  --lesson-well: #0e0e0d;
+  --lesson-note: #efdbb9;
+  --lesson-glint: #e7b874;
+  --lesson-sheen: #a76b3d45;
+  display: grid;
+  gap: clamp(9px, 1.65dvh, 15px);
   text-align: left;
 }
 
+.daylight .tutorial {
+  --lesson-rim: #bd9a65;
+  --lesson-dark: #103c40;
+  --lesson-well: #0b2228;
+  --lesson-note: #f7e9c8;
+  --lesson-glint: #e6d19a;
+  --lesson-sheen: #52a9a64a;
+}
+
 .tutorial > p {
-  margin: 0 0 14px;
-  color: var(--bone);
+  margin: 0;
+  color: var(--lesson-note);
   line-height: 1.35;
 }
 
 .tutorial .tutorial-result {
-  margin: 15px 0 11px;
-  padding-left: 11px;
-  border-left: 1px solid var(--brass);
-  color: var(--bone);
-  font-weight: 700;
+  justify-self: center;
+  width: min(100%, 33ch);
+  color: var(--lesson-note);
+  font: 600 italic clamp(16px, 4.65vw, 20px) / 1.28 var(--serif);
+  text-align: center;
+  text-wrap: pretty;
 }
 
-.tutorial .tutorial-result:empty {
-  display: none;
+.tutorial .tutorial-result.settled {
+  animation: lesson-ink 0.45s var(--out) both;
+}
+
+@keyframes lesson-ink {
+  from {
+    opacity: 0.35;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
 
 .tutorial .tutorial-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr));
+  gap: 7px 10px;
+}
+
+.tutorial .tutorial-actions:empty {
+  display: none;
 }
 
 .tutorial .tutorial-actions .action {
-  min-height: 44px;
+  min-height: 46px;
+  min-width: 0;
+  padding-inline: 8px;
+  font-size: clamp(16px, 5vw, 22px);
 }
 
 .tutorial .tutorial-actions .action:disabled {
-  opacity: 0.58;
+  opacity: 0.55;
+}
+
+.tutorial .tutorial-actions .action:focus-visible,
+.tutorial .tutorial-tray button:focus-visible {
+  outline: 2px solid #ffe4a7;
+  outline-offset: -2px;
+  box-shadow:
+    inset 0 0 8px #f4c67980,
+    0 0 9px #edbd6c55;
 }
 
 .tutorial .fleuron {
   display: block;
-  width: 120px;
-  margin: 17px auto 0;
-  color: var(--brass);
+  width: 96px;
+  margin: 1px auto 0;
+  color: var(--lesson-glint);
+  opacity: 0.63;
+}
+
+.tutorial :is(.tutorial-tray, .tutorial-duel, .tutorial-gem, .tutorial-wager) {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--lesson-rim);
+  border-radius: 6px 16px;
+  background:
+    radial-gradient(ellipse at 42% 0%, var(--lesson-sheen), transparent 72%),
+    linear-gradient(152deg, var(--lesson-dark), var(--lesson-well));
+  box-shadow:
+    inset 0 0 0 2px #100905,
+    inset 0 0 0 3px #d2a96c37,
+    0 3px 8px #0804035e;
 }
 
 .tutorial .tutorial-tray {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
-  padding: 8px 0 6px;
-  border-block: 1px solid #735b41;
+  gap: 5px;
+  padding: clamp(6px, 2.4vw, 10px);
 }
 
 .tutorial .tutorial-tray button {
   display: grid;
   place-items: center;
-  min-height: 44px;
-  padding: 0;
-  color: var(--bone);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
+  min-width: 0;
+  min-height: 47px;
+  padding: 2px;
+  border: 1px solid #c192555d;
+  border-radius: 5px 12px;
+  background: linear-gradient(155deg, #6747265e, #080b0bcc);
+  box-shadow:
+    inset 0 1px 5px #0a0504d4,
+    inset 0 -1px #dab07449;
+  transition:
+    background 0.28s,
+    border-color 0.28s,
+    box-shadow 0.28s;
 }
 
-.tutorial .tutorial-tray button:hover:not(:disabled) {
-  background: #472824;
+.tutorial .tutorial-tray button:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--lesson-glint);
+  background: linear-gradient(155deg, var(--lesson-sheen), #3b2518);
 }
 
-.tutorial .tutorial-tray .tile,
-.tutorial .tutorial-duel .tile {
-  width: clamp(24px, 8vw, 37px);
-  height: clamp(24px, 8vw, 37px);
+.tutorial .tutorial-tray button:disabled:not(.spent) .tile {
+  opacity: 0.42;
+  filter: saturate(0.62);
+}
+
+.tutorial .tutorial-tray button.spent {
+  border-color: var(--lesson-rim);
+  background: radial-gradient(ellipse at 50% 30%, var(--lesson-sheen), #0c0a08);
+}
+
+.tutorial .tutorial-tray .tile {
+  width: clamp(33px, 9.5vw, 44px);
+  height: clamp(33px, 9.5vw, 44px);
+  transition:
+    scale 0.28s var(--out),
+    filter 0.28s;
+}
+
+.tutorial .tutorial-tray button:is(:hover, :focus-visible):not(:disabled) .tile {
+  scale: 1.06;
+  filter: brightness(1.15);
 }
 
 .tutorial .tutorial-die {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+  --face: #c99f65;
+  --pip: #2e1912;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  width: clamp(27px, 7.6vw, 38px);
+  aspect-ratio: 1;
+  padding: 4px;
+  border: 1px solid #e8c699;
+  border-radius: 5px 8px;
+  background: radial-gradient(ellipse at 30% 14%, #fff0c8, var(--face) 65%, #80533b);
+  box-shadow:
+    inset 0 0 0 1px #2917126b,
+    0 2px 3px #080503b0;
 }
 
-.tutorial .tutorial-die b {
-  font: 700 1.2rem/1 var(--display);
+.tutorial .tutorial-die.water {
+  --face: #74a3b8;
+  --pip: #132d47;
+}
+.tutorial .tutorial-die.fire {
+  --face: #d68868;
+  --pip: #4b1a1a;
+}
+.tutorial .tutorial-die.grass {
+  --face: #a2b17d;
+  --pip: #263d25;
+}
+.tutorial .tutorial-die.ground {
+  --face: #c99664;
+  --pip: #4a2a19;
+}
+.tutorial .tutorial-die.electric {
+  --face: #b6a0c8;
+  --pip: #413050;
+}
+
+.tutorial .tutorial-die:not(:has(i)) {
+  border-color: #b88d55aa;
+  background: radial-gradient(#4b382856, #0d0b09 82%);
+  box-shadow: inset 0 0 4px #0b0806;
+}
+
+.tutorial .tutorial-die > .icon {
+  position: absolute;
+  inset: 20%;
+  width: 60%;
+  height: 60%;
+  z-index: -1;
+  color: var(--pip);
+  opacity: 0.16;
+}
+
+.tutorial .tutorial-die > i {
+  width: 65%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--pip);
+  box-shadow:
+    0 1px #fff3cc71,
+    inset 0 1px #0803006c;
+}
+
+.tutorial .spent .tutorial-die {
+  animation: lesson-settle 0.42s var(--out) both;
+}
+
+@keyframes lesson-settle {
+  from {
+    opacity: 0.35;
+    scale: 0.86;
+    rotate: -9deg;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
 }
 
 .tutorial .tutorial-duel {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  border-block: 1px solid #735b41;
-  margin-bottom: 12px;
+  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 3px;
+  padding: 6px;
+}
+
+.tutorial .tutorial-duel > .icon {
+  width: 100%;
+  color: var(--lesson-glint);
+  opacity: 0.68;
 }
 
 .tutorial .tutorial-duelist {
   display: grid;
-  grid-template-columns: 35px minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 5px;
-  min-height: 54px;
-  padding: 6px;
-  box-sizing: border-box;
-}
-
-.tutorial .tutorial-duelist + .tutorial-duelist {
-  border-left: 1px solid #735b41;
+  justify-items: center;
+  gap: 3px 5px;
+  font: 700 14px/1.05 var(--body);
+  color: var(--lesson-note);
 }
 
 .tutorial .tutorial-duelist .portrait {
-  width: 35px;
-  height: 35px;
-  min-width: 0;
+  grid-row: span 2;
+  width: clamp(37px, 10.2vw, 48px);
   aspect-ratio: 1;
 }
 
@@ -113,7 +276,7 @@
   width: 100%;
   justify-content: space-between;
   flex-wrap: nowrap;
-  gap: 2px;
+  gap: 1px;
 }
 
 .tutorial .tutorial-cycle .tile {
@@ -130,113 +293,141 @@
   font-size: clamp(0.52rem, 2.6vw, 0.8rem);
 }
 
-.tutorial .tutorial-gem {
-  display: flex;
+.tutorial .tutorial-gem,
+.tutorial .tutorial-wager {
+  display: grid;
+  justify-items: center;
   align-items: center;
+  gap: 11px;
+  padding: 11px 8px 13px;
+}
+
+.tutorial .tutorial-gem {
+  grid-template-columns: auto auto;
   justify-content: center;
-  gap: 10px;
-  font: 700 1.5rem/1.1 var(--display);
+  column-gap: 8px;
+  color: var(--lesson-note);
+  font: 400 clamp(18px, 5.2vw, 25px) / 1.1 var(--display);
 }
 
 .tutorial .tutorial-sigil {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  color: var(--brass);
-  background: #49231f;
-  border: 1px solid var(--brass);
-  clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+  width: 30px;
+  height: 30px;
+  color: #ffe2a1;
+  transform: rotate(45deg);
+  border: 2px ridge #d3a768;
+  border-radius: 4px;
+  background: radial-gradient(ellipse at 20% 5%, #e1ba54, #285e53 66%, #071d1c);
+  box-shadow: 0 2px 4px #0b0705;
 }
 
 .tutorial .tutorial-sigil .icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
+  transform: rotate(-45deg);
 }
 
-.tutorial .tutorial-time {
+.tutorial .tutorial-jewels {
+  grid-column: 1 / -1;
   display: flex;
-  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(5px, 2.25vw, 10px);
+  width: 100%;
+}
+
+.tutorial .tutorial-jewels > i {
+  display: block;
+  width: clamp(8px, 2.75vw, 12px);
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  border: 1px solid #c39a61b3;
+  border-radius: 2px;
+  background: radial-gradient(at 25% 15%, #584033, #171718 74%);
+  box-shadow: inset 0 0 2px #090706;
+  transition:
+    background 0.24s,
+    box-shadow 0.3s;
+}
+
+.tutorial .tutorial-jewels > i[data-lit] {
+  border-color: #ffe2a2;
+  background: conic-gradient(from 25deg, #3c7263, #a9dec4, #41766a, #a2e8c5, #3c7263);
+  box-shadow: 0 0 5px #7ce8bd80;
+  animation: lesson-spark 0.42s var(--out) both;
+}
+
+@keyframes lesson-spark {
+  from {
+    opacity: 0.63;
+    scale: 0.8;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.tutorial #tutorial-target > i[data-lit] {
+  background: conic-gradient(from 25deg, #9d501e, #ffe09b, #b6782f, #f8cc77, #9d501e);
+  box-shadow: 0 0 5px #ffd38571;
+}
+
+.tutorial #tutorial-target[data-over] > i {
+  background: conic-gradient(from 25deg, #752e25, #ffae83, #b44f36, #ffd190, #752e25);
+}
+
+.tutorial .tutorial-throw-wells {
+  display: flex;
   gap: 9px;
-  margin-top: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.tutorial .tutorial-time span {
-  min-width: 65px;
-  text-align: right;
-}
-
-.tutorial .tutorial-time progress {
-  appearance: none;
-  flex: 1;
-  width: 0;
-  height: 9px;
-  overflow: hidden;
-  border: 1px solid #735b41;
-  background: #242020;
-  color: var(--brass);
-}
-
-.tutorial .tutorial-time progress::-webkit-progress-bar {
-  background: #242020;
-}
-.tutorial .tutorial-time progress::-webkit-progress-value {
-  background: var(--brass);
-}
-.tutorial .tutorial-time progress::-moz-progress-bar {
-  background: var(--brass);
 }
 
 .tutorial .tutorial-rewards {
-  width: 100%;
-  margin: 0 0 4px;
-  color: var(--muted);
-}
-
-.tutorial .tutorial-wager {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--lesson-note);
+  font-size: 0.9rem;
   text-align: center;
-  border-block: 1px solid #735b41;
-}
-
-.tutorial .tutorial-wager > span {
-  padding: 7px 2px;
-  color: var(--muted);
-}
-
-.tutorial .tutorial-wager > span + span {
-  border-left: 1px solid #735b41;
-}
-
-.tutorial .tutorial-wager b {
-  display: block;
-  color: var(--bone);
-  font: 700 1.7rem/1.05 var(--display);
 }
 
 .tutorial .tutorial-items {
+  display: grid;
+  gap: 4px;
   margin: 0;
 }
 
 .tutorial .tutorial-items > div {
   display: grid;
-  grid-template-columns: 66px 1fr;
-  gap: 6px;
-  padding: 6px 0;
-  border-top: 1px solid #735b41;
+  grid-template-columns: minmax(87px, max-content) 1fr;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 37px;
+  padding: 2px 6px;
+  border-radius: 4px 11px;
+  border: 1px solid #bd93523d;
+  background: linear-gradient(104deg, var(--lesson-sheen), transparent 77%);
 }
 
 .tutorial .tutorial-items dt {
-  color: var(--bone);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lesson-note);
   font-weight: 700;
 }
 
 .tutorial .tutorial-items dd {
   margin: 0;
-  color: var(--muted);
+  color: var(--lesson-note);
+  line-height: 1.2;
 }
+
+.tutorial .tutorial-items .token {
+  width: 28px;
+}
+
 @media (max-width: 379px) {
   dialog:has(.tutorial) #heading {
     font-size: clamp(20px, 7vw, 26px);
@@ -244,7 +435,22 @@
   }
 }
 
-.tutorial .tutorial-tray button.spent {
-  background: color-mix(in srgb, var(--brass) 13%, transparent);
-  box-shadow: inset 0 -1px var(--brass);
+@media (max-height: 650px) {
+  .tutorial {
+    gap: 8px;
+  }
+  .tutorial .fleuron {
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial .tutorial-result,
+  .tutorial .tutorial-die {
+    animation: none;
+  }
+  .tutorial .tutorial-jewels > i[data-lit] {
+    animation: none;
+    transition: none;
+  }
 }

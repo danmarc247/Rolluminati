@@ -296,16 +296,16 @@ test.describe('real brass transitions', () => {
       const clip = await veil.boundingBox()
       const exposed = await day.boundingBox()
       if (!clip || !exposed) throw new Error('Expected measurable title clip and cover')
-      if (isDay) {
-        expect(clip.y).toBeLessThanOrEqual(1)
-        expect(clip.y + clip.height).toBeGreaterThanOrEqual(843)
-        expect(exposed.y).toBeLessThanOrEqual(1)
-        expect(exposed.y + exposed.height).toBeGreaterThanOrEqual(843)
-        expect(exposed.x).toBeLessThanOrEqual(1)
-        expect(exposed.x + exposed.width).toBeGreaterThanOrEqual(389)
-      } else {
-        expect(clip.y + clip.height).toBeLessThanOrEqual(1)
-      }
+      // The glass now stays registered throughout the dissolve. Opacity,
+      // not a translated mask, determines which artwork reaches the screen.
+      await expect(veil).toHaveCSS('opacity', isDay ? '1' : '0')
+      await expect(veil).toHaveCSS('transform', 'none')
+      expect(Math.abs(clip.y)).toBeLessThanOrEqual(1)
+      expect(clip.y + clip.height).toBeGreaterThanOrEqual(843)
+      expect(Math.abs(exposed.y)).toBeLessThanOrEqual(1)
+      expect(exposed.y + exposed.height).toBeGreaterThanOrEqual(843)
+      expect(exposed.x).toBeLessThanOrEqual(1)
+      expect(exposed.x + exposed.width).toBeGreaterThanOrEqual(389)
       await expect
         .poll(() =>
           toggle.evaluate((node) =>
@@ -313,7 +313,17 @@ test.describe('real brass transitions', () => {
           ),
         )
         .toEqual(isDay ? [0, 1] : [1, 0])
-      if (index < 2) await toggle.click()
+      if (index < 2) {
+        await toggle.click()
+        await expect
+          .poll(() =>
+            veil.evaluate((node) => {
+              const opacity = Number(getComputedStyle(node).opacity)
+              return opacity > 0.04 && opacity < 0.96 && Math.abs(node.getBoundingClientRect().top) < 1
+            }),
+          )
+          .toBe(true)
+      }
     }
   })
 })

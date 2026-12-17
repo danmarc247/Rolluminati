@@ -28,7 +28,7 @@ Set `HOST` or `PORT` to change the listening address. To host a room over the in
 - **Play vs CPU** opens exhibition setup. Choose your duelist and rival, choose a difficulty, and edit your eight-die tray and up to two starting items. The **Exhibition** control opens CPU item settings, Campaign and the local leaderboard. You can queue three dice during the opening countdown.
 - **Campaign** draws three opponents and then your own mirror. Win all four to enter Endless. Your remaining HP from each victory adds to the run score.
 - **Private duel** lets one player create a room and the other join using its six-character code. Each player sets their own tray and items. A private match stays live while either player has the leave confirmation open.
-- **Resume duel** restores a solo match saved in the current browser. Pause and choose **Save & exit** to return to the menu. **Continue duel** restores the match. A new duel replaces the existing save when it starts.
+- **Resume duel** restores a solo match saved in the current browser. Open **Menu** and choose **Save & exit** to return to the menu. **Continue duel** restores the match. A new duel replaces the existing save when it starts.
 
 Tap a ready die to spend it. Keep a few in reserve. A roll lasts ten seconds on the table and that slot stays empty through the end of the round. The higher live total earns one control point per second. An elemental counter takes one pip from the opposing die it touches. Hold a gem for longer to improve its grade and the strength of the hit. One of the six gems per round starts a wager, and three award extra dice. Win by knockout.
 
@@ -42,7 +42,7 @@ Tap a ready die to spend it. Keep a few in reserve. A roll lasts ten seconds on 
 | `P` or `Esc` | Pause solo play or open the private-room leave confirmation |
 | `Tab`, `Enter`, `Space` | Navigate and activate standard controls |
 
-The title screen opens at night on each launch. Use the day and night control to switch themes. Each theme has ten tracks and its own gameplay sound bank. Settings offer independent switches for music, effects and ambience and reduced motion. The Atelier contains five cover studies, portrait expressions, sample dice, table finishes, and type specimens. A cover choice applies for the session. Loadout, difficulty, table finish, audio preferences, and local wins and losses use browser storage.
+The title screen opens at night on each launch. Use the day and night control to switch themes. Each theme has dedicated music for the title and character selection, eight shuffled duel pieces and its own sound bank. Settings offer independent switches for music, effects and ambience and reduced motion. The Atelier contains five cover studies, portrait expressions, sample dice, table finishes, and type specimens. A cover choice applies for the session. Loadout, difficulty, table finish, audio preferences, and local wins and losses use browser storage.
 
 ## Verify changes
 

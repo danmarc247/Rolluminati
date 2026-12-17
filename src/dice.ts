@@ -130,7 +130,7 @@ function carve(element: Element, anisotropy: number) {
 }
 
 type Piece = {
-  mesh: Mesh
+  mesh: Mesh<RoundedBoxGeometry, MeshStandardMaterial>
   die: Die
   born: number
   duration: number
@@ -143,7 +143,14 @@ type Piece = {
   fromY: number
   moved: number
 }
+type Exit = {
+  mesh: Piece['mesh']
+  started: number
+  size: number
+  baseY: number
+}
 const reflowMs = 200
+const dissolveMs = 190
 const maxRenderScale = 2.125
 const maxBufferPixels = 1_150_000
 function position(piece: Piece, now: number) {
@@ -158,7 +165,7 @@ function position(piece: Piece, now: number) {
 export function mountDice(host: HTMLElement) {
   const canvas = document.createElement('canvas')
   const fallback = {
-    update(_dice: Die[], _side: Side, _flight?: { duration: number; remain: number }) {},
+    update(_dice: Die[], _side: Side, _flight?: { duration: number; remain: number }, _dissolve?: boolean) {},
     destroy() {},
   }
   let renderer: WebGLRenderer
@@ -188,6 +195,7 @@ export function mountDice(host: HTMLElement) {
   const shape = new RoundedBoxGeometry(1, 1, 1, 2, 0.134)
   const paints = new Map<Element, MeshStandardMaterial>()
   const layouts = new Map<number, RoundedBoxGeometry>()
+  let exitPrimer: MeshStandardMaterial | undefined
   const anisotropy = Math.max(1, Math.min(2, renderer.capabilities.getMaxAnisotropy()))
   function material(element: Element) {
     let paint = paints.get(element)
@@ -196,6 +204,12 @@ export function mountDice(host: HTMLElement) {
       paints.set(element, paint)
     }
     return paint
+  }
+  function fading(paint: MeshStandardMaterial) {
+    const copy = paint.clone()
+    copy.transparent = true
+    copy.depthWrite = false
+    return copy
   }
   function geometry(die: Die) {
     const key = die.value || -die.rolled
@@ -233,11 +247,13 @@ export function mountDice(host: HTMLElement) {
     if (paint.map) renderer.initTexture(paint.map)
     if (nextPaint === 1) {
       const primer = new Mesh(shape, paint)
-      scene.add(primer)
+      exitPrimer = fading(paint)
+      const transparent = new Mesh(shape, exitPrimer)
+      scene.add(primer, transparent)
       if (renderer.extensions.has('KHR_parallel_shader_compile'))
         void renderer.compileAsync(scene, camera).catch(() => {})
       else renderer.compile(scene, camera)
-      scene.remove(primer)
+      scene.remove(primer, transparent)
     }
     if (nextPaint < elements.length) warming = window.setTimeout(warm, 180)
   }
@@ -246,7 +262,9 @@ export function mountDice(host: HTMLElement) {
     width = 0,
     height = 0
   let contextLost = false
+  let needsFit = false
   const pieces = new Map<number, Piece>()
+  const exits = new Set<Exit>()
   let targetX = 0,
     targetY = 0,
     lightX = 0,
@@ -267,6 +285,10 @@ export function mountDice(host: HTMLElement) {
   function paint(now: number) {
     frame = 0
     if (contextLost) return
+    if (needsFit) {
+      needsFit = false
+      fit(now)
+    }
     let moving = Math.abs(targetX - lightX) + Math.abs(targetY - lightY) > 0.007
     lightX += (targetX - lightX) * 0.12
     lightY += (targetY - lightY) * 0.12
@@ -303,10 +325,24 @@ export function mountDice(host: HTMLElement) {
       mesh.scale.setScalar(size * 0.84 + h * 0.21)
       if (t < 1 || kick > 0 || point.moving) moving = true
     }
+    for (const exit of exits) {
+      const progress = Math.max(0, Math.min(1, (now - exit.started) / dissolveMs))
+      if (progress === 1) {
+        scene.remove(exit.mesh)
+        exit.mesh.material.dispose()
+        exits.delete(exit)
+        continue
+      }
+      const tail = (1 - progress) ** 2
+      exit.mesh.material.opacity = tail ** 0.78
+      exit.mesh.scale.setScalar(exit.size * (0.86 + 0.14 * tail))
+      exit.mesh.position.y = exit.baseY - exit.size * 0.05 * (1 - tail)
+      moving = true
+    }
     renderer.render(scene, camera)
     if (moving) frame = requestAnimationFrame(paint)
   }
-  function fit() {
+  function fit(now: number) {
     const area = host.getBoundingClientRect()
     if (!area.width || !area.height) return
     if (width !== area.width || height !== area.height) {
@@ -328,7 +364,6 @@ export function mountDice(host: HTMLElement) {
       // Three's rounded viewport identical to the actual drawing buffer.
       renderer.setDrawingBufferSize(pixelsWide, pixelsHigh, 1)
     }
-    const now = performance.now()
     for (const spot of host.querySelectorAll<HTMLElement>('.landing')) {
       const piece = pieces.get(Number(spot.dataset.id))
       if (!piece) continue
@@ -345,14 +380,17 @@ export function mountDice(host: HTMLElement) {
       }
       piece.size = Math.min(b.width, b.height)
     }
-    draw()
   }
   function draw() {
     if (!frame && !contextLost) frame = requestAnimationFrame(paint)
   }
-  const observer = new ResizeObserver(fit)
+  function queueFit() {
+    needsFit = true
+    draw()
+  }
+  const observer = new ResizeObserver(queueFit)
   observer.observe(host)
-  window.addEventListener('resize', fit)
+  window.addEventListener('resize', queueFit)
   function lost(event: Event) {
     event.preventDefault()
     contextLost = true
@@ -363,12 +401,12 @@ export function mountDice(host: HTMLElement) {
   function restored() {
     contextLost = false
     host.classList.add('webgl')
-    fit()
+    queueFit()
   }
   canvas.addEventListener('webglcontextlost', lost)
   canvas.addEventListener('webglcontextrestored', restored)
   return {
-    update(dice: Die[], local: Side, flight?: { duration: number; remain: number }) {
+    update(dice: Die[], local: Side, flight?: { duration: number; remain: number }, dissolve = false) {
       const now = performance.now()
       const ids = new Set(dice.map((die) => die.id))
       let layoutChanged = false
@@ -384,7 +422,17 @@ export function mountDice(host: HTMLElement) {
           layoutChanged = true
           continue
         }
-        scene.remove(piece.mesh)
+        if (dissolve && id > 0 && !contextLost && piece.mesh.scale.x > 0 && piece.size > 0) {
+          // Only the retiring mesh owns this opacity. The other dice keep
+          // their original enamel material and shared texture.
+          piece.mesh.material = fading(piece.mesh.material)
+          exits.add({
+            mesh: piece.mesh,
+            started: now,
+            size: piece.mesh.scale.x,
+            baseY: piece.mesh.position.y,
+          })
+        } else scene.remove(piece.mesh)
         pieces.delete(id)
         layoutChanged = true
       }
@@ -418,7 +466,7 @@ export function mountDice(host: HTMLElement) {
           size: 0,
         })
       }
-      if (layoutChanged) fit()
+      if (layoutChanged) queueFit()
       else draw()
     },
     destroy() {
@@ -427,7 +475,10 @@ export function mountDice(host: HTMLElement) {
       observer.disconnect()
       host.removeEventListener('pointermove', moveLight)
       host.removeEventListener('pointerleave', releaseLight)
-      window.removeEventListener('resize', fit)
+      window.removeEventListener('resize', queueFit)
+      for (const exit of exits) exit.mesh.material.dispose()
+      exits.clear()
+      exitPrimer?.dispose()
       shape.dispose()
       for (const layout of layouts.values()) layout.dispose()
       for (const m of paints.values()) {

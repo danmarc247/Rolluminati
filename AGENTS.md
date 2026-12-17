@@ -19,7 +19,7 @@ Read [README.md](README.md) for run commands and [docs/ARCHITECTURE.md](docs/ARC
 
 ## Preview builds
 
-- Advance `buildNumber` in `src/build.ts` once for each significant new preview. Keep the saved-game format independent of this number. Verify the number in Settings on both the cover and the table before sharing the build.
+- Advance `buildNumber` in `src/build.ts` before every release, including each push to `main`. The Pages workflow checks that the build number increased. Keep the saved-game format independent of this number. Verify the number in Settings on both the cover and the table before sharing the build. For each requested release, test the server and Pages editions, commit, push to `main`, watch the workflow and run `node scripts/check-pages.mjs` on the live site. See [Pages deployment](docs/SHARING.md#github-pages).
 
 ## Check the changed behavior
 

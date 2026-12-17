@@ -8,6 +8,7 @@
 .kit #edit-dice::before,
 .kit #edit-items::before,
 .kit #edit-items::after,
+.kit .kit-badge,
 body .tile,
 .level::before,
 :is(.item-list, #items, .carry) .token,
@@ -434,4 +435,33 @@ button:is(:hover, :focus-visible):enabled .tile:before {
   .casting .company .animal strong {
     font-size: 17px;
   }
+}
+
+/* Show both equipped pieces on either side of the engraved label. */
+.kit #edit-items:has(.kit-badge)::before { display: none; }
+.kit .kit-badge[data-gift] {
+  position: relative;
+  width: clamp(24px, 3.65dvh, 37px);
+  aspect-ratio: 1;
+  transition: filter .45s, translate .55s var(--out);
+  --ix: 270;
+  --iy: 1257;
+  --iw: 232;
+  --ih: 227;
+}
+.kit .kit-badge[data-gift='void'] { --ix: 777; }
+.kit .kit-badge[data-gift='feather'] { --ix: 523; }
+.kit .kit-badge[data-gift='charm'] { --ix: 26; --iy: 743; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .kit .kit-badge[data-gift],
+  html:not(.still) :is(.kit, .room-players + .row) .mini-tray .tile {
+    animation: kit-reveal .46s var(--out) backwards;
+  }
+  html:not(.still) .kit .mini-tray .tile:nth-child(n+3) { animation-delay: 45ms; }
+  html:not(.still) .kit .mini-tray .tile:nth-child(n+6) { animation-delay: 90ms; }
+}
+.kit #edit-items:hover .kit-badge { filter: brightness(1.14); translate: 0 -1px; }
+@keyframes kit-reveal {
+  from { opacity: .48; transform: translateY(3px) scale(.96); }
+  to { opacity: 1; transform: none; }
 }

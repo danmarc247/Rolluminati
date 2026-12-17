@@ -1,0 +1,85 @@
+#panel #rulebook {
+  width: min(226px, 98%);
+  gap: .35em;
+}
+#rulebook svg { margin-top: -.25em; width: 1em; }
+#panel article:has(.rule-pages) {
+  padding: clamp(18px, 3.2dvh, 30px) clamp(14px, 4vw, 26px) clamp(14px, 2.4dvh, 24px);
+}
+#panel:has(.rule-pages) #heading {
+  margin-bottom: clamp(9px, 1.5dvh, 15px);
+}
+.rule-pages {
+  position: relative;
+  height: min(64dvh, 625px, calc(100dvh - 220px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  min-height: 120px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--brass) transparent;
+  scrollbar-width: thin;
+  border-block: 1px solid var(--hair);
+  background: linear-gradient(90deg, transparent, #0002 50%, transparent);
+  padding: 8px clamp(4px, 1.5vw, 10px) 18px;
+  text-align: left;
+}
+.rule-pages nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 6px;
+}
+.rule-pages nav button, #rule-index {
+  text-align: left;
+  min-height: 44px;
+  padding: 0;
+  font: 600 clamp(14px, 3.9vw, 17px)/1.2 var(--body);
+  transition: color .35s var(--out);
+}
+.rule-pages nav span {
+  display: inline-block;
+  color: var(--brass);
+  width: 1.25em;
+  font: 500 1.1em var(--display);
+}
+#rule-index { padding: 0 .45em; color: var(--brass); font-size: 17px; }
+.rule-pages nav button:hover, #rule-index:hover { color: #fff3d4; }
+.rule-pages .fleuron {
+  display: block;
+  width: 45%;
+  margin: 16px auto 9px;
+}
+.rule-pages h3 {
+  font: 400 clamp(23px, 6vw, 29px)/1.2 var(--display);
+  text-align: center;
+  color: var(--brass);
+  padding: 4px 0;
+  outline: none;
+}
+.rule-pages p {
+  margin-top: .75em;
+  color: #efdfc6;
+  font: 500 clamp(17px, 4vw, 19px)/1.43 var(--body);
+}
+.rule-pages strong { color: #ffdda2; }
+.rule-pages table {
+  width: 100%;
+  margin: 1em auto;
+  border-collapse: collapse;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(15px, 4vw, 18px);
+}
+.rule-pages th { color: var(--brass); }
+.rule-pages :is(th,td) { padding: 5px 1px; border-bottom: 1px solid var(--hair); }
+.rule-pages tr:nth-child(even) { background: #d3a5650d; }
+.rule-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  margin-top: 12px;
+}
+#panel #rule-back { width: min(58%, 190px); margin: 0; }
+@media (max-width: 364px) {
+  .rule-pages nav button { font-size: 13.5px; }
+  .rule-pages nav span { width: 1.05em; }
+}

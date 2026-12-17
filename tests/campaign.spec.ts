@@ -23,6 +23,7 @@ const preferences = {
   wins: 0,
   losses: 0,
   inventory: [],
+  loadouts: {},
 }
 
 async function setupPage(page: Page, fixture?: Snapshot) {
@@ -108,17 +109,22 @@ test('Campaign menu exposes the stage kit and starts the first challenger with i
   await expect(page.locator('#count .eyebrow')).toHaveText('Campaign 1 of 4')
 })
 
-for (const policy of ['mirror', 'manual', 'random'] as const) {
+for (const policy of ['personality', 'mirror', 'manual', 'random'] as const) {
   test(`Exhibition starts with the ${policy} CPU kit`, async ({ page }) => {
     await setupPage(page)
     await press(page, '#solo')
     await press(page, '#edit-items')
     await press(page, '#panel [data-item="potion"]')
     await press(page, '#panel #save')
-    await press(page, '#mode')
-    await press(page, '#cpu-items')
-    await press(page, `#${policy}`)
+    if (policy !== 'personality') {
+      await press(page, '#mode')
+      await press(page, '#cpu-items')
+      await press(page, `#${policy}`)
+    }
     if (policy === 'manual') {
+      const selected = await page.locator('#panel [data-item][aria-pressed="true"]')
+        .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('data-item')))
+      for (const item of selected) await press(page, `#panel [data-item="${item}"]`)
       await press(page, '#panel [data-item="feather"]')
       await press(page, '#panel #save')
     }
@@ -126,8 +132,16 @@ for (const policy of ['mirror', 'manual', 'random'] as const) {
     const game = await save(page)
     expect(game.campaign).toBeUndefined()
     expect(game.state.inventory[0]).toEqual(['potion'])
-    const cpu = policy === 'mirror' ? ['potion'] : policy === 'manual' ? ['feather'] : ['void', 'charm']
+    const cpu = {
+      personality: ['void', 'feather'],
+      mirror: ['potion'],
+      manual: ['feather'],
+      random: ['void', 'charm'],
+    }[policy]
     expect(game.state.inventory[1]).toEqual(cpu)
+    if (policy === 'personality') {
+      expect(game.state.trays[1]).toEqual(['water', 'electric', 'generic', 'water', 'fire', 'grass', 'ground', 'electric'])
+    }
     if (policy === 'random') expect(new Set(game.state.inventory[1]).size).toBe(2)
   })
 }

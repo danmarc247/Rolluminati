@@ -1,11 +1,10 @@
-import { defaultTray, elements } from './types'
-import type { Difficulty, Element, Item } from './types'
+import { restoreKits, starter, validLoadout } from './loadouts'
+import type { PlayerKits } from './loadouts'
+import type { Difficulty } from './types'
 import { sound } from './sound'
 
-type Preferences = {
-  tray: Element[]
+type Preferences = PlayerKits & {
   difficulty: Difficulty
-  animal: number
   opponent: number
   music: boolean
   ambience: boolean
@@ -16,13 +15,13 @@ type Preferences = {
   field: string
   wins: number
   losses: number
-  inventory: Item[]
 }
 const systemMotion = matchMedia('(prefers-reduced-motion: reduce)')
 export const motionReduced = () => systemMotion.matches || prefs.reduce
 
 const defaults: Preferences = {
-  tray: [...defaultTray],
+  ...starter(0),
+  loadouts: {},
   difficulty: 'normal',
   animal: 0,
   opponent: 1,
@@ -35,21 +34,14 @@ const defaults: Preferences = {
   field: 'eclipse',
   wins: 0,
   losses: 0,
-  inventory: [],
 }
 
 const storeKey = 'rolluminati.1'
 function read(): Preferences {
   try {
-    const p = JSON.parse(localStorage.getItem(storeKey) || '{}')
-    if (
-      !Array.isArray(p.tray) ||
-      p.tray.length !== defaultTray.length ||
-      !p.tray.every((e: Element) => elements.includes(e))
-    )
-      return defaults
+    const p: Preferences = JSON.parse(localStorage.getItem(storeKey) || '{}')
     if (!['easy', 'normal', 'hard'].includes(p.difficulty)) return defaults
-    for (const key of ['animal', 'opponent', 'wins', 'losses'])
+    for (const key of ['animal', 'opponent', 'wins', 'losses'] as const)
       if (!Number.isSafeInteger(p[key]) || p[key] < 0) return defaults
     if (p.animal > 3 || p.opponent > 3) return defaults
     if (
@@ -57,13 +49,8 @@ function read(): Preferences {
       !['eclipse', 'glass', 'herbal'].includes(p.field)
     )
       return defaults
-    if (
-      !Array.isArray(p.inventory) ||
-      p.inventory.length > 2 ||
-      p.inventory.some((v: string) => !['potion', 'feather', 'charm', 'void'].includes(v))
-    )
-      return defaults
-    return { ...defaults, ...p, hints: p.hints !== false }
+    if (!validLoadout(p)) return defaults
+    return { ...defaults, ...p, ...restoreKits(p), hints: p.hints !== false }
   } catch {
     return defaults
   }

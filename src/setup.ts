@@ -1,3 +1,5 @@
+import { chooseAnimal, starter } from './loadouts'
+import { publicAsset } from './public-assets'
 import { buildNumber } from './build'
 import { cycle, fleuron, icon, names, portrait, tile } from './art'
 import { motionReduced, prefs, save } from './preferences'
@@ -166,7 +168,7 @@ export function settings(back: () => void, gallery?: () => void, online = false)
             <p class="colophon">Alexander Holm’s <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a><br>
             Kenney · <a href="https://versilian-studios.com/vsco-community/" target="_blank" rel="noopener">Versilian Studios</a> · CC0<br>
             Art with OpenAI · Google Fonts</p>
-            <a class="libretto" href="/credits.txt" target="_blank" rel="noopener">All music, sources and licences</a>
+            <a class="libretto" href="${publicAsset('credits.txt')}" target="_blank" rel="noopener">All music, sources and licences</a>
             <button class="action minor-enamel" id="return">Settings</button>
           </section>`,
           show,
@@ -240,7 +242,7 @@ export function loadout(back: () => void, accepted = back, previous = prefs.tray
     }),
   )
   on('#reset', () => {
-    draft.splice(0, draft.length, ...defaultTray)
+    draft.splice(0, draft.length, ...starter(prefs.animal).tray)
     selected = 0
     render()
   })
@@ -274,7 +276,7 @@ export function itemSelection(
   const slots: Array<number | null> = initial.map((_, slot) => slot)
   popup(
     title,
-    `<p>Bring up to two. Leave a space to win items in wagers.</p><div class="stack item-list">
+    `<p>Tap a selected item to remove it. To collect a wager prize, leave a slot open or use an item first.</p><div class="stack item-list">
   ${items.map((item) => `<button class="row" data-item="${item}"><i class="token" aria-hidden="true"></i><span><strong>${itemNames[item]}</strong><small>${itemsText[item]}</small></span>${icon('check')}</button>`).join('')}</div>
   <button class="action minor-enamel" id="random-items">Random items</button>
   <button class="action primary" id="save">Save items</button>`,
@@ -324,8 +326,11 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     )
     const roomPlayers = many('.room-players .animal')
     characterPreviews(roomPlayers, (i) => {
-      prefs.animal = i
+      chooseAnimal(prefs, i)
       save()
+      get('#edit-dice .mini-tray').innerHTML = prefs.tray.map(tile).join('')
+      get('#edit-items').innerHTML = (prefs.inventory.length ? 'Items' : 'Select items') +
+        `<span>${prefs.inventory.join(' · ')}</span>${icon('edit')}`
       roomPlayers.forEach((card, id) => (card.ariaPressed = String(id === i)))
     })
     on('#edit-dice', () => loadout(again))
@@ -341,7 +346,9 @@ export function setup(online: boolean, home: () => void, replacing = false, init
   sound.stage('cast')
   let side: 'animal' | 'opponent' = 'animal'
   let campaign = initialCampaign
-  let cpuKit: 'mirror' | 'random' | Item[] = 'mirror'
+  let cpuKit: 'personality' | 'mirror' | 'random' | Item[] = 'personality'
+  const cpuKitName = () => Array.isArray(cpuKit) ? 'Manual' :
+    cpuKit === 'mirror' ? 'Mirror player' : cpuKit === 'random' ? 'Random' : 'Duelist’s own'
   stage.innerHTML = `<section class="casting" aria-labelledby="cast-title">
     <div class="felt" data-cloth="eclipse" aria-hidden="true"></div>
     <div class="felt" data-cloth="glass" aria-hidden="true"></div>
@@ -368,7 +375,10 @@ export function setup(online: boolean, home: () => void, replacing = false, init
       button.innerHTML = 'Stage items'
       button.ariaLabel = 'Stage items'
     } else if (prefs.inventory.length) {
-      button.innerHTML = `<span>${prefs.inventory.join(' · ')}</span>`
+      const badge = (item?: Item) => item ? `<i class="kit-badge" data-gift="${item}" aria-hidden="true"></i>` : ''
+      const label = prefs.inventory.length === 1 ? itemNames[prefs.inventory[0]].toLowerCase() : prefs.inventory.join(' · ')
+      button.innerHTML = `${badge(prefs.inventory[0])}<span>${label}</span>${badge(prefs.inventory[1])}`
+      button.title = prefs.inventory.map(i => itemNames[i]).join(' · ')
     }
     on('#edit-items', () => {
       if (!campaign) return itemSelection(refreshKit)
@@ -388,18 +398,20 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     show()
   }
   function cpuLoadout() {
-    const current =
-      cpuKit === 'mirror'
-        ? 'Mirror player'
-        : cpuKit === 'random'
-          ? 'Random'
-          : cpuKit.map((i) => itemNames[i]).join(' · ') || 'None'
+    const current = cpuKit === 'personality'
+      ? `${names[prefs.opponent]} · ${starter(prefs.opponent).inventory.map(i => itemNames[i]).join(' · ')}`
+      : Array.isArray(cpuKit) ? cpuKit.map(i => itemNames[i]).join(' · ') || 'None' : cpuKitName()
     popup(
       'CPU items',
-      `<div class="stack"><p>${current}</p><button class="action primary" id="mirror">Mirror player</button>
+      `<div class="stack"><p>${current}</p><button class="action primary" id="personality">Duelist’s own</button>
+      <button class="action" id="mirror">Mirror player</button>
       <button class="action" id="random">Random</button><button class="action" id="manual">Manual</button></div>`,
       modes,
     )
+    on('#personality', () => {
+      cpuKit = 'personality'
+      choose(false)
+    })
     on('#mirror', () => {
       cpuKit = 'mirror'
       choose(false)
@@ -426,7 +438,7 @@ export function setup(online: boolean, home: () => void, replacing = false, init
       `<div class="stack modes">
       <button class="action primary" id="exhibition">Exhibition</button>
       <p>Face a rival of your choice.</p>
-      <button class="row" id="cpu-items">CPU items <span>${Array.isArray(cpuKit) ? 'Manual' : cpuKit === 'mirror' ? 'Mirror player' : 'Random'} ${icon('next')}</span></button>
+      <button class="row" id="cpu-items">CPU items <span>${cpuKitName()} ${icon('next')}</span></button>
       <button class="action" id="campaign">Campaign</button>
       <p>Defeat three challengers and your own reflection to reach Endless.</p>
       <button class="action minor-enamel" id="leaderboard">Leaderboard</button></div>`,
@@ -467,7 +479,10 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     show()
   })
   characterPreviews(cards, (i) => {
-    prefs[side] = i
+    if (side === 'animal') {
+      chooseAnimal(prefs, i)
+      refreshKit()
+    } else prefs.opponent = i
     save()
     show()
   })
@@ -492,7 +507,7 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     setTimeout(() => (toggle.disabled = false), motionReduced() ? 100 : 3600)
   }
   on('#begin', () => {
-    const inventory = cpuKit === 'mirror' ? prefs.inventory : cpuKit === 'random' ? randomItems() : cpuKit
+    const inventory = cpuKit === 'personality' ? starter(prefs.opponent).inventory : cpuKit === 'mirror' ? prefs.inventory : cpuKit === 'random' ? randomItems() : cpuKit
     changeScene(() => startSolo(home, undefined, inventory, campaign))
   })
   on('#back-home', () => changeScene(home))

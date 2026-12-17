@@ -1,4 +1,5 @@
 import './daylight.css'
+import { publicAsset } from './public-assets'
 
 // The inner lips of the three metal castings, traced on the original atlas.
 // An independent piece of coloured glass sits just under each lip in daylight.
@@ -34,7 +35,7 @@ export function daylightFace(name: keyof typeof wells) {
     </defs>
     <g clip-path="url(#${id}-lip)">
       <path d="${outline}" fill="url(#${id})"/>
-      <image href="/art/lilies.webp" x="0" y="0" width="1024" height="819" preserveAspectRatio="none" opacity=".51" style="mix-blend-mode:soft-light"/>
+      <image href="${publicAsset('art/lilies.webp')}" x="0" y="0" width="1024" height="819" preserveAspectRatio="none" opacity=".51" style="mix-blend-mode:soft-light"/>
       <path d="${outline}" fill="none" stroke="#481600" stroke-opacity=".28" stroke-width="15"/>
       <path d="${outline}" fill="none" stroke="#ffe497" stroke-opacity=".68" stroke-width="4"/>
     </g>

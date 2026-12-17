@@ -5,6 +5,7 @@ import { sound } from './sound'
 import { elements } from './types'
 import type { Die, Side } from './types'
 import { get, many, notify, on, stage, write } from './ui'
+import { publicAsset } from './public-assets'
 import './atelier.css'
 
 const covers = [
@@ -113,7 +114,7 @@ export function atelier(back: () => void, onCoverSelected?: (cover: string) => v
           ${fields
             .map(
               (field) => `<button type="button" data-field="${field.id}" aria-pressed="false">
-            <img src="/art/${field.id}.webp" width="160" height="100" alt="" loading="lazy">
+            <img src="${publicAsset(`art/${field.id}.webp`)}" width="160" height="100" alt="" loading="lazy">
             <span>${field.title}</span>
           </button>`,
             )
@@ -163,7 +164,7 @@ export function atelier(back: () => void, onCoverSelected?: (cover: string) => v
   }
 
   function showTable() {
-    tableNode.style.backgroundImage = `url('/art/${table.id}.webp')`
+    tableNode.style.backgroundImage = `url("${publicAsset(`art/${table.id}.webp`)}")`
     for (const button of many('[data-field]', root)) {
       button.setAttribute('aria-pressed', String(table.id === button.dataset.field))
     }
@@ -227,12 +228,12 @@ export function atelier(back: () => void, onCoverSelected?: (cover: string) => v
     const source = document.createElement('source')
     const image = document.createElement('img')
     source.media = '(orientation: portrait)'
-    source.srcset = `/art/${stem}-mobile.webp`
+    source.srcset = publicAsset(`art/${stem}-mobile.webp`)
     image.alt = `${cover.title}, ${cover.style.toLowerCase()}`
     next.hidden = true
     next.append(source, image)
     root.append(next)
-    image.src = `/art/${stem}.webp`
+    image.src = publicAsset(`art/${stem}.webp`)
     pendingCover = next
     light.disabled = selectCover.disabled = true
     try {

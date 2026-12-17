@@ -7,10 +7,18 @@ const browsers = {
   webkit: { launcher: webkit, options: {} },
   chromium: { launcher: chromium, options: { args: ['--mute-audio'] } },
 }
-const viewports = [
+const defaultViewports = [
   { width: 390, height: 844 },
   { width: 320, height: 568 },
 ]
+const configuredViewports = process.env.PROFILE_VIEWPORTS?.trim()
+const viewports = configuredViewports
+  ? configuredViewports.split(',').map((size) => {
+    const match = size.trim().match(/^([1-9]\d*)\s*[x×]\s*([1-9]\d*)$/i)
+    if (!match) throw new Error('Invalid PROFILE_VIEWPORTS entry "' + size + '". Use 390x844,320x568.')
+    return { width: Number(match[1]), height: Number(match[2]) }
+  })
+  : defaultViewports
 const round = (value) => Math.round(value * 10) / 10
 
 function summarize(entries) {
@@ -60,9 +68,11 @@ async function endFrames(page) {
   const mean = intervals.reduce((sum, duration) => sum + duration, 0) / intervals.length
   return {
     samples: intervals.length,
-    fps: round(1000 / mean),
-    p95FrameMs: round(sorted[Math.ceil(sorted.length * 0.95) - 1]),
-    worstFrameMs: round(sorted.at(-1)),
+    fps: sorted.length ? round(1000 / mean) : null,
+    p95FrameMs: sorted.length ? round(sorted[Math.ceil(sorted.length * 0.95) - 1]) : null,
+    p99FrameMs: sorted.length ? round(sorted[Math.ceil(sorted.length * 0.99) - 1]) : null,
+    worstFrameMs: sorted.length ? round(sorted.at(-1)) : null,
+    framesOverBudget: intervals.filter((duration) => duration > 33.5).length,
     framesOver50ms: intervals.filter((duration) => duration > 50).length,
   }
 }
@@ -92,7 +102,52 @@ async function profile(browser, name, viewport) {
     viewport,
     reducedMotion: 'no-preference',
     hasTouch: true,
+    isMobile: name === 'webkit',
     deviceScaleFactor: Number(process.env.PROFILE_DPR || 1),
+  })
+  await context.addInitScript(() => {
+    const base = HTMLCanvasElement.prototype
+    const getContext = base.getContext
+    const contexts = new WeakSet()
+    let diceContext
+    const stats = { attempts: 0, created: 0, shadersCompiled: 0, programsLinked: 0, lost: 0, restored: 0 }
+
+    base.getContext = function (type, ...args) {
+      if (type !== 'webgl2') return Reflect.apply(getContext, this, [type, ...args])
+      stats.attempts++
+      const context = Reflect.apply(getContext, this, [type, ...args])
+      if (context && !contexts.has(context)) {
+        contexts.add(context)
+        diceContext = context
+        stats.created++
+        this.addEventListener('webglcontextlost', () => stats.lost++)
+        this.addEventListener('webglcontextrestored', () => stats.restored++)
+      }
+      return context
+    }
+
+    const gl = window.WebGL2RenderingContext?.prototype
+    if (gl) {
+      const compile = gl.compileShader
+      const link = gl.linkProgram
+      gl.compileShader = function (shader) {
+        stats.shadersCompiled++
+        return compile.call(this, shader)
+      }
+      gl.linkProgram = function (program) {
+        stats.programsLinked++
+        return link.call(this, program)
+      }
+    }
+    window.rolluminatiWebGLProfile = (includeRenderer = false) => {
+      const details = { ...stats }
+      if (includeRenderer && diceContext && !diceContext.isContextLost()) {
+        const debug = diceContext.getExtension('WEBGL_debug_renderer_info')
+        details.version = diceContext.getParameter(diceContext.VERSION)
+        details.renderer = diceContext.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? diceContext.RENDERER)
+      }
+      return details
+    }
   })
   // No player output during WebKit measurements. Keep the actual graph,
   // decoders and transitions so their cost is included in frame timing.
@@ -158,6 +213,8 @@ async function profile(browser, name, viewport) {
         ),
         dpr: devicePixelRatio,
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        shadersCompiled: window.rolluminatiWebGLProfile().shadersCompiled,
+        webgl: window.rolluminatiWebGLProfile(),
       }
     })
     for (const [key, value] of Object.entries(startup)) {
@@ -189,7 +246,11 @@ async function profile(browser, name, viewport) {
     await casting.locator('#begin').click()
     await expect(page.locator('.board')).toBeVisible()
     await expect(page.locator('.board button.slot')).toHaveCount(8)
-    const matchEntry = { frames: await endFrames(page), resources: await collectResources(page) }
+    const matchEntry = {
+      frames: await endFrames(page),
+      resources: await collectResources(page),
+      webgl: await page.evaluate(() => window.rolluminatiWebGLProfile()),
+    }
 
     phase = 'dice'
     const availableDice = page.locator('.board button.slot:not([disabled])')
@@ -211,13 +272,16 @@ async function profile(browser, name, viewport) {
       const box = board.getBoundingClientRect()
       const firstDie = board.querySelector('button.slot').getBoundingClientRect()
       const lastDie = board.querySelector('.tray button.slot:last-child').getBoundingClientRect()
+      const canvas = board.querySelector('.zone.webgl canvas.dice-surface')
       return {
         viewport: [innerWidth, innerHeight],
         documentSize: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
         board: [box.width, box.height].map(Math.round),
         dieTarget: [firstDie.width, firstDie.height].map(Math.round),
         lastDieBottom: Math.round(lastDie.bottom),
-        webglCanvas: Boolean(board.querySelector('canvas')),
+        webglCanvas: Boolean(canvas),
+        webglBufferPixels: canvas ? canvas.width * canvas.height : null,
+        railControls: [...board.querySelectorAll('.rail button')].map((button) => button.id),
       }
     })
     return {
@@ -229,6 +293,7 @@ async function profile(browser, name, viewport) {
       matchEntry,
       dice,
       layout,
+      webgl: await page.evaluate(() => window.rolluminatiWebGLProfile(true)),
       requestCount: Object.fromEntries(
         [...new Set(requests.map((request) => request.phase))].map((key) => [
           key,

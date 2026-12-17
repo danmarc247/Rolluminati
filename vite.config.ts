@@ -1,3 +1,4 @@
+import { buildNumber } from './src/build.ts'
 import { Server } from 'node:http'
 import { defineConfig, loadEnv } from 'vite'
 import type { HtmlTagDescriptor } from 'vite'
@@ -5,7 +6,7 @@ import { attachRooms } from './server/rooms.ts'
 
 const imageAlt = 'Rolluminati. A fox and raven face each other across an elemental dice table beneath a glowing eclipse.'
 
-export function shareTags(siteOrigin?: string): HtmlTagDescriptor[] {
+export function shareTags(siteOrigin?: string, base = '/'): HtmlTagDescriptor[] {
   const value = siteOrigin?.trim()
   if (!value) return []
 
@@ -20,7 +21,7 @@ export function shareTags(siteOrigin?: string): HtmlTagDescriptor[] {
     throw new Error('PUBLIC_SITE_ORIGIN must be an HTTP or HTTPS origin without a path, query, credentials, or fragment.')
   }
 
-  const canonical = new URL('/', origin).href
+  const canonical = new URL(base, origin).href
   const imageURL = new URL('share.jpg', canonical).href
   return [
     { tag: 'link', attrs: { rel: 'canonical', href: canonical } },
@@ -35,7 +36,13 @@ export function shareTags(siteOrigin?: string): HtmlTagDescriptor[] {
   ]
 }
 
+const base = process.env.PAGES_BASE || '/'
+if (!/^\/(?:[A-Za-z0-9._-]+\/)*$/.test(base) || base.split('/').some(part => part === '.' || part === '..')) {
+  throw new Error('PAGES_BASE must be a site path with leading and trailing slashes.')
+}
+
 export default defineConfig(({ mode }) => ({
+  base,
   server: mode === 'test'
     ? { hmr: false, watch: null }
     : { watch: { ignored: ['**/.cache/**', '**/test-results/**', '**/docs/preview/**'] } },
@@ -52,8 +59,11 @@ export default defineConfig(({ mode }) => ({
     {
       name: 'public-share-metadata',
       apply: 'build',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'build.json', source: JSON.stringify({ buildNumber }) })
+      },
       transformIndexHtml() {
-        return shareTags(loadEnv(mode, process.cwd(), 'PUBLIC_SITE_ORIGIN').PUBLIC_SITE_ORIGIN)
+        return shareTags(loadEnv(mode, process.cwd(), 'PUBLIC_SITE_ORIGIN').PUBLIC_SITE_ORIGIN, base)
       },
     },
   ],

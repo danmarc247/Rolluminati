@@ -1,4 +1,5 @@
 import './prelude.css'
+import { publicAsset } from './public-assets'
 import { prefs } from './preferences'
 import { sound } from './sound'
 
@@ -16,7 +17,7 @@ const fonts = [
 function decode(name: string, priority: 'high' | 'low' | 'auto' = 'auto'): Promise<void> {
   const img = new Image()
   img.fetchPriority = priority
-  img.src = `/art/${name}.webp`
+  img.src = publicAsset(`art/${name}.webp`)
   return img.decode()
 }
 

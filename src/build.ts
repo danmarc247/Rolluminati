@@ -1,2 +1,2 @@
-// Increment once per shared preview build. This is independent of save compatibility.
-export const buildNumber = 103
+// Increment once per release, including every push to main. This is independent of save compatibility.
+export const buildNumber = 104

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import { chromium, expect } from '@playwright/test'
 
@@ -79,18 +79,9 @@ function installAudioRecorder() {
 
   window.rolluminatiFilm = {
     async start() {
-      const marker = document.createElement('span')
-      marker.setAttribute('aria-hidden', 'true')
-      marker.style.cssText =
-        'position:fixed;left:0;top:0;width:16px;height:16px;z-index:2147483647;' +
-        'background:#00ff00;pointer-events:none'
-      document.body.append(marker)
-      // Use a wall-time dwell so the marker spans several encoded video frames.
-      await new Promise((resolve) => setTimeout(resolve, 220))
       await new Promise((resolve) =>
         requestAnimationFrame(() => {
           videoStart = performance.now()
-          marker.remove()
           armed = true
           maybeRecord()
           resolve()
@@ -119,7 +110,12 @@ function installAudioRecorder() {
       for (let offset = 0; offset < bytes.length; offset += 16384) {
         sections.push(String.fromCharCode(...bytes.subarray(offset, offset + 16384)))
       }
-      return { data: btoa(sections.join('')), delayMs: Math.max(0, audioStart - videoStart), durationMs }
+      return {
+        data: btoa(sections.join('')),
+        start: performance.timeOrigin + videoStart,
+        delayMs: Math.max(0, audioStart - videoStart),
+        durationMs,
+      }
     },
   }
 }
@@ -144,11 +140,17 @@ async function recordGameplay(page) {
     }
   }
   await page.evaluate(() => window.rolluminatiFilm.start())
-  await sleep(2000)
+  // Touch the painted bloom to unlock music without covering the title.
+  await page.touchscreen.tap(Math.round(width * 0.065), Math.round(height * 0.025))
+  await sleep(7000)
+  await page.locator('#settings').click()
+  await sleep(1580)
+  await page.locator('#done').click()
+  await sleep(1250)
   console.log('Recording cover and day/night reveal')
   await page.locator('#eclipse').click()
   await expect(page.locator('#eclipse')).toHaveAccessibleName('Switch to night')
-  await sleep(5000)
+  await sleep(9200)
 
   console.log('Recording duelist selection')
   await page.locator('#solo').click()
@@ -157,9 +159,9 @@ async function recordGameplay(page) {
   await Promise.race([animals.first().waitFor({ state: 'visible' }), choose.waitFor({ state: 'visible' })])
   if (!(await animals.first().isVisible())) await choose.click()
   await expect(animals).toHaveCount(4)
-  await sleep(850)
+  await sleep(1800)
   await animals.nth(2).hover()
-  await sleep(550)
+  await sleep(1420)
   await animals.nth(2).click()
   const easy = page.locator('[data-level="easy"]')
   if (await easy.isVisible()) await easy.click()
@@ -181,27 +183,47 @@ async function recordGameplay(page) {
   await expect(light).toHaveAccessibleName('Switch to day')
   await sleep(3900)
   if (await die.isVisible()) await die.click()
-  await sleep(1500)
+  // Let the first gem settle and the first die retire on the match clock.
+  await sleep(6400)
   return page.evaluate(() => window.rolluminatiFilm.stop())
 }
 
 const browser = await chromium.launch({ args: ['--mute-audio'] })
 let audio
-let video
+const frames = []
+const pending = []
+const scale = Number(process.env.FILM_DPR || 1)
 try {
   const context = await browser.newContext({
     viewport: { width, height },
-    deviceScaleFactor: 1,
+    deviceScaleFactor: scale,
     hasTouch: true,
     reducedMotion: 'no-preference',
-    recordVideo: { dir: scratch, size: { width, height } },
   })
   try {
     await context.addInitScript(installAudioRecorder)
     const page = await context.newPage()
     page.on('pageerror', (error) => console.error(`Browser: ${error.message}`))
-    video = page.video()
+    // Capture actual compositor updates. Playwright's standard video writer
+    // limits the output cadence, which obscures the smaller gestures.
+    const stream = await context.newCDPSession(page)
+    stream.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+      void stream.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
+      const file = `paint-${frames.length}.jpg`
+      frames.push({ file, at: metadata.timestamp * 1000 })
+      pending.push(writeFile(path.join(scratch, file), Buffer.from(data, 'base64')))
+    })
+    await stream.send('Page.startScreencast', {
+      format: 'jpeg',
+      quality: 94,
+      everyNthFrame: 1,
+      maxWidth: width * scale,
+      maxHeight: height * scale,
+    })
     audio = await recordGameplay(page)
+    await stream.send('Page.stopScreencast')
+    await stream.detach()
+    await Promise.all(pending)
   } finally {
     await context.close()
   }
@@ -209,54 +231,24 @@ try {
   await browser.close()
 }
 
-const source = await video.path()
+const source = path.join(scratch, 'portrait.ffconcat')
 const soundPath = path.join(scratch, 'web-audio.webm')
 await writeFile(soundPath, Buffer.from(audio.data, 'base64'))
 
-// Playwright doesn't expose the screencast origin. Find the browser's visible
-// sync marker in its WebM, then use the first frame after it as the video start.
-const videoFrames = execFileSync(
-  'ffprobe',
-  [
-    '-v',
-    'error',
-    '-select_streams',
-    'v:0',
-    '-show_entries',
-    'frame=best_effort_timestamp_time',
-    '-of',
-    'csv=p=0',
-    source,
-  ],
-  { encoding: 'utf8' },
-)
-  .trim()
-  .split(/\r?\n/)
-  .map((line) => Number(line.split(',')[0]))
-const colors = execFileSync('ffmpeg', [
-  '-v',
-  'error',
-  '-i',
-  source,
-  '-vf',
-  'crop=8:8:0:0,scale=1:1,format=rgb24',
-  '-an',
-  '-fps_mode',
-  'passthrough',
-  '-f',
-  'rawvideo',
-  '-',
-])
-if (videoFrames.length !== colors.length / 3)
-  throw new Error('Could not match video pixels to frame timestamps.')
-let pastMarker = false
-const cut = videoFrames.find((_, frame) => {
-  const [red, green, blue] = colors.subarray(frame * 3, frame * 3 + 3)
-  const marker = green > 170 && red < 65 && blue < 65
-  if (marker) pastMarker = true
-  return pastMarker && !marker
-})
-if (cut === undefined) throw new Error(`No video synchronization marker found in ${source}.`)
+// Use both browser clocks in epoch milliseconds. Preserve the actual frame
+// durations including stalls, without synthesizing intermediate images.
+const timing = ['ffconcat version 1.0']
+const first = frames.findLastIndex((f) => f.at <= audio.start)
+if (first < 0 || frames.length < 2) throw new Error('No matching compositor timestamps')
+let t = audio.start
+for (let i = first; i < frames.length; i++) {
+  const end = Math.min(frames[i + 1]?.at ?? Infinity, audio.start + audio.durationMs)
+  if (end <= t) continue
+  timing.push('file ' + frames[i].file, 'option framerate 1000', 'duration ' + ((end - t) / 1000).toFixed(6))
+  t = end
+}
+await writeFile(source, timing.join('\n') + '\n')
+console.log('Captured frames / second', ((timing.length - 1) / 3 / (audio.durationMs / 1000)).toFixed(1))
 const delay = Math.round(audio.delayMs)
 const duration = (audio.durationMs / 1000).toFixed(3)
 console.log(`Muxing portrait video with browser audio (${delay} ms initial silence)`)
@@ -267,17 +259,23 @@ execFileSync(
     '-loglevel',
     'error',
     '-y',
+    '-f',
+    'concat',
+    '-safe',
+    '0',
     '-i',
     source,
     '-i',
     soundPath,
     '-filter_complex',
-    `[0:v]trim=start=${cut}:duration=${duration},setpts=PTS-STARTPTS[video];` +
-      `[1:a]asetpts=PTS-STARTPTS,adelay=${delay}:all=1,apad[audio]`,
+    `[0:v]setpts=PTS-STARTPTS,fade=t=out:st=${duration - 0.65}:d=0.65[video];` +
+      `[1:a]asetpts=PTS-STARTPTS,adelay=${delay}:all=1,apad,afade=t=out:st=${duration - 2.2}:d=2.2[audio]`,
     '-map',
     '[video]',
     '-map',
     '[audio]',
+    '-fps_mode',
+    'vfr',
     '-c:v',
     'libx264',
     '-preset',
@@ -297,4 +295,5 @@ execFileSync(
   ],
   { stdio: 'inherit' },
 )
+for (const { file } of frames) await unlink(path.join(scratch, file))
 console.log(output)

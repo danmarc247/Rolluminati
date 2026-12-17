@@ -40,6 +40,11 @@ try {
     await snap(theme)
     await click('settings')
     await snap(theme + '-settings')
+    await click('credits')
+    await p.locator('.credits').waitFor()
+    await p.waitForTimeout(720)
+    await snap(theme + '-credits')
+    await click('return')
     await click('done')
     await click('solo')
     await p.waitForTimeout(1000)
@@ -50,10 +55,6 @@ try {
       await p.waitForTimeout(1150)
     }
   }
-  await click('edit-items')
-  await p.locator('[data-item="charm"]').click()
-  await p.locator('[data-item="feather"]').click()
-  await click('save')
   await click('begin')
   await p.locator('.board.live').waitFor()
   await p.locator('.slot').nth(7).click()

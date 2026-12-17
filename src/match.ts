@@ -1,5 +1,6 @@
 import { act, advance, createCpu, createGame } from './engine'
 import { connectRoom } from './network'
+import { starter, chooseAnimal } from './loadouts'
 import { prefs, save } from './preferences'
 import { advanceCampaign, campaignMatch, createCampaign, createCampaignDuel, saveCampaignScore } from './campaign'
 import type { CampaignRun, EndlessCarry } from './campaign'
@@ -43,14 +44,18 @@ function startChallenger(home: Exit, run: CampaignRun, carried?: EndlessCarry) {
 export function startSolo(
   home: Exit,
   saved?: Snapshot,
-  cpuItems: Item[] = prefs.inventory,
+  cpuItems: Item[] = starter(prefs.opponent).inventory,
   campaign = false,
 ) {
-  if (saved) return play(saved, home, 0)
+  if (saved) {
+    // Restore the editor's owner without replacing the live inventory or earned dice.
+    chooseAnimal(prefs, saved.cast[0])
+    return play(saved, home, 0)
+  }
   if (campaign) return startChallenger(home, createCampaign(prefs.animal))
   play(
     {
-      state: createGame([prefs.tray, cpuTray()], Math.random, [prefs.inventory, cpuItems]),
+      state: createGame([prefs.tray, starter(prefs.opponent).tray], Math.random, [prefs.inventory, cpuItems]),
       cast: [prefs.animal, prefs.opponent],
       level: prefs.difficulty,
     },

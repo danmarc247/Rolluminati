@@ -75,3 +75,14 @@ test('the title, descriptions, favicon, and locally shipped artwork agree', asyn
   assert.deepEqual(jpegSize(card), { width: 1200, height: 630 })
   assert.ok(card.length < 400_000, 'Share card stays lightweight')
 })
+
+test('project Pages share cards and canonical links stay under the project path', () => {
+  const tags = shareTags('https://danmarc247.github.io', '/Rolluminati/')
+  const values = Object.fromEntries(tags.map(({ attrs }) =>
+    [attrs?.property ?? attrs?.name ?? attrs?.rel, attrs?.content ?? attrs?.href],
+  ))
+  assert.equal(values.canonical, 'https://danmarc247.github.io/Rolluminati/')
+  assert.equal(values['og:url'], values.canonical)
+  assert.equal(values['og:image'], values.canonical + 'share.jpg')
+  assert.equal(values['twitter:image'], values['og:image'])
+})

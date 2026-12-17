@@ -76,7 +76,7 @@ test('phone controls fit through home, casting, and a live duel in both themes',
     Math.random = () => 0.99
     localStorage.setItem('rolluminati.1', JSON.stringify({
       tray, difficulty: 'easy', animal: 0, opponent: 1, music: false, ambience: false, effects: false,
-      reduce: true, cover: 'nocturne', field: 'eclipse', wins: 0, losses: 0, inventory: [],
+      reduce: true, cover: 'nocturne', field: 'eclipse', wins: 0, losses: 0, inventory: [], loadouts: {},
     }))
   }, defaultTray)
   await page.setViewportSize(phones[0])

@@ -141,7 +141,7 @@ test('published art resolves through static paths and the responsive cover and t
   const staticPaths = readdirSync(new URL('src/', root), { recursive: true, encoding: 'utf8' })
     .filter((file) => /\.(css|ts)$/.test(file))
     .flatMap((file) =>
-      [...read(`src/${file}`).matchAll(/\/art\/([a-z\d-]+\.(?:webp|svg))\b/g)].map((match) => match[1]),
+      [...read(`src/${file}`).matchAll(/(?:\/|publicAsset\(['"`])art\/([a-z\d-]+\.(?:webp|svg))\b/g)].map((match) => match[1]),
     )
   const variants = covers.flatMap((cover) => {
     const name = cover === 'nocturne' ? 'opening' : cover

@@ -3,6 +3,7 @@ import { Chamber, slotSeconds, type Call } from './chimes'
 import { takesFor, takeShape, wildlifeLevel, type GestureCue } from './wildlife'
 import { playSignal, signalRate, type PitchedInstrument, type SignalInstrument } from './recorded-signals'
 import signalUrl from './recorded-signals.mp3?inline'
+import { publicAsset } from './public-assets'
 const cueNames = [
   'click',
   'throw',
@@ -170,7 +171,7 @@ const ambienceBeds: Record<Theme, readonly AmbienceBed[]> = {
 }
 const ambienceBlend = 8
 
-const asset = (name: string, format: 'ogg' | 'mp3') => `/audio/${name}.${format}`
+const asset = (name: string, format: 'ogg' | 'mp3') => publicAsset(`audio/${name}.${format}`)
 
 const takes = [2, 3, 4] as const
 // Slot lengths in seconds, shared with the sprites in chamber.py (click and throw use music-build.py).

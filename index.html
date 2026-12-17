@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#100d0b">
-  <meta name="description" content="Rolluminati is an elemental dice duel in a candlelit Parisian salon. Claim gems, wager for prizes, play the campaign, or invite a friend to a private table.">
+  <meta name="description" content="Rolluminati is an elemental dice duel in a candlelit Parisian salon. Play against four animal duelists, claim gems, and wager for items in Exhibition or Campaign.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Rolluminati">
   <meta property="og:title" content="Rolluminati · A Parisian Dice Duel">
-  <meta property="og:description" content="Throw elemental dice, claim gems, and wager for prizes. Play the campaign or invite a friend to a private duel.">
+  <meta property="og:description" content="Throw elemental dice, claim gems, and wager for prizes. Challenge four animal duelists in Exhibition or Campaign.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Rolluminati · A Parisian Dice Duel">
-  <meta name="twitter:description" content="Throw elemental dice, claim gems, and wager for prizes. Play the campaign or invite a friend to a private duel.">
+  <meta name="twitter:description" content="Throw elemental dice, claim gems, and wager for prizes. Challenge four animal duelists in Exhibition or Campaign.">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="icon" type="image/svg+xml" sizes="any" href="/mark.svg">
@@ -21,7 +21,7 @@
     firstCover.rel = 'preload'
     firstCover.as = 'image'
     firstCover.fetchPriority = 'high'
-    firstCover.href = matchMedia('(max-aspect-ratio: 1/1)').matches ? '/art/opening-mobile.webp' : '/art/opening.webp'
+    firstCover.href = matchMedia('(max-aspect-ratio: 1/1)').matches ? '%BASE_URL%art/opening-mobile.webp' : '%BASE_URL%art/opening.webp'
     document.head.append(firstCover)
   </script>
   <style>

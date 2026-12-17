@@ -1,4 +1,5 @@
 import './relief.css'
+import { publicAsset } from './public-assets'
 
 type Crop = { url: string; x: number; y: number; width: number; height: number }
 type Surface = { host: HTMLElement; crop: Crop; inset: [number, number, number, number]; flip: boolean }
@@ -31,12 +32,16 @@ function atlasCrop(style: CSSStyleDeclaration): Crop | undefined {
   const found = /^url\(["']?(.*?)["']?\)$/.exec(style.backgroundImage)
   if (!found) return
   const url = new URL(found[1], location.href)
-  if (url.origin !== location.origin || !/^\/art\/(enamel|inlay|gauge)\.webp$/.test(url.pathname)) return
+  const atlasDirectory = new URL(publicAsset('art/'), location.href)
+  if (url.origin !== location.origin || url.origin !== atlasDirectory.origin) return
+  if (!url.pathname.startsWith(atlasDirectory.pathname)) return
+  const atlas = url.pathname.slice(atlasDirectory.pathname.length)
+  if (!/^(enamel|inlay|gauge)\.webp$/.test(atlas)) return
 
   const read = (...names: string[]) => names.map((name) => Number.parseFloat(style.getPropertyValue(name)))
-  let [x, y, width, height] = url.pathname.includes('enamel')
+  let [x, y, width, height] = atlas === 'enamel.webp'
     ? read('--x', '--y', '--w', '--h')
-    : url.pathname.includes('inlay')
+    : atlas === 'inlay.webp'
       ? read('--ix', '--iy', '--iw', '--ih')
       : read('--gx1', '--gy1', '--gw', '--gh')
   if (![x, y, width, height].every(Number.isFinite)) {

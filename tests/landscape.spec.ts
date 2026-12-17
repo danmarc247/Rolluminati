@@ -221,6 +221,8 @@ for (const size of sizes) {
         await control.scrollIntoViewIfNeeded()
         await fits(control, true)
       }
+      await panel.locator('[data-item="charm"][aria-pressed="true"]').click()
+      await panel.locator('[data-item="potion"][aria-pressed="true"]').click()
       await panel.locator('[data-item="potion"]').click()
       await panel.locator('[data-item="feather"]').click()
       await panel.locator('#save').click()

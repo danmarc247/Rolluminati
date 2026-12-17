@@ -14,11 +14,22 @@ The empty zone is grey and the clock keeps running. The first landed die takes c
 
 | Mode | Duelist and dice | Starting items |
 | --- | --- | --- |
-| Exhibition | Select either side independently from the four duelists. Both sides can choose the same duelist. Pick exactly eight dice. The CPU gets eight independently drawn from the six die types. | Choose up to two items. CPU equipment can mirror yours, consist of two distinct random items, or use a manual choice of zero to two items. |
+| Exhibition | Select either side independently from the four duelists. Both sides can choose the same duelist. Each duelist has an editable eight-die preset. The CPU opens with its own preset. It draws eight dice from the six die types for subsequent rounds and rematches. | Choose up to two items. The CPU defaults to its duelist’s two items. Mirror player, Random and Manual override that default. |
 | Campaign | Select one duelist. The other three duelists appear in random order, followed by a mirror match. Each new challenger starts at 100 HP, as does the player. Set your first eight-die loadout, then keep or edit it between rounds. | The stage supplies the player's item. The original does not give the CPU a stage item. See the [Campaign table](#campaign-and-endless). |
 | Private duel | Each human brings a duelist, eight dice, and their own loadout to a two-seat room. Each keeps their own choice, including when both choose the same animal. | Zero to two items per player. |
 
-Selections can repeat an element. The original editor begins with zero counted dice before the first loadout. Clear empties the draft, Shuffle draws eight, and Confirm requires eight. Redux always offers eight ready starter dice, in slot order Water, Fire, Grass, Ground, Electric, Fire, Water, Grass. You can begin with that hand without opening the editor. Subsequent edits start from the saved hand, and all eight selected dice start ready each round. Tray dice have no combat value until a throw resolves. Each fight opens at 100 HP per side, with no board dice, a fresh six-gem order, and a countdown. The round counter starts at 1 for a new fight and continues across subsequent Endless opponents.
+### Duelist presets
+
+| Duelist | Eight starting dice in tray order | Starting items |
+| --- | --- | --- |
+| Renard | Water, Fire, Grass, Ground, Electric, Fire, Water, Grass | Lucky Charm, Healing Potion |
+| Corbeau | Water, Electric, Generic, Water, Fire, Grass, Ground, Electric | Void Die, Revive Feather |
+| Lièvre | Electric, Grass, Water, Electric, Ground, Fire, Grass, Electric | Revive Feather, Lucky Charm |
+| Blaireau | Ground, Generic, Grass, Ground, Water, Generic, Fire, Electric | Healing Potion, Void Die |
+
+Human presets are ready to play. The game saves each animal’s edited hand and item choices separately, including a deliberately empty inventory. **Reset tray** restores the selected animal’s eight starting dice. Both humans use their own presets in a private room. The Exhibition CPU uses its own equipment default even when it shares the player’s animal. **Mirror player** copies the player’s chosen items, **Random** draws two distinct items, and **Manual** lets you choose zero to two. Campaign stage kits and Endless carry and equipment rules follow their own progression.
+
+Selections can repeat an element. The original editor begins with zero counted dice before the first loadout. Clear empties the draft, Shuffle draws eight, and Confirm requires eight. All eight selected dice start ready each round. Tray dice have no combat value until a throw resolves. Each fight opens at 100 HP per side, with no board dice, a fresh six-gem order, and a countdown. The round counter starts at 1 for a new fight and continues across subsequent Endless opponents.
 
 ## Combat clock and dice
 
@@ -93,7 +104,7 @@ The target is a uniformly drawn integer from 6–16. An independent draw selects
 | Stealer meets the applicable condition | End the wager immediately. Award the item to the stealer if they have a free slot. Neither side takes damage. |
 | Stealer exceeds the target or uses all three rolls without qualifying | End the wager without changing either inventory or either HP total. |
 
-The claimant can Hold after a roll below target. The stealer can only roll. Lucky Charm affects combat dice. A full inventory leaves an item behind and leaves the rest of the outcome in force. Solo applies the result, then holds the visible scene and pending combat until Continue. A private room advances automatically after resolution. Play then proceeds to the next gem, the next round, or the knockout result as appropriate.
+The claimant can Hold after a roll below target. The stealer can only roll. Lucky Charm affects combat dice. Default duelist kits fill both item slots. A player using that kit has room for a wager prize only after consuming an item. If the inventory is full when the prize is awarded, the item is left behind and the rest of the outcome still applies. Solo applies the result, then holds the visible scene and pending combat until Continue. A private room advances automatically after resolution. Play then proceeds to the next gem, the next round, or the knockout result as appropriate.
 
 At seven seconds of control the ordinary hit is 14 HP. Suppose the target is 9. A Safe Strike deals 14 HP with no item. A claimant who rolls 4 and 5 deals 14 HP and wins the item if they have space. If the claimant Holds at 6, the stealer wins the item with 7, 8 or 9. A tie at 6 on the third roll fails. If the claimant rolls 6 and 5, the stealer must match 9 exactly. A final total of 8 or an overshoot gives neither duelist anything.
 
@@ -145,7 +156,7 @@ A private duel uses a case-insensitive six-character room code on one server, on
 
 | Topic | Observed original | Redux V1 |
 | --- | --- | --- |
-| Starter hand | The first selector begins with zero counted dice, requiring a full selection or Shuffle. | The eight ready starter dice allow direct play and remain editable. |
+| Starter hand and equipment | The first selector begins with zero counted dice, requiring a full selection or Shuffle. | Each duelist has its own ready eight and two starting items. Human edits persist per animal. Exhibition CPU uses its own opening preset and draws fresh dice for subsequent rounds and rematches. |
 | Damage gem resolution | An early pulse writes to separate fields from the actual HP display. A second real hit has not been demonstrated. | Resolve once at the standard sample boundary and use grade damage. |
 | Die lifetime | A counter at zero can still score one tick before removal. | Exactly ten seconds, per Dillon. A fractional landing cannot score an eleventh tick. |
 | Countdown and queue | CPU reservations can bypass the human waiting limit. The item handlers have no countdown guard. | Both sides obey a single three-place queue. Solo countdown accepts only dice reservations. |

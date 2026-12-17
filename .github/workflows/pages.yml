@@ -1,0 +1,61 @@
+name: Publish Rolluminati
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Require a new release number
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$BEFORE" != "0000000000000000000000000000000000000000" ]]; then
+            git show "$BEFORE:src/build.ts" > "$RUNNER_TEMP/previous-build.ts"
+            node scripts/check-release.mjs "$RUNNER_TEMP/previous-build.ts"
+          fi
+      - run: npm ci
+      - run: npm test
+      - name: Build the static edition
+        env:
+          PAGES_BASE: /Rolluminati/
+          PUBLIC_SITE_ORIGIN: https://danmarc247.github.io
+          VITE_STATIC_PAGES: 'true'
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -2,7 +2,9 @@
 
 Rolluminati is a real-time elemental dice duel set in a Parisian salon. Play an exhibition against the CPU, challenge the four duelists in Campaign, or share a room code with a friend. The rebuild is designed for portrait phones first, with Firefox as the primary browser target and landscape and desktop layouts also supported.
 
-[Rules for Dillon](RULES.md) · [Comparison with the published prototype](docs/PARITY.md) · [Sharing and metadata](docs/SHARING.md)
+[Play the solo edition](https://danmarc247.github.io/Rolluminati/) · [Rules for Dillon](RULES.md) · [Comparison with the published prototype](docs/PARITY.md) · [Sharing and metadata](docs/SHARING.md)
+
+The GitHub Pages edition includes Exhibition, Campaign, Endless and the rulebook. For private rooms, both players need the same running game server.
 
 ## Run locally
 
@@ -26,13 +28,119 @@ Set `HOST` or `PORT` to change the listening address. To host a room over the in
 
 ## Play a duel
 
-- **How to play** opens five interactive lessons covering throws, counters, gem control, wagers, and items.
+- **How to play** opens six interactive lessons. Choose **Read the rules** on the first or last lesson to browse the full rulebook without losing your practice turn.
 - **Play vs CPU** opens exhibition setup. Choose your duelist and rival, choose a difficulty, and edit your eight-die tray and up to two starting items. The **Exhibition** control opens CPU item settings, Campaign and the local leaderboard. You can queue three dice during the opening countdown.
 - **Campaign** draws three opponents and then your own mirror. Win all four to enter Endless. Your remaining HP from each victory adds to the run score.
 - **Private duel** lets one player create a room and the other join using its six-character code. Each player sets their own tray and items. A private match stays live while either player has **Menu** or **Settings** open.
 - **Resume duel** restores a solo match saved in the current browser. Open **Menu** and choose **Save & exit** to return to the menu. **Continue duel** restores the match. A new duel replaces the existing save when it starts.
 
-Tap a ready die to spend it. Keep a few in reserve. A roll lasts ten seconds on the table and that slot stays empty through the end of the round. The higher live total earns one control point per second. An elemental counter takes one pip from the opposing die it touches. Hold a gem for longer to improve its grade and the strength of the hit. One of the six gems per round starts a wager, and three award extra dice. Win by knockout.
+## Player rulebook
+
+<!-- rulebook -->
+### Choose a Duel
+
+**Start at 100 HP.** Win by reducing your rival to zero. You have eight dice to contest six gems in a minute. A lead of one pip captures time just as fast as a lead of ten. Save dice for a moment when they can change who leads.
+
+In **Exhibition**, choose any duelist for either side, including a mirror match. Set the CPU difficulty and choose up to two items. Your rival opens with that animal’s own hand and pair of items. You can override CPU items with **Mirror player**, **Random** for two distinct items, or **Manual** for zero to two. The CPU draws a fresh random hand on later rounds and rematches.
+
+In **Campaign**, face the other three duelists in a shuffled order and then your own mirror. You get one item per stage, in this order. Lucky Charm comes first, then Healing Potion, Revive Feather and Void Die. Each CPU challenger starts without items. Win all four matches to unlock **Endless**.
+
+In a **Private duel** on a game server, share the six-character room code. Each player chooses their own duelist, eight dice and up to two items. The code ignores letter case. After a three-second countdown, the server runs the clock. It stays live while a player opens the menu. A disconnect ends the room for both players. Waiting rooms expire after 15 minutes, active ones after an hour and finished rooms after two minutes. Private matches have no solo saves or campaign progress.
+
+### Build Your Hand
+
+Each duelist brings eight dice and two items. Both item slots start full. Remove one in setup or spend one during the duel to make room for a wager prize. Here are the starting hands in tray order.
+
+**Renard** trusts his arithmetic. Lucky Charm protects his next three combat rolls from low faces. A Healing Potion lets him concede a small hit. His hand is Water, Fire, Grass, Ground, Electric, Fire, Water, Grass.
+
+**Corbeau** waits for an overcommitment, then clears the table with Void Die. A Revive Feather is his last resort. His hand is Water, Electric, Generic, Water, Fire, Grass, Ground, Electric.
+
+**Lièvre** has outrun death twice. Revive Feather gives him one more chance and Lucky Charm steadies his next sprint. His hand is Electric, Grass, Water, Electric, Ground, Fire, Grass, Electric.
+
+**Blaireau** budgets for a long duel with a Healing Potion and two immune dice. He keeps a Void Die to erase a costly deficit. His hand is Ground, Generic, Grass, Ground, Water, Generic, Fire, Electric.
+
+Edit any slot, including repeats. **Reset tray** restores that animal’s eight starting dice. **Shuffle** draws eight random dice. Your browser remembers each animal’s edits separately, even if you leave both item slots empty. Campaign supplies its own stage items.
+
+Every accepted throw spends its slot for the round, even if the die is removed or cannot land. Grants can bring the round’s total to eleven dice. Spread your hand across the six gems. If the rival’s strongest die is about to disappear, waiting may let your smaller die regain control. Giving up a small hit can save a die for a later gem.
+
+### Roll and Counter
+
+Tap a ready die to join the shared queue. Throws resolve in the order they enter. You can reserve up to three in the solo countdown. A die preparing to roll counts among the three waiting places. Once its face appears and it starts tumbling, three dice can wait behind it. Private rooms accept throws when combat starts.
+
+Every throw rolls a fresh face from 1 to 6. The first throw on an empty board within the opening second takes 0.15 seconds to reveal and 0.5 to land. Other throws take 0.5 seconds to reveal and 0.8 to land. Pips count from landing. The board holds ten dice in total. An ordinary die arriving on a full board is discarded and its slot stays spent.
+
+**Water beats Fire, Fire beats Grass, Grass beats Ground, Ground beats Electric, and Electric beats Water.** At a contact between opposing dice, the winning element takes one pip from the other die regardless of face. A landing die can be hit and can reach through an unbroken friendly chain of its own element. Any other element breaks the chain. Generic contributes pips and takes or deals no elemental damage.
+
+**For example**, Fire removes an opposing Grass 1. Against Grass 2, it leaves Grass 1. If your Fire rolled a 1 the two sides tie. Anything higher puts you ahead. A second Fire can finish the Grass.
+
+The incoming die’s contact and chain resolve first, then older neighboring pairs from left to right. An attacker can damage the same target once. A second attacker can take another pip. A die at zero leaves immediately and cannot counter. Newly exposed pairs can make contact on a later landing.
+
+### Control the Table
+
+A die lasts ten combat seconds after landing unless contact or Void removes it sooner. Each whole combat second, compare both sides’ live pip totals. The higher total earns one second of control. Equal totals earn neither side anything. When a sample and an expiry or landing coincide, sample the old board first, remove expired dice, then land the new die.
+
+A die landing at 0.65 seconds counts for samples 1 through 10 and expires at 10.65. It can help you across a gem boundary. An empty zone is grey. Your total is on the left in blue and your rival’s on the right in orange-red. Even a single 1 gives you control if your opponent has nothing.
+
+A round runs for 60 combat seconds, with six gems lasting ten seconds each. The tenth sample belongs to the ending gem. Countdown, solo pause, solo intermission and wagers stop the combat clock. An empty table or tray leaves the clock running.
+
+### Resolve the Gems
+
+The side with more sampled seconds claims the gem. Divide that side’s seconds by ten to get purity. A 6–2 split is 60% because the two neutral seconds remain in the denominator. HP changes when the gem settles. If neither side scored, nobody gains or loses anything. Any positive tie counts as Cracked at 50% and deals four damage to each, with no healing, dice grant or wager.
+
+| Seconds | Grade | Hit | Heal |
+| --- | --- | --- | --- |
+| 0 each | Contested | 0 | 0 |
+| 1 | Cracked | 2 | 1 |
+| 2 | Cracked | 3 | 2 |
+| 3 | Cracked | 5 | 3 |
+| 4 | Cracked | 6 | 4 |
+| 5 | Cracked | 8 | 5 |
+| 6 | Refined | 11 | 8 |
+| 7 | Flawless | 14 | 10 |
+| 8 | Flawless | 17 | 11 |
+| 9 | Mythic | 21 | 14 |
+| 10 | Mythic | 23 | 16 |
+
+Multiply purity by 18 for damage or 12 for healing. Apply the grade multiplier before rounding to the nearest whole number. Cracked uses 0.90, Refined 1.05, Flawless 1.15 and Mythic 1.30. A hit stops at zero HP. A wager delays the hit until the outcome.
+
+Each round shuffles one **Damage**, one **Heal**, one **Generic grant**, one **Random grant**, one **Counter grant** and one **Wager**. The first five deal the ordinary hit on a clear win. Heal also restores the listed HP to the claimant, up to 100.
+
+Generic gives a Generic die. Random gives one of the five elements. Counter samples an unspent elemental die from the rival’s tray and gives the element that beats it. If there are no eligible dice, you get a random element. Each grant adds a ready slot for that round.
+
+### Wager an Item
+
+A clear Wager gem presents a target from 6 to 16 and one independently drawn item. **Safe Strike** deals the ordinary hit without an item. **Wager** gives the claimant up to three separate six-sided rolls. These dice never come from the tray. Only items are at stake. Match the target exactly and you deal the ordinary hit plus win the displayed item if you have room.
+
+**Hold** after any roll below the target or finish three rolls short and your score becomes the bank. The rival then starts at zero and gets up to three rolls. The rival must beat the bank without going above the target. Matching the bank on the last roll fails. The rival cannot hold or pass.
+
+If the claimant exceeds the target, they lose no HP. The rival still gets up to three rolls, but must now match the target exactly.
+
+A successful steal awards the item if the rival has room and deals zero damage. An overshoot or a third roll that fails to qualify ends the steal with neither damage nor an item for either player. There is only one steal attempt.
+
+A full inventory leaves an item behind. The normal hit on an exact claimant roll still applies. Lucky Charm leaves wager faces alone. There is no human turn timer. Solo waits for **Continue** on the result, while private play advances automatically.
+
+For a target of 9, a bank of 6 can be stolen with 7, 8 or 9. After a claimant bust, only 9 works. If the gem was won with seven seconds of control, the Safe Strike or exact claimant hit deals up to 14 HP.
+
+### Use Your Items
+
+You can carry two items. Tap one just above your dice tray during combat. The icons by the gems show what each player has. Items cannot be used during countdowns or wagers. Optional hints in Settings highlight useful moves.
+
+**Healing Potion** restores up to 20 HP and is available below full health. **Revive Feather** is automatic and restores 10 HP at zero, consuming one Feather.
+
+**Lucky Charm** raises a combat face of 1 or 2 to 3. Every non-Void combat reveal uses one charge, even on higher faces. The item stays in its slot until all three charges are used. It disarms between rounds and keeps unused charges. A partial Charm carried into the next Endless match also starts disarmed with its remaining charges.
+
+**Void Die** enters the shared queue and clears both sides when it lands, including Generic and a full board. Later queued throws remain. You keep the item if the queue is full and refuses it.
+
+### Finish the Duel
+
+Finish a sixth-gem wager before moving on. Solo pauses when you open the menu. Use **Save & exit** to return later. Both sides check for a Feather before the fight ends, so two simultaneous revivals are possible. If neither can survive simultaneous zero, the CPU wins in solo and the guest wins in a private room. Having more HP at the end of one round simply gives you an advantage in the next.
+
+Each new round clears the board, queue, spent markers and granted dice, then replenishes the starting eight. Solo offers **Continue with Dice** or **Select New Dice** and gives the CPU a new random hand. Exhibition carries HP and unused items. Campaign refreshes the player’s stage kit for each round against that rival. Private play advances with both players’ current HP, carried items and configured hands.
+
+A new Campaign challenger restores both sides to 100 HP, resets the round number and supplies a fresh stage kit. A loss ends the run. Endless starts with an empty player inventory. Each subsequent opponent is drawn from the other duelists, both sides return to full HP, and the CPU draws two distinct items. Keep your carried items from each Endless win and configure your hand before the next fight. An Endless win advances the streak and the next opponent begins one round later.
+
+Every Campaign or Endless victory adds your remaining HP to your run score. An Endless loss lets you save the score to the local leaderboard, which holds 100 scores with nonblank names up to 20 characters long. Losses add no points.
+<!-- /rulebook -->
 
 [Designer rules and payout tables](RULES.md) · [Original game comparison](docs/REFERENCE.md) · [Portrait film with sound](docs/preview/duel.mp4)
 

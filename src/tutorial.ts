@@ -1,5 +1,6 @@
 import { cycle, fleuron, icon, portrait, tile } from './art'
 import { act, advance, createGame, scores } from './engine'
+import { rulebook } from './rulebook'
 import { sound } from './sound'
 import { defaultTray, segmentDuration, standardRollDuration } from './types'
 import type { Element, Item, Reward, Side, State } from './types'
@@ -80,12 +81,23 @@ export function tutorial(back: () => void, play: () => void): void {
   }
 
   function render(html: string) {
+    const reading = lesson === 0 || lesson === titles.length - 1
+    const footer = reading ? `<button type="button" id="rulebook" class="action minor-enamel">${icon('book')} Read the rules</button>` : fleuron
     popup(
       titles[lesson],
-      `<div class="tutorial">${html}${fleuron}</div>`,
+      `<div class="tutorial">${html}${footer}</div>`,
       exit,
       `Tutorial · ${lesson + 1} of ${titles.length}`,
     )
+    if (reading) on('#rulebook', () => {
+      // Preserve the actual tray, listeners and result while the rulebook is open.
+      const current = get('.tutorial', panel)
+      rulebook(() => {
+        popup(titles[lesson], '<div class="tutorial"></div>', exit, `Tutorial · ${lesson + 1} of ${titles.length}`)
+        get('.tutorial', panel).replaceWith(current)
+        get('#rulebook', panel).focus()
+      })
+    }, panel)
   }
 
   function result(message: string, controls: string, focus: string) {

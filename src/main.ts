@@ -19,6 +19,7 @@ import { settings, setup } from './setup'
 import { savedDuel, startSolo } from './match'
 import { tutorial } from './tutorial'
 import { atelier } from './atelier'
+import { publicAsset } from './public-assets'
 import './landscape.css'
 import './hud.css'
 import './timepiece.css'
@@ -35,7 +36,7 @@ function rememberCover(cover: string) {
 if (prefs.field === 'glass') prefs.field = 'eclipse'
 save()
 function scene(name: string) {
-  return `<picture><source media="(max-aspect-ratio: 1/1)" srcset="/art/${name}-mobile.webp"><img alt="" fetchpriority="${name === 'opening' ? 'high' : 'low'}" src="/art/${name}.webp" draggable="false"></picture>`
+  return `<picture><source media="(max-aspect-ratio: 1/1)" srcset="${publicAsset(`art/${name}-mobile.webp`)}"><img alt="" fetchpriority="${name === 'opening' ? 'high' : 'low'}" src="${publicAsset(`art/${name}.webp`)}" draggable="false"></picture>`
 }
 const spark = '<i class="flash" aria-hidden="true"></i>'
 const dayMedallion = '<i class="day-medallion" aria-hidden="true"></i>'
@@ -99,7 +100,21 @@ export function home() {
     on('#new', () => changeScene(() => setup(false, backHome, true)))
   }
   on('#solo', solo)
-  on('#duel', () => setup(true, backHome))
+  on('#duel', () => {
+    if (import.meta.env.VITE_STATIC_PAGES !== 'true') {
+      setup(true, backHome)
+      return
+    }
+    popup(
+      'Private duel',
+      `<div id="pages-private-duel" class="stack">
+        <p>Hosting or joining a private room requires the game server. This GitHub Pages edition offers solo play.</p>
+        <button id="pages-play-solo" class="action primary">${resume ? 'Resume duel' : 'Play vs CPU'}</button>
+      </div>`,
+      exit,
+    )
+    on('#pages-play-solo', solo)
+  })
   on('#learn', () => tutorial(exit, solo))
   on('#settings', () =>
     settings(

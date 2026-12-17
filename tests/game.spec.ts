@@ -29,7 +29,7 @@ test('the cover switches from night to day and each launch starts at night', asy
   await expect(switcher).toHaveAccessibleName('Switch to day')
 })
 
-test('the five tutorial lessons can be completed using their practice controls', async ({ page }) => {
+test('the six tutorial lessons can be completed using their practice controls', async ({ page }) => {
   const panel = dialog(page)
   const status = panel.getByRole('status')
   const next = panel.getByRole('button', { name: 'Next lesson' })
@@ -52,6 +52,16 @@ test('the five tutorial lessons can be completed using their practice controls',
   await expect(panel.getByRole('img', { name: /grass die showing/ })).toHaveCount(0)
   await expect(panel.getByRole('img', { name: 'generic die showing 5' })).toBeVisible()
   await expect(status).toContainText('Grass disappeared at 0')
+  await next.click()
+  await expect(panel.getByRole('heading', { name: 'When to wait' })).toBeVisible()
+  await expect(panel.locator('.practice-life small')).toHaveText(['6s', '1s'])
+  await panel.getByRole('button', { name: 'Throw Fire' }).click()
+  await expect(status).toContainText('You won 2 seconds. Waiting would have won the same time')
+  await expect(panel.locator('.practice-count strong')).toHaveText('6')
+  await panel.getByRole('button', { name: 'Replay' }).click()
+  await panel.getByRole('button', { name: 'Wait' }).click()
+  await expect(status).toContainText('You won 2 seconds. You kept Fire')
+  await expect(panel.locator('.practice-count strong')).toHaveText('7')
   await next.click()
   await expect(panel.getByRole('heading', { name: 'Claim a gem' })).toBeVisible()
   await panel.getByRole('button', { name: 'Throw and start clock' }).click()
@@ -78,6 +88,7 @@ test('the five tutorial lessons can be completed using their practice controls',
 
 test('settings persist and the Atelier applies cover and table choices', async ({ page }) => {
   await page.locator('#settings').click()
+  await expect(page.getByText('Build 101', {exact:true})).toBeVisible()
   const audio = page.getByRole('switch', { name: 'Sound effects' })
   await expect(audio).toHaveAttribute('aria-checked', 'true')
   await audio.click()
@@ -99,7 +110,7 @@ test('settings persist and the Atelier applies cover and table choices', async (
   await page.locator('[data-field="herbal"]').click()
   await expect(page.locator('[data-field="herbal"]')).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Main menu' }).click()
-  await expect(page.locator('.paper img')).toHaveAttribute('src', '/art/midnight.webp')
+  await expect(page.locator('.custom-cover img')).toHaveAttribute('src', '/art/midnight.webp')
   await page.reload()
   await page.locator('#art').click()
   await expect(page.locator('[data-field="herbal"]')).toHaveAttribute('aria-pressed', 'true')
@@ -256,6 +267,7 @@ test('private duel connects two players and synchronizes throws and leaving', as
   await expect(guest.locator('#pause')).toHaveCount(0)
   await guest.locator('#table-menu').click()
   await guest.locator('#options').click()
+  await expect(guest.getByText('Build 101', {exact:true})).toBeVisible()
   await expect(guest.locator('#cpu-difficulty')).toBeHidden()
   await guest.locator('#done').click()
   await guest.locator('#leave').click()

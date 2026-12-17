@@ -239,6 +239,8 @@ test('tutorial resets on dismissal and a practice bust can lead directly to setu
   await expect(page.getByRole('button', { name: 'Throw Fire again' })).toBeFocused()
   await page.locator('#tutorial-fire').press('Enter')
   await next.click()
+  await page.locator('#tutorial-wait').click()
+  await next.click()
   await page.locator('#tutorial-gem').click()
   await next.click()
   await page.locator('#tutorial-stake').click()

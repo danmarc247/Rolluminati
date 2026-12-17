@@ -70,18 +70,20 @@ const weaknesses: Partial<Record<Element, Element>> = {
   water: 'electric', fire: 'water', grass: 'fire', ground: 'grass', electric: 'ground',
 }
 
-test('all 36 adjacent combinations hit once in the appropriate direction', () => {
+test('2,592 adjacent die pairs resolve the right pips, removals and counter direction', () => {
   for (const left of faces) for (const right of faces) {
-    for (const side of [0, 1] as const) {
+    for (const side of [0, 1] as const) for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
       const opposite: Side = side === 0 ? 1 : 0
       const trays = side === 0 ? [[left], [right]] : [[right], [left]]
       const s = createGame([trays[0], trays[1]], six)
       assert.ok(act(s, side, { type: 'throw', slot: 0 }))
       assert.ok(act(s, opposite, { type: 'throw', slot: 0 }))
-      advance(s, 1950, six)
-      const expected = [weaknesses[left] === right ? 5 : 6, weaknesses[right] === left ? 5 : 6]
-      assert.deepEqual(s.dice.map(die => die.value), expected, `${left} beside ${right} on side ${side}`)
-      assert.equal(s.events.filter(event => event.kind === 'counter').length, expected.includes(5) ? 1 : 0)
+      advance(s, 650, () => (a - .5) / 6)
+      advance(s, 1300, () => (b - .5) / 6)
+      const expected = [a - Number(weaknesses[left] === right), b - Number(weaknesses[right] === left)]
+      const context = `${left} ${a} beside ${right} ${b} on side ${side}`
+      assert.deepEqual(s.dice.map(die => die.value), expected.filter(value => value > 0), context)
+      assert.equal(s.events.filter(event => event.kind === 'counter').length, Number(expected[0] !== a || expected[1] !== b), context)
     }
   }
 })

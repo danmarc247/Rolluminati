@@ -1,3 +1,4 @@
+import { buildNumber } from './build'
 import { cycle, fleuron, icon, names, portrait, tile } from './art'
 import { motionReduced, prefs, save } from './preferences'
 import { defaultTray, elements, items } from './types'
@@ -104,6 +105,7 @@ export function settings(back: () => void, gallery?: () => void, online = false)
       }
       <button id="done" class="action">Done</button></div>`,
       close,
+      `Build ${buildNumber}`,
     )
     const level = get<HTMLInputElement>('#cpu-difficulty')
     const updateLevel = () => {

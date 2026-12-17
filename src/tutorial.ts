@@ -6,7 +6,14 @@ import type { Element, Item, Reward, Side, State } from './types'
 import { get, on, panel, popup, write } from './ui'
 import './tutorial.css'
 
-const titles = ['Throw a die', 'Counter an element', 'Claim a gem', 'Play the wager', 'Use an item']
+const titles = [
+  'Throw a die',
+  'Counter an element',
+  'When to wait',
+  'Claim a gem',
+  'Play the wager',
+  'Use an item',
+]
 const low = () => 0
 const six = () => 0.9
 const five = () => 0.7
@@ -110,11 +117,11 @@ export function tutorial(back: () => void, play: () => void): void {
   }
 
   function throwLesson() {
-    render(`<p>You start each round with eight dice. Choose one to roll. Throws wait their turn, and each slot can be used once per round.</p>
+    render(`<p>Knock your rival from 100 HP to zero. You have eight dice for six gems. Choose any die to take the empty zone.</p>
       <div class="tutorial-tray" role="group" aria-label="Practice tray">
         ${defaultTray.map((element, slot) => `<button type="button" data-slot="${slot}" aria-label="Throw ${element} die ${slot + 1}">${tile(element)}</button>`).join('')}
       </div>
-      <p class="tutorial-result" role="status">The zone starts neutral. Choose a die.</p>
+      <p class="tutorial-result" role="status">The zone starts neutral. Each die can be thrown once per round.</p>
       <div class="tutorial-actions"></div>`)
     for (const [slot, element] of defaultTray.entries()) {
       on(
@@ -129,7 +136,7 @@ export function tutorial(back: () => void, play: () => void): void {
           for (const option of panel.querySelectorAll<HTMLButtonElement>('button[data-slot]'))
             option.disabled = true
           result(
-            'You rolled 1 and took control. The die stays active for 10 seconds. Your slot returns next round.',
+            'You rolled 1 and took control. It lasts 10 seconds. Even a 1 wins time while the other side has nothing.',
             button('next', 'Next lesson'),
             'next',
           )
@@ -145,11 +152,14 @@ export function tutorial(back: () => void, play: () => void): void {
     throwPractice(1, 0, five)
     throwPractice(1, 2, () => 0.2)
     const active = (side: Side) =>
-      game.dice.filter((piece) => piece.side === side).map((piece) => die(piece.element, piece.value)).join('')
-    render(`<p>Fire takes one pip from Grass on contact, even if Fire rolls a 1. Generic adds to your total, but it can’t counter or be countered.</p>
+      game.dice
+        .filter((piece) => piece.side === side)
+        .map((piece) => die(piece.element, piece.value))
+        .join('')
+    render(`<p>Each element beats the next in the row. Fire takes a pip from Grass, even on a 1. A silver Generic die is immune.</p>
       ${duel(die('generic', 0), active(1))}
       <div class="tutorial-cycle">${cycle()}</div>
-      <p class="tutorial-result" role="status">Raven has a Grass die showing 2.</p>
+      <p class="tutorial-result" role="status">Raven has 7 pips. Try Fire against the green 2.</p>
       <div class="tutorial-actions">${button('fire', `${icon('fire')} Throw Fire`)}</div>`)
     function throwFire(slot: number) {
       if (!throwPractice(0, slot, low)) return
@@ -166,7 +176,7 @@ export function tutorial(back: () => void, play: () => void): void {
         return
       }
       result(
-        'The Fire chain took the last pip. Grass disappeared at 0. Generic stayed at 5.',
+        'Grass disappeared at 0. Raven still leads 5 to 2. Watch the life bar under each die.',
         button('next', 'Next lesson'),
         'next',
       )
@@ -182,15 +192,77 @@ export function tutorial(back: () => void, play: () => void): void {
     game.gems[index] = first
   }
 
+  // A real position at the start of gem two. The 5 was rolled first and
+  // will expire before the next control sample. Replays always start here.
+  function timingLesson() {
+    stopTimer()
+    game = fresh()
+    placeFirstGem('damage')
+    game.trays[1][0] = 'generic'
+    act(game, 1, { type: 'throw', slot: 0 }, five)
+    advance(game, 4000, five)
+    throwPractice(0, 2, () => 0.2)
+    advance(game, segmentDuration - game.elapsed, low)
+    const remaining = () => game.trays[0].length - game.spent[0].length
+    const lane = (side: Side) =>
+      game.dice
+        .filter((d) => d.side === side)
+        .map(
+          (d) =>
+            `<span class="practice-life">${die(d.element, d.value)}<small>${Math.ceil((d.expires - game.elapsed) / 1000)}s</small></span>`,
+        )
+        .join('') || die('generic', 0, 'Expired')
+    const pieces = () => duel(lane(0), lane(1))
+    render(`<p>Raven leads 5 to 2. Check the seconds beneath each die. Can you take the next two seconds without spending another die?</p>
+      ${pieces()}
+      <div class="practice-count"><span>Dice left</span><strong>${remaining()}</strong></div>
+      <p class="tutorial-result" role="status">A new gem has just begun. You can wait or throw Fire.</p>
+      <div class="tutorial-actions">${button('wait', 'Wait')}${button('extra', 'Throw Fire', false)}</div>`)
+    function choose(throwExtra: boolean) {
+      if (throwExtra) {
+        act(game, 0, { type: 'throw', slot: 1 }, low)
+        sound.cue('throw', 0.7)
+      }
+      const actions = get('.tutorial-actions', panel)
+      for (const button of actions.querySelectorAll('button')) button.disabled = true
+      const status = get('.tutorial-result', panel)
+      write(get('.practice-count strong', panel), remaining())
+      let seconds = 0
+      timer = window.setInterval(() => {
+        if (!status.isConnected || !panel.open) return stopTimer()
+        advance(game, 1000, low)
+        get('.tutorial-duel', panel).outerHTML = pieces()
+        if (++seconds === 1) {
+          write(status, 'The 5 expired. Your 2 now controls the zone.')
+          return
+        }
+        stopTimer()
+        const earned = game.gems[game.segment].control[0]
+        result(
+          `You won ${earned} seconds. ` +
+            (throwExtra
+              ? 'Waiting would have won the same time and saved your Fire die.'
+              : 'You kept Fire. Sometimes a small hit is worth taking to save a die for the next gem.'),
+          button('retry', 'Replay', false) + button('next', 'Next lesson'),
+          'next',
+        )
+        on('#tutorial-retry', timingLesson, panel)
+        next()
+      }, 540)
+    }
+    on('#tutorial-wait', () => choose(false), panel)
+    on('#tutorial-extra', () => choose(true), panel)
+  }
+
   function gemLesson() {
     placeFirstGem('grant-generic')
-    render(`<p>Each second, the higher active total earns a control point. Ties earn none. The leader after 10 seconds claims the gem. Six gems make a round.</p>
+    render(`<p>Each second goes to the higher total. Ties earn nothing. Win more seconds to claim the gem when its 10 seconds end.</p>
       <div class="tutorial-gem">
         <span class="tutorial-sigil">${icon('grant-generic')}</span>
         <span>Generic die</span>
         ${jewelTrail('tutorial-control', 10, 'Time in control')}
       </div>
-      <p class="tutorial-result" role="status">The clock starts neutral. Throw to take the lead.</p>
+      <p class="tutorial-result" role="status">HP changes when the gem settles. Try to win all ten seconds.</p>
       <div class="tutorial-actions">${button('gem', 'Throw and start clock')}</div>`)
     on(
       '#tutorial-gem',
@@ -213,7 +285,7 @@ export function tutorial(back: () => void, play: () => void): void {
           const timing = controlled === 10 ? 'all 10 seconds' : `${controlled} of 10 seconds`
           result(
             `You controlled ${timing}, dealt ${game.gems[0].damage} damage and gained a Generic die.`,
-            `<p class="tutorial-rewards">More control earns a higher grade. A tie with control on both sides damages both. Other gems grant healing, a random die, a counter die, or a wager.</p>${button('next', 'Next lesson')}`,
+            `<p class="tutorial-rewards">Six seconds would deal 11 HP. A tie above zero costs both sides 4 HP. Other gems heal, grant dice or offer a wager.</p>${button('next', 'Next lesson')}`,
             'next',
           )
           next()
@@ -309,12 +381,12 @@ export function tutorial(back: () => void, play: () => void): void {
   function itemLesson() {
     game = createGame([defaultTray, defaultTray], low, [['potion'], []])
     game.hp[0] = 70
-    render(`<p>Some wagers award an item. Use your items during combat. A Feather revives you automatically.</p>
+    render(`<p>Tap an item by your dice tray to use it. The icons beside the gems show what each duelist carries.</p>
       <dl class="tutorial-items">
         <div><dt>Potion</dt><dd>Restore up to 20 HP.</dd></div>
       <div><dt>Void</dt><dd>Queue a die that clears both sides of the board.</dd></div>
         <div><dt>Charm</dt><dd>Your next three throws roll at least 3.</dd></div>
-        <div><dt>Feather</dt><dd>Revive at 10 HP after a knockout.</dd></div>
+        <div><dt>Feather</dt><dd>Revive automatically with 10 HP.</dd></div>
       </dl>
       <p class="tutorial-result" role="status">You have 70 HP. Try a Potion.</p>
       <div class="tutorial-actions">${button('potion', `${icon('heal')} Use Potion`)}</div>`)
@@ -336,7 +408,7 @@ export function tutorial(back: () => void, play: () => void): void {
   }
 
   function renderLesson() {
-    const lessons = [throwLesson, counterLesson, gemLesson, wagerLesson, itemLesson]
+    const lessons = [throwLesson, counterLesson, timingLesson, gemLesson, wagerLesson, itemLesson]
     lessons[lesson]()
   }
 

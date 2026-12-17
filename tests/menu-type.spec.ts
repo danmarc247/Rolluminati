@@ -129,6 +129,9 @@ for (const viewport of [
       await labels(page, dialog, actions, `${theme} tutorial chain`)
       await press(page, '#tutorial-fire')
       await press(page, '#tutorial-next')
+      await labels(page, dialog, actions, `${theme} tutorial decision`)
+      await press(page, '#tutorial-wait')
+      await press(page, '#tutorial-next')
       await labels(page, dialog, actions, `${theme} tutorial clock`)
       await press(page, '#close')
 

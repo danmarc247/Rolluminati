@@ -159,8 +159,6 @@ dialog:has(.tutorial) #heading:focus {
 }
 
 .tutorial .tutorial-die {
-  --face: #c99f65;
-  --pip: #2e1912;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -171,31 +169,10 @@ dialog:has(.tutorial) #heading:focus {
   padding: 4px;
   border: 1px solid #e8c699;
   border-radius: 5px 8px;
-  background: radial-gradient(ellipse at 30% 14%, #fff0c8, var(--face) 65%, #80533b);
+  background: radial-gradient(ellipse at 30% 14%, #fffae624, transparent 54%, #12080a5c), var(--die);
   box-shadow:
     inset 0 0 0 1px #2917126b,
     0 2px 3px #080503b0;
-}
-
-.tutorial .tutorial-die.water {
-  --face: #74a3b8;
-  --pip: #132d47;
-}
-.tutorial .tutorial-die.fire {
-  --face: #d68868;
-  --pip: #4b1a1a;
-}
-.tutorial .tutorial-die.grass {
-  --face: #a2b17d;
-  --pip: #263d25;
-}
-.tutorial .tutorial-die.ground {
-  --face: #c99664;
-  --pip: #4a2a19;
-}
-.tutorial .tutorial-die.electric {
-  --face: #b6a0c8;
-  --pip: #413050;
 }
 
 .tutorial .tutorial-die:not(:has(i)) {
@@ -210,7 +187,7 @@ dialog:has(.tutorial) #heading:focus {
   width: 60%;
   height: 60%;
   z-index: -1;
-  color: var(--pip);
+  color: var(--pip, #fffae4);
   opacity: 0.16;
 }
 
@@ -218,8 +195,9 @@ dialog:has(.tutorial) #heading:focus {
   width: 65%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--pip);
+  background: var(--pip, #fffae4);
   box-shadow:
+    0 0 0 0.8px #170f0c,
     0 1px #fff3cc71,
     inset 0 1px #0803006c;
 }
@@ -457,5 +435,36 @@ dialog:has(.tutorial) #heading:focus {
   .tutorial .tutorial-jewels > i[data-lit] {
     animation: none;
     transition: none;
+  }
+}
+
+.tutorial .practice-life {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.practice-life small {
+  color: var(--lesson-note);
+  font-size: 13px;
+}
+.tutorial .practice-count {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  color: var(--lesson-note);
+  gap: 10px;
+}
+.practice-count strong {
+  font: 400 1.42rem/1 var(--display);
+  color: var(--lesson-glint);
+}
+@media (max-width: 364px) {
+  .tutorial .tutorial-line { gap: 2px }
+  .tutorial .tutorial-duelist { column-gap: 2px }
+  .tutorial .tutorial-duelist .portrait { width: 30px }
+  .tutorial .tutorial-actions:has(button + button) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 6px;
   }
 }

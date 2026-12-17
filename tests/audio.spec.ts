@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 type ControlPlayback = { file: string; offset: number; duration: number }
-type AudioProbe = { decoded: string[]; plays: ControlPlayback[]; tones: OscillatorType[] }
+type AudioProbe = { decoded: string[]; plays: ControlPlayback[] }
 type Theme = 'day' | 'night'
+const fallbackBank = 'recorded-signals.mp3'
 
 declare global {
   interface Window {
@@ -13,10 +14,15 @@ declare global {
 
 async function probeControls(page: Page) {
   await page.clock.install()
-  await page.addInitScript(() => {
-    window.audioProbe = { decoded: [], plays: [], tones: [] }
+  await page.addInitScript((fallbackBank) => {
+    window.audioProbe = { decoded: [], plays: [] }
     const encoded = new WeakMap<ArrayBuffer, string>()
     const decoded = new WeakMap<AudioBuffer, string>()
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      this.muted = true
+      return play.call(this)
+    }
 
     // Keep the real browser graph running at zero output, even in projects
     // whose browser does not support a command-line mute flag.
@@ -44,7 +50,7 @@ async function probeControls(page: Page) {
       const file = new URL(response.url, location.href).pathname.split('/').at(-1)
       if (
         file &&
-        /^(?:(?:controls|latch)-(?:day|night)|(?:dice|chamber)-(?:day|night)-[1-5])\.(ogg|mp3)$/.test(file)
+        /^(?:(?:controls|latch)-(?:day|night)|(?:dice|chamber)-(?:day|night)-[1-5]|daybreak|eclipse)\.(ogg|mp3)$/.test(file)
       ) {
         const original = response.arrayBuffer.bind(response)
         response.arrayBuffer = async () => {
@@ -58,7 +64,11 @@ async function probeControls(page: Page) {
 
     const decode = AudioContext.prototype.decodeAudioData
     AudioContext.prototype.decodeAudioData = function (...args) {
-      const file = encoded.get(args[0])
+      // The bank is inlined, so it only has the MP3's authored ID3 title
+      // to distinguish it from the fetched recordings.
+      const signature = new TextDecoder().decode(args[0].slice(0, 100))
+      const file = encoded.get(args[0]) ??
+        (signature.includes('Rolluminati recorded signals') ? fallbackBank : undefined)
       return decode.apply(this, args).then((sample) => {
         if (file) {
           decoded.set(sample, file)
@@ -74,12 +84,7 @@ async function probeControls(page: Page) {
       if (file) window.audioProbe.plays.push({ file, offset: args[1] ?? 0, duration: args[2] ?? 0 })
       return start.apply(this, args)
     }
-    const startTone = OscillatorNode.prototype.start
-    OscillatorNode.prototype.start = function (...args) {
-      window.audioProbe.tones.push(this.type)
-      return startTone.apply(this, args)
-    }
-  })
+  }, fallbackBank)
   await page.goto('/')
 }
 
@@ -87,7 +92,8 @@ const controls = (page: Page) =>
   page.evaluate(() => window.audioProbe.plays.filter((play) => play.file.startsWith('controls-')))
 const latches = (page: Page) =>
   page.evaluate(() => window.audioProbe.plays.filter((play) => play.file.startsWith('latch-')))
-const toneCount = (page: Page) => page.evaluate(() => window.audioProbe.tones.length)
+const fallbackSignals = (page: Page) =>
+  page.evaluate((file) => window.audioProbe.plays.filter((play) => play.file === file), fallbackBank)
 const ready = (page: Page, theme: Theme, bank: 'controls' | 'latch' = 'controls') =>
   expect
     .poll(() =>
@@ -118,7 +124,7 @@ async function expectTake(page: Page, theme: Theme, family: number) {
 async function onlyLatch(page: Page, theme: Theme, activate: () => Promise<void>) {
   const before = (await latches(page)).length
   const generic = (await controls(page)).length
-  const tones = await toneCount(page)
+  const fallbackCount = (await fallbackSignals(page)).length
   await activate()
   await beat(page)
   const takes = (await latches(page)).slice(before)
@@ -129,19 +135,74 @@ async function onlyLatch(page: Page, theme: Theme, activate: () => Promise<void>
   const index = Math.round(take.offset / latchSlot)
   expect(take.offset).toBeCloseTo(index * latchSlot, 5)
   expect(await controls(page)).toHaveLength(generic)
-  expect(await toneCount(page)).toBe(tones)
+  expect(await fallbackSignals(page)).toHaveLength(fallbackCount)
   return index
 }
 
 async function warmSettings(page: Page, theme: Theme) {
   await page.locator('#settings').press('Enter')
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
-  // The cold opening may use the short synthesized latch while the file decodes.
+  // Cold opening can play two recorded log drum contacts while the latch decodes.
   await ready(page, theme, 'latch')
   await ready(page, theme)
   await page.keyboard.press('Escape')
   await expect(page.locator('#panel')).toBeHidden()
 }
+
+test('a late Settings sprite uses recorded log drum contacts and never duplicates the opening', async ({
+  page,
+}) => {
+  let release!: () => void
+  const delayed = new Promise<void>((resolve) => { release = resolve })
+  await page.route(/\/audio\/latch-night\.(?:ogg|mp3)$/, async (route) => {
+    await delayed
+    await route.continue()
+  })
+  try {
+    await probeControls(page)
+    await page.locator('#settings').press('Enter')
+    await expect.poll(async () => (await fallbackSignals(page)).map((play) => play.offset)).toEqual([0.64, 0])
+    expect(await latches(page)).toEqual([])
+    expect(await controls(page)).toEqual([])
+    release()
+    await ready(page, 'night', 'latch')
+    expect(await latches(page)).toEqual([])
+    expect(await fallbackSignals(page)).toHaveLength(2)
+    expect([2, 3]).toContain(await onlyLatch(page, 'night', () => page.locator('#done').press('Enter')))
+  } finally {
+    release()
+  }
+})
+
+test('a late daybreak bridge plays the bundled harp once and ignores the arriving piano sample', async ({
+  page,
+}) => {
+  let release!: () => void
+  const delayed = new Promise<void>((resolve) => { release = resolve })
+  await page.route(/\/audio\/daybreak\.(?:ogg|mp3)$/, async (route) => {
+    await delayed
+    await route.continue()
+  })
+  try {
+    await probeControls(page)
+    await page.locator('#eclipse').press('Enter')
+    await expect(page.locator('#eclipse')).toHaveAccessibleName('Switch to night')
+    await page.clock.fastForward(1_100)
+    await expect.poll(async () => (await fallbackSignals(page)).map((play) => play.offset))
+      .toEqual(Array(6).fill(1.28))
+    expect((await fallbackSignals(page)).every((play) => play.duration > 0 && play.duration < 0.64))
+      .toBe(true)
+    release()
+    await expect.poll(() =>
+      page.evaluate(() => window.audioProbe.decoded.some((file) => file.startsWith('daybreak.'))),
+    ).toBe(true)
+    const plays = await page.evaluate(() => window.audioProbe.plays)
+    expect(plays.filter((play) => play.file.startsWith('daybreak.'))).toEqual([])
+    expect(await fallbackSignals(page)).toHaveLength(6)
+  } finally {
+    release()
+  }
+})
 
 test('real controls select the correct foley and switch to the other lazy bank', async ({ page }) => {
   test.setTimeout(60_000)
@@ -161,6 +222,10 @@ test('real controls select the correct foley and switch to the other lazy bank',
 
   await page.getByRole('button', { name: 'Music & credits' }).click()
   await expect(page.getByRole('heading', { name: 'The credits' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Versilian Studios' }))
+    .toHaveAttribute('href', 'https://versilian-studios.com/vsco-community/')
+  await expect(page.getByRole('link', { name: 'All music, sources and licences' }))
+    .toHaveAttribute('href', '/credits.txt')
   await expectTake(page, 'night', 0) // brass
   await beat(page)
 
@@ -262,7 +327,7 @@ test('sound effects opt-out suppresses controls and latches and survives reload'
   await expect(effects).toHaveAttribute('aria-checked', 'false')
   const mutedCount = (await controls(page)).length
   const mutedLatches = (await latches(page)).length
-  const mutedTones = await toneCount(page)
+  const mutedFallbacks = (await fallbackSignals(page)).length
   await page.locator('#done').press('Enter')
   await expect(page.locator('#panel')).toBeHidden()
   await page.locator('#settings').press('Enter')
@@ -272,10 +337,9 @@ test('sound effects opt-out suppresses controls and latches and survives reload'
   await beat(page)
   expect(await controls(page)).toHaveLength(mutedCount)
   expect(await latches(page)).toHaveLength(mutedLatches)
-  expect(await toneCount(page)).toBe(mutedTones)
+  expect(await fallbackSignals(page)).toHaveLength(mutedFallbacks)
 
   await page.reload()
-  const reloadedTones = await toneCount(page)
   await page.locator('#settings').click()
   await expect(effects).toHaveAttribute('aria-checked', 'false')
   await beat(page)
@@ -286,8 +350,9 @@ test('sound effects opt-out suppresses controls and latches and survives reload'
   await beat(page)
   expect(await controls(page)).toEqual([])
   expect(await latches(page)).toEqual([])
-  expect(await toneCount(page)).toBe(reloadedTones)
-  expect(await page.evaluate(() => window.audioProbe.decoded)).toEqual([])
+  expect(await fallbackSignals(page)).toEqual([])
+  expect(await page.evaluate((bank) => window.audioProbe.decoded.filter((file) => file !== bank), fallbackBank))
+    .toEqual([])
 
   await beat(page)
   await effects.click()

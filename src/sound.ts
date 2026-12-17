@@ -1,5 +1,7 @@
 import { Chamber, slotSeconds, type Call } from './chimes'
 import { takesFor, takeShape, type GestureCue } from './wildlife'
+import { playSignal, signalRate, type PitchedInstrument, type SignalInstrument } from './recorded-signals'
+import signalUrl from './recorded-signals.mp3?inline'
 const cueNames = [
   'click',
   'throw',
@@ -238,13 +240,13 @@ const controlSpacing: Record<ControlKind, number> = {
   back: 240,
   hover: 1600,
 }
-const controlFallback: Record<ControlKind, readonly [number, number]> = {
-  brass: [810, 0.076],
-  switch: [515, 0.1],
-  notch: [1080, 0.051],
-  enter: [667, 0.093],
-  back: [447, 0.087],
-  hover: [640, 0.061],
+const controlFallback: Record<ControlKind, readonly [SignalInstrument, number, number]> = {
+  brass: ['highWood', 0.13, 1],
+  switch: ['lowWood', 0.16, 1],
+  notch: ['highWood', 0.09, 1.24],
+  enter: ['harp', 0.2, 1],
+  back: ['lowWood', 0.14, 0.84],
+  hover: ['highWood', 0.11, 0.92],
 }
 const pcmBytes = (buffer: AudioBuffer) =>
   buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT
@@ -303,6 +305,8 @@ class Sound {
   private format?: 'ogg' | 'mp3'
   private context?: AudioContext
   private primed?: AudioContext
+  private signals?: AudioBuffer
+  private signalLoad?: Promise<AudioBuffer | undefined>
   private effectsBus?: GainNode
   private sceneMusic?: GainNode
   private sceneRoom?: GainNode
@@ -315,7 +319,6 @@ class Sound {
   private coldTheme?: boolean
   private themeHandoff?: ThemeHandoff
   private pianoRoom?: AudioBuffer
-  private animalWaves?: Record<'day' | 'night', PeriodicWave>
   private lastAnimal?: { id: number; day: boolean; at: number }
   private lastWhisper = -Infinity
   private foregroundBusyUntil = 0
@@ -330,6 +333,7 @@ class Sound {
   private controlTimes = new Map<ControlKind, number>()
   private controlTakes = new Map<string, number>()
   private controlVoice?: { source: AudioScheduledSourceNode; gain: GainNode }
+  private controlRequest = 0
   private chamber = new Chamber()
   private cueTimes = new Map<Cue, number>()
   private lastTakes = new Map<GameplayAsset, number>()
@@ -347,9 +351,21 @@ class Sound {
       const idle = new AudioContext()
       this.primed = idle
       void idle.suspend().catch(() => {})
+      this.warmSignals(idle)
     } catch {
       // Some engines need a trusted gesture even to construct the context.
     }
+  }
+
+  private warmSignals(context: AudioContext): Promise<AudioBuffer | undefined> {
+    return (this.signalLoad ??= context.decodeAudioData(
+      Uint8Array.from(atob(signalUrl.slice(signalUrl.indexOf(',') + 1)), (byte) => byte.charCodeAt(0)).buffer,
+    )
+      .then((sample) => (this.signals = sample))
+      .catch(() => {
+        this.signalLoad = undefined
+        return undefined
+      }))
   }
 
   private resumeOutput(): void {
@@ -406,6 +422,7 @@ class Sound {
         this.sceneRoom = this.context.createGain()
         this.sceneRoom.connect(this.context.destination)
         this.applySceneMix()
+        this.warmSignals(this.context)
         this.warmBridges()
       } catch {
         // Audio can be unavailable on devices without an active output.
@@ -605,43 +622,35 @@ class Sound {
     const now = performance.now()
     const previous = this.lastAnimal
     if (previous && now - previous.at < (id === previous.id && this.day === previous.day ? 820 : 285)) return
-    this.lastAnimal = { id, day: this.day, at: now }
+    const request = { id, day: this.day, at: now }
+    this.lastAnimal = request
     this.makeForegroundSpace()
-    this.animalWaves ??= {
-      day: context.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.34, 0.18, 0.07])),
-      night: context.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.17, 0.1, 0.032])),
-    }
-
-    const bus = context.createGain()
-    bus.connect(effectsBus)
-    const reflection = context.createDelay()
-    reflection.delayTime.value = this.day ? 0.054 : 0.086
-    const reflectionLevel = context.createGain()
-    reflectionLevel.gain.value = this.day ? 0.12 : 0.18
-    bus.connect(reflection).connect(reflectionLevel).connect(effectsBus)
-    for (const [index, [note, onset, length, level]] of motif.entries()) {
-      const start = context.currentTime + onset
-      const voice = context.createOscillator()
-      voice.setPeriodicWave(this.animalWaves[theme])
-      voice.frequency.value = 440 * 2 ** ((note - 69) / 12)
-      const envelope = context.createGain()
-      envelope.gain.setValueAtTime(0, start)
-      envelope.gain.linearRampToValueAtTime(level * strength, start + 0.025)
-      envelope.gain.exponentialRampToValueAtTime(0.0001, start + length)
-      voice.connect(envelope).connect(bus)
-      voice.start(start)
-      voice.stop(start + length)
-      voice.onended = () => {
-        voice.disconnect()
-        envelope.disconnect()
-        if (index === motif.length - 1)
-          setTimeout(() => {
-            bus.disconnect()
-            reflection.disconnect()
-            reflectionLevel.disconnect()
-          }, 155)
+    const play = (sample?: AudioBuffer) => {
+      if (!sample || this.lastAnimal !== request || request.day !== this.day ||
+          !this.effectsEnabled || !this.audible() || performance.now() - now > 280) return
+      const bus = context.createGain()
+      bus.connect(effectsBus)
+      const reflection = context.createDelay()
+      reflection.delayTime.value = request.day ? 0.054 : 0.086
+      const reflectionLevel = context.createGain()
+      reflectionLevel.gain.value = request.day ? 0.12 : 0.18
+      bus.connect(reflection).connect(reflectionLevel).connect(effectsBus)
+      const instrument: PitchedInstrument = id === 3 ? 'cello' : request.day ? 'harp' : 'violin'
+      let playing = motif.length
+      for (const [note, onset, length, level] of motif) {
+        playSignal(context, sample, bus, instrument, context.currentTime + onset, length,
+          level * strength, signalRate(instrument, note), () => {
+            if (--playing) return
+            setTimeout(() => {
+              bus.disconnect()
+              reflection.disconnect()
+              reflectionLevel.disconnect()
+            }, 120)
+          })
       }
     }
+    if (this.signals) play(this.signals)
+    else void this.warmSignals(context).then(play)
   }
 
   previewAnimal(id: number): void {
@@ -833,56 +842,46 @@ class Sound {
     const take = last === undefined ? Number(Math.random() < 0.5) : 1 - last
     this.controlTakes.set(key, take)
     const request = ++this.latchRequest
-    this.lastControlAt = performance.now()
+    const requested = performance.now()
+    this.lastControlAt = requested
     const file = `latch-${theme}` as const
     // Warm subsequent switches without layering a second tap on the latch.
     void this.buffer(`controls-${theme}`, context)
-    const play = (sample?: AudioBuffer) => {
-      if (request !== this.latchRequest || !this.uiEnabled()) return
+    const play = (sample: AudioBuffer, fallback = false) => {
+      if (request !== this.latchRequest || !this.uiEnabled() || performance.now() - requested > 240) return
       this.latchRequest++
       const when = context.currentTime
-      if (sample) {
-        const pin = context.createBufferSource()
-        pin.buffer = sample
-        const level = context.createGain()
-        level.gain.value = 0.75
-        pin.connect(level).connect(sceneUi)
-        pin.onended = () => {
-          pin.disconnect()
-          level.disconnect()
-        }
-        pin.start(when, ((open ? 0 : 2) + take) * 0.8, 0.8)
+      if (fallback) {
+        const rate = (theme === 'day' ? 1.12 : 0.9) * (take ? 1.06 : 1)
+        playSignal(context, sample, sceneUi, open ? 'highWood' : 'lowWood', when, 0.12, 0.09, rate)
+        playSignal(context, sample, sceneUi, open ? 'lowWood' : 'highWood',
+          when + (take ? 0.117 : 0.085), 0.14, 0.07, rate)
         return
       }
-      // A slow connection must never deliver a delayed door slam. Reproduce
-      // the pin and its answering knock softly at the same point in the ease.
-      const contacts = open ? [1160, 496] : [298, 875]
-      contacts.forEach((f, index) => {
-        const t = when + index * (take ? 0.117 : 0.085)
-        const pin = context.createOscillator(),
-          level = context.createGain()
-        const hz = f * (theme === 'day' ? 1.21 : 0.9) * (take ? 1.07 : 1)
-        pin.type = 'triangle'
-        pin.frequency.setValueAtTime(hz, t)
-        pin.frequency.exponentialRampToValueAtTime(hz * 0.53, t + 0.052)
-        level.gain.setValueAtTime(0.0001, t)
-        level.gain.exponentialRampToValueAtTime(0.053, t + 0.003)
-        level.gain.exponentialRampToValueAtTime(0.0001, t + 0.095)
-        pin.connect(level).connect(sceneUi)
-        pin.onended = () => {
-          pin.disconnect()
-          level.disconnect()
-        }
-        pin.start(t)
-        pin.stop(t + 0.098)
-      })
+      const pin = context.createBufferSource()
+      pin.buffer = sample
+      const level = context.createGain()
+      level.gain.value = 0.75
+      pin.connect(level).connect(sceneUi)
+      pin.onended = () => {
+        pin.disconnect()
+        level.disconnect()
+      }
+      pin.start(when, ((open ? 0 : 2) + take) * 0.8, 0.8)
     }
     const ready = this.readyBuffers.get(file)
     if (ready) return play(ready)
-    const deadline = window.setTimeout(() => play(), 115)
+    const fallback = () => {
+      if (this.signals) play(this.signals, true)
+      else void this.warmSignals(context).then((sample) => {
+        if (sample) play(sample, true)
+      })
+    }
+    const deadline = window.setTimeout(fallback, 115)
     void this.buffer(file, context).then((sample) => {
       window.clearTimeout(deadline)
-      play(sample)
+      if (sample) play(sample)
+      else fallback()
     })
   }
 
@@ -903,53 +902,54 @@ class Sound {
     const theme = this.day ? 'day' : 'night'
     const filename: ControlAsset = `controls-${theme}`
     const sample = this.readyBuffers.get(filename)
-    // Warm the themed sprite on use only. An immediate soft tap covers the
-    // first activation when the recorded take has not arrived yet.
     void this.buffer(filename, context)
     if (!sample && hover) return
-
-    const when = context.currentTime
-    const previous = this.controlVoice
-    if (previous) {
-      previous.gain.gain.setTargetAtTime(0, when, 0.012)
-      previous.source.stop(when + 0.05)
-    }
-
-    const gain = context.createGain()
-    const volume = now < this.foregroundBusyUntil ? 0.65 : 0.88
-    gain.gain.value = volume
-    gain.connect(this.sceneUi ?? effectsBus)
-    const source = sample ? context.createBufferSource() : context.createOscillator()
-    const voice = { source, gain }
-    this.controlVoice = voice
-    source.connect(gain)
-    source.onended = () => {
-      source.disconnect()
-      gain.disconnect()
-      if (this.controlVoice === voice) this.controlVoice = undefined
-    }
-
-    if (sample && source instanceof AudioBufferSourceNode) {
-      source.buffer = sample
+    const request = ++this.controlRequest
+    const generation = this.generation
+    const play = (recording: AudioBuffer, fallback = false) => {
+      if (request !== this.controlRequest || this.generation !== generation || !this.uiEnabled()) return
+      const when = context.currentTime
+      const previous = this.controlVoice
+      if (previous) {
+        previous.gain.gain.setTargetAtTime(0, when, 0.012)
+        previous.source.stop(when + 0.05)
+      }
+      const output = this.sceneUi ?? effectsBus
+      const volume = now < this.foregroundBusyUntil ? 0.65 : 0.88
+      if (fallback) {
+        const [instrument, length, rate] = controlFallback[kind]
+        const voice = playSignal(context, recording, output, instrument, when, length,
+          volume * 0.15, rate * (theme === 'day' ? 1.08 : 0.95), () => {
+            if (this.controlVoice === voice) this.controlVoice = undefined
+          })
+        this.controlVoice = voice
+        return
+      }
+      const source = context.createBufferSource()
+      source.buffer = recording
+      const gain = context.createGain()
+      gain.gain.value = volume
+      source.connect(gain).connect(output)
+      const voice = { source, gain }
+      this.controlVoice = voice
+      source.onended = () => {
+        source.disconnect()
+        gain.disconnect()
+        if (this.controlVoice === voice) this.controlVoice = undefined
+      }
       const key = `${theme}:${kind}`
       const previousTake = this.controlTakes.get(key)
-      const take =
-        previousTake === undefined
-          ? Math.floor(Math.random() * 4)
-          : (previousTake + 1 + Math.floor(Math.random() * 3)) % 4
+      const take = previousTake === undefined
+        ? Math.floor(Math.random() * 4)
+        : (previousTake + 1 + Math.floor(Math.random() * 3)) % 4
       this.controlTakes.set(key, take)
       source.start(when, (4 * controlKinds.indexOf(kind) + take) * controlSlot, controlSlot)
-    } else if (source instanceof OscillatorNode) {
-      const [frequency, duration] = controlFallback[kind]
-      source.type = 'sine'
-      source.frequency.setValueAtTime(frequency * (this.day ? 1.13 : 1), when)
-      source.frequency.exponentialRampToValueAtTime(frequency * 0.68, when + duration)
-      gain.gain.setValueAtTime(0.0001, when)
-      gain.gain.exponentialRampToValueAtTime(0.067 * volume, when + 0.008)
-      gain.gain.exponentialRampToValueAtTime(0.0001, when + duration)
-      source.start(when)
-      source.stop(when + duration)
     }
+    if (sample) play(sample)
+    else if (this.signals) play(this.signals, true)
+    else void this.warmSignals(context).then((fallback) => {
+      if (fallback && performance.now() - now < 220) play(fallback, true)
+    })
   }
 
   suspend(paused: boolean): void {
@@ -961,27 +961,22 @@ class Sound {
   }
 
   private progressAt = 0
+  private progressRequest = 0
   progress(fraction: number): void {
-    const { context, effectsBus } = this
+    const { context, effectsBus, generation } = this
     if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
-    const when = Math.max(this.progressAt, context.currentTime)
-    const note = [55, 62, 67, 70, 74][Math.max(0, Math.min(4, Math.round(fraction * 4)))]
-    this.progressAt = when + 0.115
-    for (const partial of [1, 2.01, 3.98]) {
-      const tone = context.createOscillator(),
-        envelope = context.createGain()
-      tone.frequency.value = 440 * 2 ** ((note - 69) / 12) * partial
-      envelope.gain.setValueAtTime(0, when)
-      envelope.gain.linearRampToValueAtTime(0.043 / (partial * partial), when + 0.016)
-      envelope.gain.exponentialRampToValueAtTime(0.00001, when + 0.77 / partial)
-      tone.connect(envelope).connect(effectsBus)
-      tone.onended = () => {
-        tone.disconnect()
-        envelope.disconnect()
-      }
-      tone.start(when)
-      tone.stop(when + 0.8 / partial)
+    const request = ++this.progressRequest
+    const at = performance.now()
+    const play = (sample?: AudioBuffer) => {
+      if (!sample || request !== this.progressRequest || generation !== this.generation ||
+          !this.effectsEnabled || !this.audible() || performance.now() - at > 240) return
+      const when = Math.max(this.progressAt, context.currentTime)
+      const note = [55, 62, 67, 70, 74][Math.max(0, Math.min(4, Math.round(fraction * 4)))]
+      this.progressAt = when + 0.115
+      playSignal(context, sample, effectsBus, 'harp', when, 0.35, 0.075, signalRate('harp', note))
     }
+    if (this.signals) play(this.signals)
+    else void this.warmSignals(context).then(play)
   }
 
   private prepareChamber() {
@@ -1013,7 +1008,7 @@ class Sound {
       const pan = context.createStereoPanner()
       source.buffer = sample
       pan.pan.value = cue.pan
-      trim.gain.value = Math.max(.2, Math.min(strength, 1.25))
+      trim.gain.value = this.chamber.playbackGain(context.currentTime, strength)
       source.connect(trim).connect(pan).connect(effectsBus)
       source.onended = () => {
         source.disconnect()
@@ -1207,7 +1202,7 @@ class Sound {
     if (!output) return
     this.transitionBus?.gain.setTargetAtTime(0, context.currentTime, 0.032)
     let fired = false
-    const schedule = (sample?: AudioBuffer) => {
+    const schedule = (sample: AudioBuffer, fallback = false) => {
       if (fired || this.themeHandoff !== handoff || !this.uiEnabled()) return
       fired = true
       const start = Math.max(context.currentTime, handoff.bridge)
@@ -1223,32 +1218,28 @@ class Sound {
         if (this.transitionBus === bus) this.transitionBus = undefined
       }
 
-      if (sample) {
-        const source = context.createBufferSource()
-        source.buffer = sample
-        source.connect(bus)
-        source.onended = finish
-        source.start(start)
-        source.stop(handoff.end + 0.015)
+      if (fallback) {
+        const notes = transitionNotes[name]
+        let playing = notes.length
+        for (const [delay, note, level] of notes) {
+          const instrument = note < 60 ? 'cello' : 'harp'
+          playSignal(context, sample, bus, instrument, start + delay, 0.6,
+            level, signalRate(instrument, note), () => {
+              if (!--playing) finish()
+            })
+        }
         return
       }
 
-      const tone = context.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.3, 0.12, 0.035]))
-      const notes = transitionNotes[name]
-      for (const [index, [delay, key, level]] of notes.entries()) {
-        const onset = start + delay
-        const oscillator = context.createOscillator()
-        const envelope = context.createGain()
-        oscillator.setPeriodicWave(tone)
-        oscillator.frequency.value = 440 * 2 ** ((key - 69) / 12)
-        envelope.gain.setValueAtTime(0, onset)
-        envelope.gain.linearRampToValueAtTime(level, onset + 0.031)
-        envelope.gain.exponentialRampToValueAtTime(0.0001, onset + 1.25)
-        oscillator.connect(envelope).connect(bus)
-        oscillator.start(onset)
-        oscillator.stop(onset + 1.26)
-        if (index === notes.length - 1) oscillator.onended = finish
+      const source = context.createBufferSource()
+      source.buffer = sample
+      source.connect(bus)
+      source.onended = () => {
+        source.disconnect()
+        finish()
       }
+      source.start(start)
+      source.stop(handoff.end + 0.015)
     }
 
     const ready = this.readyBuffers.get(name)
@@ -1256,9 +1247,14 @@ class Sound {
       schedule(ready)
       return
     }
-    // A cold gesture has the outgoing fade in which to fetch and decode. Use
-    // the local voicing only if both encodings miss the bridge's entry.
-    const fallback = setTimeout(schedule, Math.max(0, handoff.bridge - context.currentTime) * 1000)
+    // The full piano bridge gets the outgoing fade in which to decode.
+    // The inlined harp and cello recordings cover its entrance if it misses.
+    const fallback = setTimeout(() => {
+      if (this.signals) schedule(this.signals, true)
+      else void this.warmSignals(context).then((sample) => {
+        if (sample) schedule(sample, true)
+      })
+    }, Math.max(0, handoff.bridge - context.currentTime) * 1000)
     void this.buffer(name, context).then((sample) => {
       if (!sample) return
       clearTimeout(fallback)

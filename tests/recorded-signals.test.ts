@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { playSignal, signalRate } from '../src/recorded-signals'
+
+test('recorded signals transpose within their own sprite slot and taper their endings', () => {
+  const commands: unknown[][] = []
+  const buffer = {} as AudioBuffer
+  const source = {
+    buffer: null as AudioBuffer | null,
+    playbackRate: { value: 1 },
+    connect: () => envelope,
+    start: (...args: number[]) => commands.push(['start', ...args]),
+    disconnect: () => commands.push(['disconnect source']),
+    onended: () => {},
+  }
+  const output = {} as AudioNode
+  const envelope = {
+    gain: {
+      setValueAtTime: (...args: number[]) => commands.push(['set', ...args]),
+      linearRampToValueAtTime: (...args: number[]) => commands.push(['ramp', ...args]),
+    },
+    connect(node: AudioNode) {
+      assert.equal(node, output)
+    },
+    disconnect: () => commands.push(['disconnect envelope']),
+  }
+  const context = {
+    createBufferSource: () => source,
+    createGain: () => envelope,
+  } as unknown as AudioContext
+  const rate = signalRate('harp', 77)
+  assert.equal(rate, 2)
+  playSignal(context, buffer, output, 'harp', 1, 0.6, 0.2, rate, () => commands.push(['finished']))
+  assert.equal(source.buffer, buffer)
+  assert.equal(source.playbackRate.value, 2)
+  assert.deepEqual(commands[0], ['set', 0, 1])
+  assert.deepEqual(commands[3], ['ramp', 0, 1.31])
+  assert.deepEqual(commands[4], ['start', 1, 1.28, 0.62])
+  source.onended()
+  assert.deepEqual(commands.slice(-3), [['disconnect source'], ['disconnect envelope'], ['finished']])
+})
+
+test('the keyed samples match their source registers', () => {
+  assert.equal(signalRate('harp', 65), 1)
+  assert.equal(signalRate('violin', 64), 1)
+  assert.equal(signalRate('cello', 43), 0.5)
+})

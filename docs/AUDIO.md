@@ -104,8 +104,13 @@ release a pin before the hinge moves. The closing gestures seat the body
 first, followed by a shorter latch catch. Night uses lower door and metal
 resonances and a longer room response. Day favors brighter pin clicks and
 shorter reflections. The starts and ends of every slice have room for fades.
-The source peaks are −17.5 dBFS at night and −18 dBFS by day. A playback gain of
-0.75 keeps the dry peaks near −20 dBFS before the shared effects bus.
+The source peaks are −17.5 dBFS at night and −18 dBFS by day, with the longer
+closing transients a decibel lower. A playback gain of 0.75 keeps the dry peaks
+near −20 dBFS before the shared effects bus.
+
+Play each take by its fixed 0.8-second offset and duration. Some MP3 decoders
+expose trailing encoder padding. The quiet margins keep it outside the
+audible gestures.
 
 The mixes use edited excerpts from Kenney Vleugels’s *RPG Audio*
 (`metalClick.ogg`, `metalLatch.ogg`, `creak3.ogg`, `bookOpen.ogg`,

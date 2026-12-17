@@ -94,7 +94,18 @@ test('portrait keyboard focus lights cast role plates and elemental tiles', asyn
   const fire = page.locator('[data-pick="fire"]')
   await page.keyboard.press('Tab')
   await fire.focus()
+  await expect(fire).toBeFocused()
   await expect(fire.locator('.tile .specular-relief.lit')).toHaveCount(1)
+  // Modal movement can move the hit boundary beneath a stationary pointer.
+  // Keyboard focus should keep its light even if the pointer was over Fire.
+  for (const previous of [page.locator('#edit-dice'), fire]) {
+    await previous.dispatchEvent('pointerout', {
+      bubbles: true,
+      pointerType: 'mouse',
+      relatedTarget: null,
+    })
+    await expect(fire.locator('.tile .specular-relief.lit')).toHaveCount(1)
+  }
   expect((await pixels(lit(page))).clear).toBeGreaterThan(0)
   await expect(layer(page)).toHaveCount(1)
 })

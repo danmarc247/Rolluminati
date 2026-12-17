@@ -75,20 +75,24 @@ document.addEventListener(
       )
     )
       return
+    if (
+      button.matches('#settings,#options') ||
+      (button.matches('#close,#done,#gallery') && panel.querySelector('.options'))
+    )
+      return
     if (button.matches('[role=switch],#sound,#music')) sound.control('switch')
     else if (button.matches('[data-level],[data-pick],[data-item],.edit-grid button,[data-field]'))
       sound.control('notch')
     else if (button.matches('#close,#back-home,#return,#done,#leave,#exit,#save-exit,.atelier-back'))
       sound.control('back')
-    else if (button.matches('#solo,#duel,#begin,#continue,#create,#learn,#again,#art,#settings'))
-      sound.control('enter')
+    else if (button.matches('#solo,#duel,#begin,#continue,#create,#learn,#again,#art')) sound.control('enter')
     else sound.control('brass')
   },
   true,
 )
 
-/** A small, bounded highlight follows an actual pointer or touch. Its layer is
- * transient. The game loop never measures every control for this effect. */
+/** A small, bounded highlight follows a pointer, touch, or keyboard focus.
+ * The game loop never measures every control for this effect. */
 let lit: HTMLElement | undefined
 let lamp: HTMLElement | undefined
 let box: DOMRect | undefined
@@ -162,10 +166,21 @@ function highlight(e: PointerEvent | FocusEvent) {
 document.addEventListener('pointermove', highlight, { passive: true })
 document.addEventListener('pointerdown', highlight, { passive: true })
 document.addEventListener('pointerout', (e) => {
-  if (!touchActive && lit && (!(e.relatedTarget instanceof Node) || !lit.contains(e.relatedTarget)))
+  // Layout changes can emit pointer boundaries while the keyboard still owns
+  // the highlight. Only clear a hover when the pointer leaves its own control.
+  if (
+    !keyboardActive &&
+    !touchActive &&
+    lit &&
+    e.target instanceof Node &&
+    lit.contains(e.target) &&
+    (!(e.relatedTarget instanceof Node) || !lit.contains(e.relatedTarget))
+  )
     extinguish()
 })
-document.addEventListener('pointercancel', extinguish)
+document.addEventListener('pointercancel', () => {
+  if (!keyboardActive) extinguish()
+})
 document.addEventListener('focusin', highlight)
 document.addEventListener('focusout', (event) => {
   if (

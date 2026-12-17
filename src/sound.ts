@@ -33,6 +33,7 @@ type CueAsset =
   | AmbienceAsset
   | WildlifeAsset
   | ControlAsset
+  | `latch-${Theme}`
   | DiceAsset
 export type ControlKind = 'brass' | 'switch' | 'notch' | 'enter' | 'back' | 'hover'
 type CueTake = { file: CueAsset; offset?: number; duration?: number }
@@ -273,6 +274,8 @@ class Sound {
   private sceneMusic?: GainNode
   private sceneRoom?: GainNode
   private sceneUi?: GainNode
+  private uiBus?: GainNode
+  private latchRequest = 0
   private foregroundSpace?: GainNode
   private currentScene: SceneStage = 'home'
   private sceneStarted = -Infinity
@@ -327,7 +330,10 @@ class Sound {
         compressor.release.value = 0.12
         this.effectsBus.connect(compressor).connect(this.context.destination)
         this.sceneUi = this.context.createGain()
-        this.sceneUi.connect(this.effectsBus)
+        // A paused table stays silent while the player adjusts the mechanism.
+        this.uiBus = this.context.createGain()
+        this.uiBus.gain.value = this.uiEnabled() ? 0.45 : 0
+        this.sceneUi.connect(this.uiBus).connect(compressor)
         this.sceneMusic = this.context.createGain()
         this.foregroundSpace = this.context.createGain()
         this.sceneMusic.connect(this.foregroundSpace).connect(this.context.destination)
@@ -593,9 +599,75 @@ class Sound {
     this.syncAmbience()
   }
 
+  private uiEnabled(): boolean {
+    return this.effectsEnabled && document.visibilityState !== 'hidden'
+  }
+
+  latch(open: boolean): void {
+    const { context, sceneUi } = this
+    if (!context || !sceneUi || !this.uiEnabled()) return
+    const theme = this.day ? 'day' : 'night'
+    const key = theme + (open ? ':pull' : ':seat')
+    const last = this.controlTakes.get(key)
+    const take = last === undefined ? Number(Math.random() < 0.5) : 1 - last
+    this.controlTakes.set(key, take)
+    const request = ++this.latchRequest
+    this.lastControlAt = performance.now()
+    const file = `latch-${theme}` as const
+    // Warm subsequent switches without layering a second tap on the latch.
+    void this.buffer(`controls-${theme}`, context)
+    const play = (sample?: AudioBuffer) => {
+      if (request !== this.latchRequest || !this.uiEnabled()) return
+      this.latchRequest++
+      const when = context.currentTime
+      if (sample) {
+        const pin = context.createBufferSource()
+        pin.buffer = sample
+        const level = context.createGain()
+        level.gain.value = 0.75
+        pin.connect(level).connect(sceneUi)
+        pin.onended = () => {
+          pin.disconnect()
+          level.disconnect()
+        }
+        pin.start(when, ((open ? 0 : 2) + take) * 0.8, 0.8)
+        return
+      }
+      // A slow connection must never deliver a delayed door slam. Reproduce
+      // the pin and its answering knock softly at the same point in the ease.
+      const contacts = open ? [1160, 496] : [298, 875]
+      contacts.forEach((f, index) => {
+        const t = when + index * (take ? 0.117 : 0.085)
+        const pin = context.createOscillator(),
+          level = context.createGain()
+        const hz = f * (theme === 'day' ? 1.21 : 0.9) * (take ? 1.07 : 1)
+        pin.type = 'triangle'
+        pin.frequency.setValueAtTime(hz, t)
+        pin.frequency.exponentialRampToValueAtTime(hz * 0.53, t + 0.052)
+        level.gain.setValueAtTime(0.0001, t)
+        level.gain.exponentialRampToValueAtTime(0.053, t + 0.003)
+        level.gain.exponentialRampToValueAtTime(0.0001, t + 0.095)
+        pin.connect(level).connect(sceneUi)
+        pin.onended = () => {
+          pin.disconnect()
+          level.disconnect()
+        }
+        pin.start(t)
+        pin.stop(t + 0.098)
+      })
+    }
+    const ready = this.readyBuffers.get(file)
+    if (ready) return play(ready)
+    const deadline = window.setTimeout(() => play(), 115)
+    void this.buffer(file, context).then((sample) => {
+      window.clearTimeout(deadline)
+      play(sample)
+    })
+  }
+
   control(kind: ControlKind): void {
     const { context, effectsBus } = this
-    if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
+    if (!context || !effectsBus || !this.uiEnabled()) return
     const now = performance.now()
     const hover = kind === 'hover'
     if (
@@ -974,6 +1046,10 @@ class Sound {
 
   private syncEffects(): void {
     this.generation++
+    if (this.uiBus && this.context) {
+      this.uiBus.gain.setTargetAtTime(this.uiEnabled() ? 0.45 : 0, this.context.currentTime, 0.018)
+      if (!this.uiEnabled()) this.latchRequest++
+    }
     if (this.effectsBus && this.context) {
       this.effectsBus.gain.setTargetAtTime(
         this.effectsEnabled && this.audible() ? 0.45 : 0,

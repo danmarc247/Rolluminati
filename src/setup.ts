@@ -41,7 +41,28 @@ function updateTitle() {
 window.addEventListener('rolluminati-track', updateTitle)
 
 export function settings(back: () => void, gallery?: () => void) {
+  sound.latch(true)
   function show() {
+    let leaving = false
+    const leave = (after = back) => {
+      if (leaving) return
+      leaving = true
+      sound.latch(false)
+      if (prefs.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches) return after()
+      const article = get('article', panel)
+      const release = article.animate(
+        [
+          { opacity: 1, translate: '0 0' },
+          { opacity: 0, translate: '0 7px' },
+        ],
+        { duration: 195, easing: 'cubic-bezier(.45,.02,.4,1)', fill: 'forwards' },
+      )
+      article.inert = true
+      release.onfinish = () => {
+        if (article.isConnected && panel.open) after()
+      }
+    }
+    const close = () => leave()
     popup(
       'Settings',
       `<div class="stack options">
@@ -56,7 +77,7 @@ export function settings(back: () => void, gallery?: () => void) {
           : ''
       }
       <button id="done" class="action">Done</button></div>`,
-      back,
+      close,
     )
     const level = get<HTMLInputElement>('#cpu-difficulty')
     const updateLevel = () => {
@@ -82,7 +103,7 @@ export function settings(back: () => void, gallery?: () => void) {
       sound.nextTrack()
       updateTitle()
     })
-    on('#done', back)
+    on('#done', close)
     for (const key of ['music', 'effects', 'ambience', 'reduce'] as const)
       on(
         key === 'music' ? '#music-switch' : '#' + key,
@@ -97,7 +118,7 @@ export function settings(back: () => void, gallery?: () => void) {
         panel,
       )
     if (gallery) {
-      on('#gallery', gallery)
+      on('#gallery', () => leave(gallery))
       on('#credits', () => {
         popup(
           'The credits',

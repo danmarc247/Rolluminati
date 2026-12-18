@@ -329,6 +329,7 @@ class Sound {
   private coldTheme?: boolean
   private themeHandoff?: ThemeHandoff
   private pianoRoom?: AudioBuffer
+  private phrase?: { output: GainNode; notes: Map<AudioBufferSourceNode, number> }
   private lastAnimal?: { id: number; day: boolean; at: number }
   private lastWhisper = -Infinity
   private foregroundBusyUntil = 0
@@ -666,17 +667,32 @@ class Sound {
     const now = performance.now()
     const previous = this.lastAnimal
     if (previous && now - previous.at < (id === previous.id && this.day === previous.day ? 820 : 285)) return
+    const preview = this.animalPreview
     const request = { id, day: this.day, at: now }
     this.lastAnimal = request
     this.makeForegroundSpace()
     const play = (sample?: AudioBuffer) => {
-      if (!sample || this.lastAnimal !== request || this.generation !== generation ||
+      if (!sample || this.animalPreview !== preview || this.lastAnimal !== request || this.generation !== generation ||
           !this.effectsEnabled || !this.audible() || performance.now() - now > 280) return
       const instrument: PitchedInstrument = id === 3 ? 'cello' : request.day ? 'harp' : 'violin'
+      // A shared trim preserves individual attacks and releases. Send the
+      // faded phrase into the room so existing reflections can decay.
+      const output = context.createGain()
+      output.connect(effectsBus)
       const room = this.effectRoomSend(context, effectsBus)
+      if (room) output.connect(room)
+      const notes = new Map<AudioBufferSourceNode, number>()
+      this.phrase = {output, notes}
+      const start = context.currentTime
       for (const [note, onset, length, level] of motif) {
-        playSignal(context, sample, effectsBus, instrument, context.currentTime + onset, length,
-          level * strength, signalRate(instrument, note), undefined, room)
+        const {source} = playSignal(context, sample, output, instrument, start + onset, length,
+          level * strength, signalRate(instrument, note), () => {
+            notes.delete(source)
+            if (notes.size) return
+            output.disconnect()
+            if (this.phrase?.output === output) this.phrase = undefined
+          })
+        notes.set(source, start + onset)
       }
     }
     if (this.signals) play(this.signals)
@@ -685,12 +701,23 @@ class Sound {
 
   // Idle gestures and deliberate previews share the same space in the mix.
   // Fade the dry signal first so the short room reflection can decay naturally.
-  private fadeWildlife(duration = 0.26) {
+  private fadeWildlife(duration = 0.26, switchingPortrait = false) {
+    // Preserve the short musical cooldown only while browsing cards.
+    if (!switchingPortrait) this.lastAnimal = undefined
     this.wildlifeRequest++
     const previous = this.wildlifeVoice
     const context = this.context
     this.wildlifeVoice = undefined
     this.animalPreview = undefined
+    const phrase = this.phrase
+    this.phrase = undefined
+    if (phrase && context) {
+      const now = context.currentTime
+      const end = now + Math.min(duration, 0.11)
+      phrase.output.gain.setValueAtTime(1, now)
+      phrase.output.gain.linearRampToValueAtTime(0, end)
+      for (const [note, onset] of phrase.notes) note.stop(onset > now ? now : end + 0.005)
+    }
     if (previous && context) {
       const time = context.currentTime
       const envelope = previous.gain.gain
@@ -712,7 +739,7 @@ class Sound {
     const at = performance.now()
     const previous = this.animalPreview
     if (previous?.id === id && at - previous.at < 850) return
-    this.fadeWildlife(0.14)
+    this.fadeWildlife(0.14, true)
     this.lastWhisper = at
     const request: NonNullable<Sound['animalPreview']> = { id, at }
     this.animalPreview = request

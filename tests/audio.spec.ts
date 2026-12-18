@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 type ControlPlayback = { file: string; offset: number; duration: number }
-type AudioProbe = { stops: { end: number; fade: number }[]; throws: number[]; decoded: string[]; plays: ControlPlayback[] }
+type AudioProbe = { motifStops: number[]; stops: { end: number; fade: number }[]; throws: number[]; decoded: string[]; plays: ControlPlayback[] }
 type Theme = 'day' | 'night'
 const fallbackBank = 'recorded-signals.mp3'
 
@@ -15,7 +15,7 @@ declare global {
 async function probeControls(page: Page) {
   await page.clock.install()
   await page.addInitScript((fallbackBank) => {
-    window.audioProbe = { stops: [], throws: [], decoded: [], plays: [] }
+    window.audioProbe = { motifStops: [], stops: [], throws: [], decoded: [], plays: [] }
     const encoded = new WeakMap<ArrayBuffer, string>()
     const decoded = new WeakMap<AudioBuffer, string>()
     const play = HTMLMediaElement.prototype.play
@@ -90,6 +90,7 @@ async function probeControls(page: Page) {
     const stop = AudioBufferSourceNode.prototype.stop
     AudioBufferSourceNode.prototype.stop = function (when = 0) {
       const file = this.buffer && decoded.get(this.buffer)
+      if (file === fallbackBank) window.audioProbe.motifStops.push(when - this.context.currentTime)
       if (file?.startsWith('dice-')) {
         const gain = trims.get(this)?.gain
         const now = this.context.currentTime
@@ -657,5 +658,33 @@ test('a quick pause or departure retires a live die without replaying its tail',
     expect(fade).toBeGreaterThan(0.025)
     expect(fade).toBeLessThan(0.2)
     expect(end - fade).toBeCloseTo(0.005, 4)
+  }
+})
+
+
+test('a quick portrait change cancels pending notes and fades the sounding phrase', async ({page}) => {
+  await probeControls(page)
+  await page.locator('#solo').click()
+  await expect.poll(() => page.evaluate(file => window.audioProbe.decoded.includes(file), fallbackBank)).toBe(true)
+  for (const day of [false, true]) {
+    const result = await page.evaluate(async ({url, day, bank}) => {
+      const {sound}: typeof import('../src/sound') = await import(url)
+      sound.setDay(day)
+      const probe = window.audioProbe
+      const count = () => probe.plays.filter(p => p.file === bank && p.offset === 4 * .64).length
+      const before = count()
+      probe.motifStops.length = 0
+      sound.previewAnimal(3)
+      sound.previewAnimal(3)
+      const repeat = probe.motifStops.length
+      sound.previewAnimal(0)
+      return {notes: count() - before, repeat, stops: probe.motifStops}
+    }, {url:'/src/sound.ts', day, bank:fallbackBank})
+    expect(result.notes).toBe(3)
+    expect(result.repeat).toBe(0)
+    expect(result.stops).toHaveLength(3)
+    expect(result.stops[0]).toBeGreaterThan(.03)
+    expect(result.stops[0]).toBeLessThan(.16)
+    expect(result.stops[2]).toBeLessThan(.01)
   }
 })

@@ -1,3 +1,4 @@
+import { voidPosition } from './void-position'
 import { test, expect, type Page } from '@playwright/test'
 import { createGame, act, advance } from '../src/engine'
 import { soloSaveKey } from '../src/snapshot'
@@ -602,4 +603,21 @@ test('the same Grass die stays lit across a gem change until Fire lands', async 
   await page.clock.runFor(300)
   await expect(page.locator('.theirs .landing')).toHaveAccessibleName('grass 5')
   await expect(page.locator('.theirs .contact-loss')).toHaveText('−1')
+})
+
+test('a lethal reversal points to Void even with just two dice in play', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const state = voidPosition(0)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, state)
+  const item = page.locator('#items [data-item="void"]')
+  await expect(item).toHaveAccessibleDescription('Void prevents a fatal tie.')
+  await expect(item).toHaveClass(/recommended/)
+  await expect(page.locator('.suggestion')).toHaveCount(0)
+  if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/void-save-'+test.info().project.name+'.png'})
+  await page.clock.runFor(650)
+  await expect(item).not.toHaveAttribute('aria-describedby', 'opening-tip')
+  await expect(item).not.toHaveClass(/recommended/)
+  await expect(item).toContainText('Too late')
+  await expect(item).toBeEnabled()
 })

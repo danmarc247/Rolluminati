@@ -34,6 +34,31 @@ export function missesRound(s: State) {
   return s.elapsed + wait + standardRollDuration >= roundDuration
 }
 
+const tieDamage = gemDamage(gemGrade([1, 1]))
+
+// A Void landing after the ninth sample preserves a one-second banked
+// lead. Only suggest it when waiting would turn that lead into a lethal tie.
+export function voidSavesLead(s: State, side: Side): boolean {
+  const bag = s.inventory[side]
+  if (s.hp[side] > tieDamage || s.hp[1 - side] <= tieDamage) return false
+  if (s.phase !== 'play' || s.rolling || s.queue.length || !bag.includes('void') ||
+      bag.includes('potion') || bag.includes('feather')) return false
+  const end = (s.segment + 1) * segmentDuration
+  const arrival = s.elapsed + standardRollDuration
+  if (arrival < end - 1000 || arrival >= end) return false
+  const control = s.gems[s.segment].control
+  let lead = control[side] - control[1 - side]
+  for (let tick = (Math.floor(s.elapsed / 1000) + 1) * 1000; tick <= end; tick += 1000) {
+    let margin = 0
+    for (const die of s.dice) {
+      if (die.expires >= tick) margin += die.side === side ? die.value : -die.value
+    }
+    if (tick < end) lead += Math.sign(margin)
+    else if (margin >= 0) return false
+  }
+  return lead === 1
+}
+
 export function usefulItem(s: State, side: Side): Item | undefined {
   if (s.phase !== 'play') return
   const bag = s.inventory[side]

@@ -1,8 +1,9 @@
+import { voidPosition } from './void-position'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, act, advance } from '../src/engine'
 import { defaultTray, elements } from '../src/types'
-import { counterAdvice, flightContact, flightShield, missesRound, openingDie, usefulItem, waitingAdvice } from '../src/hints'
+import { counterAdvice, flightContact, flightShield, missesRound, openingDie, usefulItem, voidSavesLead, waitingAdvice } from '../src/hints'
 
 const six = () => 0.99
 const setup = () =>
@@ -278,4 +279,47 @@ test('cross-gem contact follows the final sample, knockout, feather, wager and r
     s.gems[5].reward = 'heal'
     check(false)
   }
+})
+
+test('Void saves a lethal tie only while the ninth sample can still be banked', () => {
+  for (const side of [0, 1] as const) {
+    const s = voidPosition(side)
+    assert.equal(voidSavesLead(s, side), true)
+    const wait = structuredClone(s)
+    advance(wait, 1900, six)
+    assert.equal(wait.winner, 1 - side)
+    const save = structuredClone(s)
+    assert.ok(act(save, side, {type:'use', slot:0}))
+    assert.equal(voidSavesLead(save, side), false)
+    advance(save, 1900, six)
+    assert.equal(save.round, 2)
+    assert.ok(save.hp[side] > 4)
+    for (const item of ['feather','potion'] as const) {
+      s.inventory[side].push(item)
+      assert.equal(voidSavesLead(s, side), false)
+      s.inventory[side].pop()
+    }
+    const five = s.dice.find(d => d.side === side)!
+    five.expires = 60000
+    assert.equal(voidSavesLead(s, side), false)
+    five.expires = 59000
+    assert.equal(voidSavesLead(s, side), true)
+    advance(s, 600, six)
+    assert.equal(voidSavesLead(s, side), false)
+  }
+})
+
+test('Void forecast counts both remaining samples through an exact ninth-second landing', () => {
+  const s = voidPosition(0, 57700)
+  assert.deepEqual(s.gems[5].control, [3, 4])
+  assert.equal(voidSavesLead(s, 0), true)
+  const safe = structuredClone(s)
+  assert.ok(act(safe, 0, {type:'use', slot:0}))
+  advance(safe, 1300, six)
+  assert.deepEqual(safe.gems[5].control, [5, 4])
+  assert.equal(safe.dice.length, 0)
+  // Two more uncontested samples already secure this variant.
+  s.gems[5].control = [3, 3]
+  assert.equal(voidSavesLead(s, 0), false)
+  assert.equal(voidSavesLead(voidPosition(0, 57699), 0), false)
 })

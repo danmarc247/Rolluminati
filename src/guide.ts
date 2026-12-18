@@ -1,6 +1,6 @@
 import './hints.css'
 import { preferredCharm } from './charm-choice'
-import { counterAdvice, flightContact, flightShield, openingDie, usefulItem, waitingAdvice } from './hints'
+import { counterAdvice, flightContact, flightShield, openingDie, usefulItem, voidSavesLead, waitingAdvice } from './hints'
 import { prefs, motionReduced } from './preferences'
 import { segmentDuration, type Side, type State } from './types'
 
@@ -21,6 +21,7 @@ const hand = `<svg class="suggestion" viewBox="0 0 56 40" aria-hidden="true" foc
 </svg>`
 
 const waitMessages = {
+  rescue: 'Void prevents a fatal tie.',
   expiry: 'Their die is about to expire.',
   secure: 'Gem secured. Save your dice.',
   lost: 'Save a die for the next gem.',
@@ -48,7 +49,8 @@ export class TableGuide {
   }
   update(s: State, side: Side, live: boolean, dice: HTMLButtonElement[], items: HTMLElement, flightId: number) {
     const active = live && prefs.hints
-    const item = active && s.inventory[side].length ? usefulItem(s, side) : undefined
+    const rescue = active && voidSavesLead(s, side)
+    const item = rescue ? 'void' : active && s.inventory[side].length ? usefulItem(s, side) : undefined
     let nextItem: HTMLButtonElement | undefined
     if (item) {
       const slot = item === 'charm' ? preferredCharm(s, side) : s.inventory[side].indexOf(item)
@@ -59,10 +61,11 @@ export class TableGuide {
     }
     if (nextItem !== this.recommended) {
       this.recommended?.classList.remove('recommended')
+      this.recommended?.removeAttribute('aria-describedby')
       nextItem?.classList.add('recommended')
       this.recommended = nextItem
     }
-    const advice = active ? waitingAdvice(s, side) : undefined
+    const advice = rescue ? 'rescue' : active ? waitingAdvice(s, side) : undefined
     const counter = active && !advice ? counterAdvice(s, side) : undefined
     const index = counter?.slot ?? (active && !advice ? openingDie(s, side) : undefined)
     const next =
@@ -80,6 +83,10 @@ export class TableGuide {
       recipient?.classList.add(block ? 'silver-shield' : 'counter-recipient')
       recipient?.setAttribute('aria-details', this.note.id)
       this.recipient = recipient
+    }
+    if (nextItem && nextItem.hasAttribute('aria-describedby') !== rescue) {
+      if (rescue) nextItem.setAttribute('aria-describedby', this.note.id)
+      else nextItem.removeAttribute('aria-describedby')
     }
     const face = flight?.source.element ?? (index === undefined ? '' : s.trays[side][index])
     let message = advice ? waitMessages[advice] : ''

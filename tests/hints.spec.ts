@@ -994,3 +994,27 @@ test('a one-pip duplicate stays a forecast until the counter lands', async ({pag
   await expect(page.locator('#flash')).toHaveText('Your Electric removed their Water')
   await expect(page.locator('.theirs .landing')).toHaveAccessibleName('water 6')
 })
+
+test('the counter light retires when contact can no longer affect a sample', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six)
+  const heal = state.gems.findIndex(g => g.reward === 'heal')
+  ;[state.gems[0], state.gems[heal]] = [state.gems[heal], state.gems[0]]
+  advance(state, 1350, six)
+  expect(act(state, 1, {type:'throw', slot:2})).toBe(true)
+  advance(state, 10050 - state.elapsed, six)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, state)
+  const note = page.locator('#opening-tip')
+  await page.clock.runFor(200)
+  await expect(note).toHaveText('Fire counters Grass.')
+  await page.clock.runFor(550)
+  await expect(note).toBeEmpty()
+  await expect(page.locator('.counter-recipient, .suggestion')).toHaveCount(0)
+  const fire = page.locator('.tray [data-slot="1"]')
+  await expect(fire).toBeEnabled()
+  await fire.press('Enter')
+  await page.clock.runFor(700)
+  await expect(note).toHaveText('Your Fire → their Grass −1')
+})

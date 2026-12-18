@@ -370,3 +370,25 @@ test('reserve advice agrees with the engine across overlapping expiry boundaries
     }
   }
 })
+
+test('counter suggestions require a scoring opportunity but an actual throw still shows contact', () => {
+  for (const side of [0, 1] as const) {
+    for (const landing of [2650, 2999, 3000, 3001]) {
+      const s = setup()
+      const heal = s.gems.findIndex(g => g.reward === 'heal')
+      ;[s.gems[0], s.gems[heal]] = [s.gems[heal], s.gems[0]]
+      advance(s, landing - 1300, six)
+      assert.ok(act(s, side === 0 ? 1 : 0, {type:'throw', slot:2}))
+      advance(s, 11000 - s.elapsed, six)
+      assert.equal(s.dice[0].expires, landing + 10000)
+      assert.equal(counterAdvice(s, side)?.slot, landing >= 3000 ? 1 : undefined)
+      assert.ok(act(s, side, {type:'throw', slot:1}))
+      advance(s, 600, () => .8)
+      assert.equal(flightContact(s)?.target.id, s.dice[0].id)
+      advance(s, 700, () => .8)
+      assert.equal(s.dice[0].value, 5)
+      advance(s, 700, six)
+      assert.equal(s.gems[1].control[side], landing >= 3000 ? 0 : 1)
+    }
+  }
+})

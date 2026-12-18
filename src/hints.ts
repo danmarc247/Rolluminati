@@ -156,13 +156,16 @@ export function counterAdvice(s: State, side: Side) {
   if (s.phase !== 'play' || s.elapsed < 2400 || s.rolling || s.queue.length) return
   const at = s.elapsed + standardRollDuration
   if (at >= (s.segment + 1) * segmentDuration) return
+  // Scoring precedes landing on an exact second. A counter must still
+  // matter on the first later sample. Flight feedback covers all hits.
+  const firstSample = (Math.floor(at / 1000) + 1) * 1000
   const field = fieldAtLanding(s, at)
   if (!field) return
   const tray = s.trays[side]
   for (const [slot, element] of tray.entries()) {
     if (s.spent[side].includes(slot)) continue
     const target = counterTarget(field, side, element)
-    if (target) return { slot, target }
+    if (target && target.expires >= firstSample) return { slot, target }
   }
 }
 

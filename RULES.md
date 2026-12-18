@@ -1,6 +1,6 @@
 # Rolluminati V1 rules
 
-*Portraits from build 231 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 232 · Firefox · 390 × 844* <!-- portraits -->
 
 [Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
 
@@ -45,6 +45,8 @@ Selections can repeat an element. The original editor begins with zero counted d
 ## Combat clock and dice
 
 **Read the table.** Both sides’ dice show their remaining seconds, rounded up. The tab turns red for the last two seconds. The narrow bar shows the time between whole seconds as it drains. Your items sit above your dice at the bottom left. On a portrait phone, swipe across the tray to see more dice. **Sort dice** brings unused dice to the front, grouped by element. In solo play it groups the CPU’s remaining dice in the same order so you can compare hands. Each throw leaves your other dice in place. During a live round, a bonus fills an empty starting slot when possible. A later bonus leaves the earlier one in place, even in a sorted hand. To regroup new dice, switch to **Original** and sort again. **Original** restores both orders. In solo play the upper right shows the CPU’s remaining dice, followed by its items. A die leaves that row as soon as the CPU commits it. Private hands stay hidden.
+
+**Why a counter hint can disappear.** Suppose Fire would land at 12.0 seconds and the rival’s Grass expires at 12.6. The game scores the 12th second before Fire lands. Grass will be gone by the 13th, so the hint stops recommending Fire. You can still throw it. The hit will show up, and Fire’s own pips can still win the next second.
 
 **When waiting wins the next second.** The rival has 6 + 1 against your 4. With hints on, the amber clock marks Grass #1. When its six pips leave the table, you’ll lead 4 to 1 without spending a die, provided nothing else lands. A die that expires exactly on a scoring second still counts for that second.
 

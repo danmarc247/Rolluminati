@@ -521,10 +521,16 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
   let imageScaleY = 1
   let lastDay = Number(cover.classList.contains('day'))
   let dayOpacity = lastDay
+  let shadowOpacity = 0
+  const paper = cover.querySelector('.paper')
   // Reuse the opacity sampled for the glints. Only wake the masked
   // painting when it contributes enough light to see a gesture.
   function syncFigures() {
-    const faint = dayOpacity < .12 ? 'day' : dayOpacity > .88 ? 'night' : ''
+    // The eclipse sits between the figures and the daylight glass.
+    // The pair of layers can obscure the night print long before either
+    // individual layer reaches its opaque end.
+    const nightTransmission = (1 - dayOpacity) * (1 - shadowOpacity)
+    const faint = dayOpacity < .12 ? 'day' : nightTransmission < .12 ? 'night' : ''
     if (cover.dataset.faintPlate !== faint) cover.dataset.faintPlate = faint
   }
   syncFigures()
@@ -555,16 +561,18 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
       // Use the glass layer's real opacity during the dissolve. The delayed
       // entrance, reverse easing and a suspended tab then agree with the
       // print even when the smoke simulation has skipped an interval.
-      if (day !== lastDay || dayOpacity !== day) {
+      if (day !== lastDay || dayOpacity !== day || (!day && shadowOpacity > 0)) {
         sunrise ??= cover.querySelector('.sunrise')
         dayOpacity = sunrise ? Number(getComputedStyle(sunrise).opacity) : day
+        shadowOpacity = paper && !cover.classList.contains('custom-ready') && dayOpacity < 1
+          ? Number(getComputedStyle(paper, '::after').opacity) : 0
         syncFigures()
         lastDay = day
       }
 
       ctx.setTransform(imageScaleX, 0, 0, imageScaleY, 0, 0)
       ctx.clearRect(0, 0, width, height)
-      const night = 1 - dayOpacity
+      const night = (1 - dayOpacity) * (1 - shadowOpacity)
       const phone = portrait.matches
       paintPlate(ctx, nightCover, time, night, dayOpacity, phone, cover.classList.contains('custom-ready'))
       while (trails.length && time - trails[0].start >= 1.65) trails.shift()

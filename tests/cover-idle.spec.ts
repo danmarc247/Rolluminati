@@ -157,6 +157,9 @@ test('masked figures rest at the faint ends of the dissolve and share the middle
   const day = cover.locator('.day-print .portrait-motion .joint').first()
   await expect(cover).toHaveAttribute('data-faint-plate','day')
   await cover.locator('#eclipse').press('Enter')
+  // Isolate the glass timeline from the independently eased eclipse.
+  const shadow = await page.addStyleTag({content:
+    '.cover.paired .paper::after {transition:none!important;opacity:0!important}'})
   const veil = cover.locator('.sunrise')
   const fade = await veil.evaluateHandle(node => {
     const animation = node.getAnimations().find(a => (a as CSSTransition).transitionProperty === 'opacity')!
@@ -173,6 +176,15 @@ test('masked figures rest at the faint ends of the dissolve and share the middle
   await expect(night).toHaveCSS('animation-play-state','running')
   await seek(.5)
   await expect(day).toHaveCSS('animation-play-state','running')
+  await expect(night).toHaveCSS('animation-play-state','running')
+  await shadow.evaluate(node => {
+    node.textContent = '.cover.paired .paper::after {transition:none!important;opacity:.89!important}'
+  })
+  await expect(night).toHaveCSS('animation-play-state','paused')
+  await expect(day).toHaveCSS('animation-play-state','running')
+  await shadow.evaluate(node => {
+    node.textContent = '.cover.paired .paper::after {transition:none!important;opacity:0!important}'
+  })
   await expect(night).toHaveCSS('animation-play-state','running')
   await seek(.92)
   await expect(night).toHaveCSS('animation-play-state','paused')

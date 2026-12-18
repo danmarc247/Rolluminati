@@ -168,3 +168,27 @@
   cursor: grabbing;
   user-select: none;
 }
+
+/* A little pool of light beneath the brass arrow points to a won die. */
+.board .tray-track.bonus-left::before,
+.board .tray-track.bonus-right::after {
+  background:linear-gradient(#e2ad51,#fffbe0 45%,#ffc568);
+  scale:1.26;
+}
+.board .tray-track.bonus-left,
+.board .tray-track.bonus-right {
+  --west:transparent;
+  --east:transparent;
+  background:linear-gradient(90deg,var(--west),#bc955036 16%,#bc955036 84%,var(--east));
+}
+.board .tray-track.bonus-left {--west:#ffcf77}
+.board .tray-track.bonus-right {--east:#ffcf77}
+@media (prefers-reduced-motion:no-preference) {
+  .board.live .tray-track.bonus-left::before,
+  .board.live .tray-track.bonus-right::after {
+    animation:bonus-beacon 1.65s ease-in-out 3;
+  }
+}
+@keyframes bonus-beacon {
+  50% {scale:1.5;opacity:.65}
+}

@@ -379,3 +379,46 @@ for (const width of [320, 390]) {
     await expect(page.locator('.stake')).toContainText('Steal attempt')
   })
 }
+
+test('a bonus in a hidden recess lights the correct edge without scrolling the hand', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const game = createGame([defaultTray,defaultTray],six)
+  const index = game.gems.findIndex(g => g.reward === 'grant-generic')
+  ;[game.gems[0],game.gems[index]] = [game.gems[index],game.gems[0]]
+  act(game,0,{type:'throw',slot:7},six)
+  advance(game,9800,six)
+  await load(page,game)
+  const tray = page.locator('.board .tray')
+  const track = page.locator('.board .tray-track')
+  await page.clock.fastForward(245)
+  await expect(track).toHaveClass(/bonus-right/)
+  expect(await tray.evaluate(t => t.scrollLeft)).toBe(0)
+  await tray.evaluate(t => { t.scrollLeft = t.scrollWidth })
+  await expect(track).not.toHaveClass(/bonus-right/)
+  await expect(tray.locator('[data-granted]')).toBeInViewport({ratio:.95})
+  await tray.evaluate(t => { t.scrollLeft = 0 })
+  await expect(track).toHaveClass(/bonus-right/)
+  await tap(page,'8')
+  await expect(track).not.toHaveClass(/bonus-right/)
+  expect((await snapshot(page)).spent[0]).toEqual([7,8])
+})
+
+test('the left bonus light respects the live hints switch', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  await load(page,heldGem('grant-generic'))
+  await page.clock.fastForward(245)
+  const track = page.locator('.board .tray-track')
+  await page.locator('.board .tray').evaluate(t => { t.scrollLeft = t.scrollWidth })
+  await expect(track).toHaveClass(/bonus-left/)
+  for (const enabled of [false,true]) {
+    await page.locator('#table-menu').press('Enter')
+    await page.locator('#options').press('Enter')
+    await page.getByRole('switch',{name:'Hints',exact:true}).press('Enter')
+    await page.locator('#done').press('Enter')
+    await page.locator('#resume').press('Enter')
+    await page.clock.fastForward(120)
+    await expect(track).toHaveClass(/more-left/)
+    if (enabled) await expect(track).toHaveClass(/bonus-left/)
+    else await expect(track).not.toHaveClass(/bonus-left/)
+  }
+})

@@ -67,6 +67,7 @@ export class Board {
   private root: HTMLElement
   private glowStrength = -1
   private surface: HTMLElement
+  private traceBonuses: () => void
   private trayResize: ResizeObserver
   private tray: HTMLElement
   private clock: HTMLElement
@@ -93,6 +94,7 @@ export class Board {
   private localRound = -1
   private localSpent: number[] = []
   private handLocked = true
+  private trayHints = prefs.hints
   private traySlots: number[] = []
   private flashTimer = 0
   private numberedHit?: Hit
@@ -236,7 +238,26 @@ export class Board {
     this.tray = get('.tray', this.root)
     guardTraySwipes(this.tray)
     const track = get('.tray-track', this.root)
-    const trace = trayTrack(this.tray, track, () => this.guide.alignHint())
+    // A grant can refill a recess outside the viewport. Mark its edge
+    // without pulling the tray away from a tap in progress.
+    this.traceBonuses = () => {
+      let left = false, right = false
+      if (this.localTray.length > 8 && prefs.hints && this.tray.scrollWidth > this.tray.clientWidth) {
+        const bounds = this.tray.getBoundingClientRect()
+        for (const button of this.slots) {
+          if (!button.hasAttribute('data-granted') || button.classList.contains('away')) continue
+          const box = button.getBoundingClientRect()
+          left ||= box.left < bounds.left - 2
+          right ||= box.right > bounds.right + 2
+        }
+      }
+      track.classList.toggle('bonus-left', left)
+      track.classList.toggle('bonus-right', right)
+    }
+    const trace = trayTrack(this.tray, track, () => {
+      this.traceBonuses()
+      this.guide.alignHint()
+    })
     this.trayResize = new ResizeObserver(trace)
     this.trayResize.observe(this.tray)
     this.tray.addEventListener('scroll', trace, { passive: true })
@@ -948,7 +969,8 @@ export class Board {
     this.progress(s)
     const full = queueFull(s)
     const locked = (!playing && !reserve) || full
-    if (redealt || queueChanged || locked !== this.handLocked || !sameList(this.localSpent, s.spent[mine])) {
+    const spentChanged = !sameList(this.localSpent, s.spent[mine])
+    if (redealt || queueChanged || locked !== this.handLocked || spentChanged) {
       this.handLocked = locked
       this.localSpent = s.spent[mine].slice()
       const focused = document.activeElement
@@ -973,6 +995,10 @@ export class Board {
           ?? dice.slice(0, index).reverse().find(die => !die.disabled)
         next?.focus()
       }
+    }
+    if (redealt || (this.localTray.length > 8 && (spentChanged || this.trayHints !== prefs.hints))) {
+      this.trayHints = prefs.hints
+      this.traceBonuses()
     }
     const inventory = s.inventory[mine]
     const lateVoid = playing && prefs.hints && inventory.includes('void') && missesRound(s)

@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 215 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 216 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -20,7 +20,7 @@ Both covers lead to the same game. Choose **Play vs CPU** to start a Campaign. T
 | --- | --- |
 | <img src="docs/screens/practice.png" width="238" alt="Opening practice lesson with the dice tray"> | <img src="docs/screens/sorted.png" width="238" alt="Sorted combat tray with Original available to restore the previous order"> |
 
-Start with **How to play** to try a throw. On a phone, swipe across the practice tray to reveal more dice. The brass rail shows where you are. With a mouse, drag the row. With a die focused, use ← or → to move between available dice, Home or End to jump, and Enter or Space to throw. During combat, focus moves to the next available die on the right, or back to the left when none remain on the right. In a solo duel, look at the upper right for the CPU’s remaining dice. Your usable items sit above your tray. **Sort dice** groups both visible hands by element and puts your spent dice last. Tap **Original** to restore the order. The order in which dice landed still determines contact. See the [numbered counter example](RULES.md#contact) for a close look.
+Start with **How to play** to try a throw. On a phone, swipe across the practice tray to reveal more dice. The brass rail shows where you are. With hints on, a bright arrow marks an offscreen bonus die. Swipe until the arrow dims to see the die. With a mouse, drag the row. With a die focused, use ← or → to move between available dice, Home or End to jump, and Enter or Space to throw. During combat, focus moves to the next available die on the right, or back to the left when none remain on the right. In a solo duel, look at the upper right for the CPU’s remaining dice. Your usable items sit above your tray. **Sort dice** groups both visible hands by element and puts your spent dice last. Tap **Original** to restore the order. The order in which dice landed still determines contact. See the [numbered counter example](RULES.md#contact) for a close look.
 
 **Who won the last gem?** Read the label on the settled gem. Health can be misleading because a gem can heal or award a die. The [round recap](RULES.md#between-rounds) shows who controlled each segment and for how long.
 

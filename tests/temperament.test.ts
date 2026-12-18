@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Temperament } from '../src/temperament'
-import { createGame } from '../src/engine'
+import { act, advance, createGame, scores } from '../src/engine'
 import { defaultTray } from '../src/types'
 
 test('pressure builds, accelerates against an empty hand and breaks on a comeback', () => {
@@ -50,4 +50,42 @@ test('an exhausted rival sees one sustained performance between spaced throws', 
   assert.equal(actor.read(s, 0, [0, 0]), 'frenzy')
   s.rolling = null
   assert.notEqual(actor.read(s, 0, [0, 0]), 'frenzy')
+})
+
+test('one checked roll counts once and a checked six preserves earlier setbacks', () => {
+  for (const first of [0, .99]) {
+    const s = createGame([defaultTray, defaultTray], () => .99)
+    const actor = new Temperament()
+    act(s, 1, { type: 'throw', slot: 1 })
+    advance(s, 650, () => .99)
+    act(s, 0, { type: 'throw', slot: 2 })
+    advance(s, 1300, () => first)
+    assert.equal(s.events.at(-1)?.kind, 'counter')
+    assert.notEqual(actor.read(s, 0, scores(s)), 'frustrated')
+    // A surviving Grass would also be hit by a second Fire. Let both
+    // expire before the next pair so there are exactly two contacts.
+    if (first) {
+      advance(s, 10000, () => .99)
+      act(s, 1, { type: 'throw', slot: 5 })
+      advance(s, 1300, () => .99)
+    }
+    act(s, 0, { type: 'throw', slot: 7 })
+    advance(s, 1300, () => .99)
+    assert.equal(s.events.at(-1)?.kind, 'counter')
+    assert.equal(s.events.filter(e => e.kind === 'counter').length, 2)
+    assert.equal(actor.read(s, 0, scores(s)), 'frustrated')
+  }
+})
+
+test('a one that clears Grass earns confidence and a later counter breaks it', () => {
+  const s = createGame([defaultTray, defaultTray])
+  const actor = new Temperament()
+  act(s, 1, { type: 'throw', slot: 2 })
+  advance(s, 650, () => 0)
+  act(s, 0, { type: 'throw', slot: 1 })
+  advance(s, 1300, () => 0)
+  assert.equal(actor.read(s, 0, scores(s)), 'smug')
+  act(s, 1, { type: 'throw', slot: 0 })
+  advance(s, 1300, () => .99)
+  assert.equal(actor.read(s, 0, scores(s)), 'thoughtful')
 })

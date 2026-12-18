@@ -20,11 +20,18 @@ export class Temperament {
     const exhausted = hand(other) === 0 && !scores[other] &&
       s.rolling?.side !== other && !s.queue.some(q => q.side === other)
     if (s.events.at(-1)?.id !== this.last) {
-      for (const e of s.events) {
+      for (const [index, e] of s.events.entries()) {
         if (e.id <= this.last) continue
         this.last = e.id
         if (e.kind === 'round') this.setbacks = this.confidentUntil = this.tenseUntil = 0
-        if (e.kind === 'counter' && e.side === side) this.confidentUntil = now + 2600
+        // The engine records the face first, then its contact. Judge the
+        // landing once. A countered one is one setback, and a countered
+        // six should not erase a run of bad contacts before we see the hit.
+        if (e.kind === 'throw') {
+          const next = s.events[index + 1]
+          if (next?.contact?.target === e.id || next?.contact?.source === e.id) continue
+        }
+        if (e.kind === 'counter') this.confidentUntil = e.side === side ? now + 2600 : 0
         if ((e.kind === 'throw' && e.side === side) || e.kind === 'counter') {
           const setback = e.kind === 'counter' ? e.side === other : (e.amount ?? 6) <= 2
           this.setbacks = setback ? this.setbacks + 1 : 0

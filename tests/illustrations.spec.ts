@@ -1,4 +1,4 @@
-import { portraitPath } from '../scripts/portraits'
+import { capturePath } from '../scripts/portraits'
 import { buildNumber } from '../src/build'
 import { test, expect } from '@playwright/test'
 
@@ -15,7 +15,7 @@ for (const [width, height] of [[320,568],[390,844],[430,932]]) {
       if (!process.env.DOC_SHOTS || browserName !== 'firefox' || width !== 390) return
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(500)
-      await page.screenshot({path:portraitPath(`docs/screens/${name}.png`)})
+      await page.screenshot({path:capturePath(`docs/screens/${name}.png`)})
     }
     async function check(id:string, name:string) {
       if (id === 'settings-rules') await expect(page.locator('#panel')).toContainText('Build '+buildNumber)

@@ -1,4 +1,4 @@
-import { checkInventory, guides } from '../scripts/portraits'
+import { capturePath, checkInventory, guides } from '../scripts/portraits'
 import { buildNumber } from '../src/build'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -54,4 +54,14 @@ test('the guide fingerprint follows artwork, layout and capture scenarios', () =
     'tests/illustrations.spec.ts', 'tests/rule-issues.spec.ts', 'tests/rounds.spec.ts', 'tests/hints.spec.ts']) {
     assert.ok(inputs.has(path), path)
   }
+})
+
+test('two scenarios cannot silently publish different pictures to the same path', (t) => {
+  const previous = process.env.PORTRAIT_STAGE
+  t.after(() => {
+    if (previous === undefined) delete process.env.PORTRAIT_STAGE
+    else process.env.PORTRAIT_STAGE = previous
+  })
+  process.env.PORTRAIT_STAGE = '.'
+  assert.throws(() => capturePath('docs/screens/wait.png'), /Duplicate portrait capture/)
 })

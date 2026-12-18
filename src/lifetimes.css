@@ -100,3 +100,10 @@
   padding: 1px;
   font: 700 clamp(9px, calc(var(--play-chip) * .32), 13px)/1 var(--body);
 }
+
+.board .expiry-guide ~ .life-seconds {
+  border-color: #ffe2a0;
+  color: #fff3d3;
+  background: #663614;
+  box-shadow: 0 0 4px #ffcd70, 0 0 10px #eda84299;
+}

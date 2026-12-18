@@ -1,4 +1,4 @@
-import { portraitPath } from '../scripts/portraits'
+import { capturePath } from '../scripts/portraits'
 import { voidPosition } from './void-position'
 import { test, expect, type Page } from '@playwright/test'
 import { createGame, act, advance } from '../src/engine'
@@ -914,7 +914,7 @@ test('the compact day receipt identifies both copies when each hand has duplicat
   await expect(receipt).toHaveText('Their Ground #3 → your Electric #4 · 6→5')
   if (guide) {
     await page.evaluate(() => document.fonts.ready)
-    await page.screenshot({path:portraitPath('docs/screens/counter-pair.png')})
+    await page.screenshot({path:capturePath('docs/screens/counter-pair.png')})
   }
   if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/double198-'+test.info().project.name+'.png'})
   expect(await receipt.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
@@ -941,4 +941,32 @@ test('a duplicate expiring mid-flight leaves one unnumbered counter target', asy
   await expect(target).toHaveAttribute('data-id', id!)
   await expect(target).toHaveAccessibleDescription(/^\d+ seconds remaining$/)
   await expect(page.locator('#opening-tip')).toHaveText('Your Fire → their Grass −1')
+})
+
+test('wait advice lights only the rival clock that will give you the lead', async ({page, browserName}) => {
+  const guide = process.env.DOC_SHOTS && browserName === 'firefox'
+  await page.setViewportSize(guide ? {width:390,height:844} : {width:320,height:568})
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six)
+  const heal = state.gems.findIndex(gem => gem.reward === 'heal')
+  ;[state.gems[0], state.gems[heal]] = [state.gems[heal], state.gems[0]]
+  for (const [side, slot, roll] of [[1,2,six], [1,7,() => 0], [0,2,() => .55]] as const) {
+    expect(act(state, side, {type:'throw', slot}, roll)).toBe(true)
+    advance(state, 1300, roll)
+  }
+  advance(state, 10200 - state.elapsed, six)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, state)
+  await page.clock.runFor(300)
+  const clock = page.locator('.theirs .expiry-guide')
+  await expect(clock).toHaveAttribute('data-id', String(state.dice[0].id))
+  await expect(clock).toHaveAttribute('aria-details', 'opening-tip')
+  await expect(page.locator('#opening-tip')).toHaveText('Wait · their Grass #1 expires.')
+  if (guide) {
+    await page.evaluate(() => document.fonts.ready)
+    await page.screenshot({path:capturePath('docs/screens/expiry-clock.png')})
+  }
+  await page.clock.runFor(1300)
+  await expect(page.locator('.expiry-guide')).toHaveCount(0)
+  await expect(page.locator('.theirs .spot.grass')).toHaveCount(1)
 })

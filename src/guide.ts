@@ -22,7 +22,6 @@ const hand = `<svg class="suggestion" viewBox="0 0 56 40" aria-hidden="true" foc
 
 const waitMessages = {
   rescue: 'Void prevents a fatal tie.',
-  expiry: 'Their die is about to expire.',
   secure: 'Gem secured. Save your dice.',
   lost: 'Save a die for the next gem.',
   lastLead: 'Your gem. More time adds power.',
@@ -35,6 +34,7 @@ export class TableGuide {
   private suggested?: HTMLButtonElement
   private marked?: HTMLButtonElement
   private recommended?: HTMLButtonElement
+  private expiring?: HTMLElement
   private recipient?: HTMLElement
   private source?: HTMLElement
   private note: HTMLElement
@@ -66,6 +66,13 @@ export class TableGuide {
       this.recommended = nextItem
     }
     const advice = rescue ? 'rescue' : active ? waitingAdvice(s, side) : undefined
+    const clock = typeof advice === 'object' ? this.spots.get(advice.id)?.die : undefined
+    if (clock !== this.expiring) {
+      this.expiring?.classList.remove('expiry-guide')
+      this.expiring?.removeAttribute('aria-details')
+      this.expiring = clock
+      clock?.classList.add('expiry-guide')
+    }
     const counter = active && !advice ? counterAdvice(s, side) : undefined
     const hold = counter && leadLasts(s, side)
     const index = hold ? undefined : counter?.slot ?? (active && !advice ? openingDie(s, side) : undefined)
@@ -102,7 +109,10 @@ export class TableGuide {
       else nextItem.removeAttribute('aria-describedby')
     }
     const face = flight?.source.element ?? (index === undefined ? '' : s.trays[side][index])
-    let message = advice ? waitMessages[advice] : ''
+    if (clock && clock.getAttribute('aria-details') !== this.note.id) clock.setAttribute('aria-details', this.note.id)
+    let message = typeof advice === 'object'
+      ? `Wait · their ${capitalize(advice.element)}${duplicateNumber(s.dice, advice.id)} expires.`
+      : advice ? waitMessages[advice] : ''
     if (hold) {
       // Owning the zone now doesn't mean leading on banked seconds.
       message = (s.segment + 1) * segmentDuration === roundDuration

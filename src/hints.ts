@@ -187,7 +187,7 @@ export function leadLasts(s: State, side: Side): boolean {
 
 // Assess only the visible board between throws. Advertise the next sample a
 // player can save a die for, without making promises about the rival's reserve.
-export function waitingAdvice(s: State, side: Side): 'expiry' | 'secure' | 'lost' | 'lastLead' | 'lastLoss' | 'late' | undefined {
+export function waitingAdvice(s: State, side: Side): State['dice'][number] | 'secure' | 'lost' | 'lastLead' | 'lastLoss' | 'late' | undefined {
   if (
     s.phase !== 'play' ||
     s.rolling ||
@@ -211,7 +211,14 @@ export function waitingAdvice(s: State, side: Side): 'expiry' | 'secure' | 'lost
 
   const nextSample = Math.floor(s.elapsed / 1000) * 1000 + 1000
   for (let at = nextSample; at <= Math.min(end, s.elapsed + standardRollDuration); at += 1000) {
-    const totals = scores({ dice: s.dice.filter((die) => die.expires >= at) })
-    if (totals[side] > totals[rival]) return 'expiry'
+    // Expiry on the sample itself still scores. Point to the last rival
+    // clock that must run out before we inherit the lead.
+    let margin = 0
+    let target: State['dice'][number] | undefined
+    for (const die of s.dice) {
+      if (die.expires >= at) margin += die.side === side ? die.value : -die.value
+      else if (die.side === rival && (!target || die.expires > target.expires)) target = die
+    }
+    if (margin > 0) return target
   }
 }

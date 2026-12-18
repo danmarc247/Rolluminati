@@ -75,7 +75,7 @@ test('waiting for an expiry only highlights a lead the player can actually inher
   assert.equal(waitingAdvice(s, 0), undefined, 'an exact boundary still samples the old board')
   s.dice[0].expires = 10999
   const unchanged = structuredClone(s)
-  assert.equal(waitingAdvice(s, 0), 'expiry')
+  assert.equal(waitingAdvice(s, 0), s.dice[0])
   assert.deepEqual(s, unchanged)
 })
 

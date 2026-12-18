@@ -1,4 +1,4 @@
-import { portraitPath } from '../scripts/portraits'
+import { capturePath } from '../scripts/portraits'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { act, advance, createGame } from '../src/engine'
@@ -184,7 +184,7 @@ test('the last gem and all previous control splits survive the new deal and edit
     await expect(page.locator('.board')).toHaveAttribute('data-light', palette)
     if (palette === 'day') await expect.poll(() => page.locator('#panel article').evaluate(node =>
       getComputedStyle(node, '::before').opacity)).toBe('1')
-    if (process.env.DOC_SHOTS) await page.screenshot({path:portraitPath('docs/screens/recap-'+palette+'.png')})
+    if (process.env.DOC_SHOTS) await page.screenshot({path:capturePath('docs/screens/recap-'+palette+'.png')})
     if (process.env.RECAP_SHOTS) await page.screenshot({path:'.cache/recap-'+palette+'.png'})
     if (palette === 'night') await click(page,'panel-sky')
   }

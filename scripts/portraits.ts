@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const guides = ['README.md', 'RULES.md', 'RULE_ISSUES.md']
@@ -16,4 +17,12 @@ export function checkInventory(links: string[], captures: string[]) {
   const extra = captures.filter(path => !expected.has(path))
   if (!expected.size || missing.length || extra.length)
     throw new Error(JSON.stringify({ missing, extra }))
+}
+
+// Walkthroughs run serially in a fresh directory. Reject a second writer
+// before it silently replaces a different scene in the same guide.
+export function capturePath(path: string) {
+  const target = portraitPath(path)
+  if (existsSync(target)) throw new Error('Duplicate portrait capture: ' + path)
+  return target
 }

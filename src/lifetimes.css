@@ -19,6 +19,17 @@
   display: none;
 }
 
+.board .lane.mine .life-seconds:not(.ending) {
+  color: #defcf0;
+  background: #102b27;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .board .life-seconds {
+    transition: background-color .32s ease, color .32s ease, border-color .32s ease;
+  }
+}
+
 .board .life-seconds.ending {
   border-color: #ffce90;
   background: #562719;

@@ -42,7 +42,7 @@ type Spot = {
   pips: HTMLElement
   tag: HTMLElement
   life: HTMLElement
-  lifetime: HTMLElement | null
+  lifetime: HTMLElement
   remainingSeconds: number
   value: number
 }
@@ -572,7 +572,7 @@ export class Board {
         const ratio = Math.min(1, Math.max(0, remaining / 10000))
         spot.life.style.transform = 'scaleX(' + ratio.toFixed(4) + ')'
         const wholeSeconds = Math.ceil(remaining / 1000)
-        if (spot.lifetime && wholeSeconds !== spot.remainingSeconds) {
+        if (wholeSeconds !== spot.remainingSeconds) {
           spot.remainingSeconds = wholeSeconds
           write(spot.lifetime, wholeSeconds + 's')
           spot.lifetime.classList.toggle('ending', wholeSeconds <= 2)
@@ -1107,14 +1107,14 @@ export class Board {
           }
           node.innerHTML = `<div class="landing" data-id="${die.id}" role="img"><span></span></div>
             <div class="life" aria-hidden="true"><i></i></div><i class="element-tag">${icon(die.element)}</i>
-            ${side !== this.me ? '<span class="life-seconds" aria-hidden="true"></span>' : ''}`
+            <span class="life-seconds" aria-hidden="true"></span>`
           spot = {
             node,
             die: get('.landing', node),
             pips: get('.landing span', node),
             tag: get('.element-tag', node),
             life: get('.life i', node),
-            lifetime: node.querySelector('.life-seconds'),
+            lifetime: get('.life-seconds', node),
             remainingSeconds: -1,
             value: -1,
           }

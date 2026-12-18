@@ -56,7 +56,7 @@ export function rulebook(back: () => void, destination: 'practice' | 'settings' 
   popup(
     'Rulebook',
     `<div class="rule-pages" tabindex="0" role="region" aria-label="Rules of play">
-    <p class="rule-strategy"><strong>Before you throw</strong> Check the rival’s die lifetimes, the time left on the gem, and how many dice you have for the next one.</p>
+    <p class="rule-strategy"><strong>Before you throw</strong> Compare the rival’s die lifetimes with yours. The small number beside each die shows seconds left. If their strongest die expires first, you may be able to save a throw.</p>
     <nav aria-label="Chapters">${links}</nav>${entries}${fleuron}
   </div>
   <div class="rule-foot"><button id="rule-index" type="button">Contents</button>

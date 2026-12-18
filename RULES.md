@@ -42,7 +42,7 @@ Selections can repeat an element. The original editor begins with zero counted d
 
 ## Combat clock and dice
 
-**Read the table.** Your items sit above your dice at the bottom left. On a portrait phone, swipe across the tray to see more dice. **Sort dice** brings unused dice to the front, grouped by element. Each throw leaves its slot in place. **Original** restores your chosen order. In solo play the upper right shows the CPU’s remaining dice, followed by its items. A die leaves that row as soon as the CPU commits it. Private hands stay hidden.
+**Read the table.** Both sides’ dice show their remaining seconds, rounded up. The tab turns red for the last two seconds. The narrow bar shows the time between whole seconds as it drains. Your items sit above your dice at the bottom left. On a portrait phone, swipe across the tray to see more dice. **Sort dice** brings unused dice to the front, grouped by element. Each throw leaves its slot in place. **Original** restores your chosen order. In solo play the upper right shows the CPU’s remaining dice, followed by its items. A die leaves that row as soon as the CPU commits it. Private hands stay hidden.
 
 Each settled gem shows **You**, **CPU** (or **Rival**), **Tie**, or **–** for no control. The percentage under a won gem shows how long its winner led. A stolen wager changes who gets the item. The gem still records who controlled the segment.
 

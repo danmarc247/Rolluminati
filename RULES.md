@@ -1,6 +1,6 @@
 # Rolluminati V1 rules
 
-*Portraits from build 220 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 221 · Firefox · 390 × 844* <!-- portraits -->
 
 [Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
 

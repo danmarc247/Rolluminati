@@ -295,3 +295,28 @@ test('casting rests under the kit dialogs while editor enamel stays alive', asyn
     await expect.poll(() => loops('.casting .kit')).toBeGreaterThan(0)
   }
 })
+
+test('all four casting gestures resume at the same pose after editing items', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await page.route('**/audio/**', route => route.abort())
+  await page.goto('/')
+  await page.locator('#solo').press('Enter')
+  const poses = page.locator('.casting .portrait[data-gesture] .portrait-gesture')
+  await expect(poses).toHaveCount(4)
+  const motions = await page.evaluateHandle(() =>
+    Array.from(document.querySelectorAll('.casting .portrait-gesture'), node => node.getAnimations()[0]))
+  await page.locator('#edit-items').press('Enter')
+  await expect(page.locator('#panel')).toBeVisible()
+  const states = () => motions.evaluate(list => list.map(a => a.playState))
+  await expect.poll(states,{timeout:1500}).toEqual(Array(4).fill('paused'))
+  const times = () => motions.evaluate(list => list.map(a => Number(a.currentTime)))
+  await motions.evaluate(list => Promise.all(list.map(a => a.ready)).then(() => true))
+  const parked = await times()
+  await page.evaluate(() => new Promise<void>(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+  expect(await times()).toEqual(parked)
+  await page.locator('#close').press('Enter')
+  await expect.poll(states).toEqual(Array(4).fill('running'))
+  await expect.poll(async () => (await times()).every((t,i) => t > parked[i])).toBe(true)
+  await motions.dispose()
+})

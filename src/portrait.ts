@@ -216,7 +216,7 @@ function excursion([slide, nod, tilt, crest, muzzle]: Stroke) {
 const quietLeads = new Set<Motion>(['sniff', 'scent', 'exhale', 'preen', 'tuck', 'hush'])
 const markedLeads = new Set<Motion>(['protest', 'perk', 'flinch', 'sharpen', 'grin', 'lift', 'settle'])
 
-type Performance = { mood: number; light: number; scene: Scene; at: number; animations: Animation[] }
+type Performance = { mood: number; light: number; scene: Scene; at: number; pausedAt?: number; animations: Animation[] }
 const visibleActors = new Set<HTMLElement>()
 const performing = new Map<HTMLElement, Performance>()
 let nextGesture = 0
@@ -377,7 +377,7 @@ function tickGestures() {
   const now = performance.now()
   let next = Infinity
   for (const [portrait, state] of performing) {
-    if (!portrait.isConnected) continue
+    if (!portrait.isConnected || state.pausedAt !== undefined) continue
     if (state.at <= now) {
       stopGesture(portrait, state)
       const animal = Number(portrait.dataset.animal) & 3
@@ -400,6 +400,18 @@ function reconcileGestures() {
   const modal = document.querySelector<HTMLDialogElement>('#panel[open]')
   const now = performance.now()
   for (const [portrait, state] of performing) {
+    // Keep an idle sitter in its exact pose under the kit editor. The
+    // old identity also belongs to a pending voice cue, so retire it.
+    if (state.scene === 'casting' && modal && !modal.contains(portrait) &&
+        allowed && portrait.isConnected && visibleActors.has(portrait)) {
+      if (state.pausedAt === undefined) {
+        for (const animation of state.animations)
+          if (animation.playState === 'running') animation.pause()
+        performing.set(portrait, { ...state, pausedAt: now })
+        portrait.removeAttribute('data-moving')
+      }
+      continue
+    }
     if (
       !visibleActors.has(portrait) ||
       !portrait.isConnected ||
@@ -421,7 +433,20 @@ function reconcileGestures() {
       : portrait.hasAttribute('data-attentive')
         ? 'attention'
         : 'casting'
-    const previous = performing.get(portrait)
+    let previous = performing.get(portrait)
+    if (previous?.pausedAt !== undefined) {
+      // A sky change replaces the painted layer the gesture was moving.
+      if (previous.light !== light) {
+        stopGesture(portrait, previous)
+        previous = undefined
+      } else {
+        previous.at += now - previous.pausedAt
+        delete previous.pausedAt
+        portrait.toggleAttribute('data-moving', true)
+        for (const animation of previous.animations)
+          if (animation.playState === 'paused') animation.play()
+      }
+    }
     if (previous?.scene === scene) {
       // Let the current movement settle naturally before taking the next
       // mood/theme cue. This also keeps the day/night dissolution seamless.

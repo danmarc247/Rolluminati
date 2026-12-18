@@ -233,3 +233,39 @@ for (const [width,height] of [[320,568],[390,844]]) {
     await expect.poll(fullSize).toBe(true)
   })
 }
+
+test('flask beads widen at the liquid line without crossing the painted edge', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const wine = page.locator('.flask-wine')
+  for (const [width, height] of [[320, 568], [390, 844], [430, 932]]) {
+    await page.setViewportSize({ width, height })
+    const samples = await wine.evaluate(node => {
+      const vessel = node.getBoundingClientRect()
+      return Array.from(node.children, bead => {
+        const motion = bead.getAnimations().find(a => (a as CSSAnimation).animationName === 'decant')!
+        motion.pause()
+        const timing = motion.effect!.getTiming()
+        return [.11, .36, .42, .49].map(phase => {
+          motion.currentTime = timing.delay! + Number(timing.duration) * (1 + phase)
+          const b = bead.getBoundingClientRect()
+          return {
+            centre: (b.top + b.height / 2 - vessel.top) / vessel.height,
+            inside: b.top >= vessel.top && b.bottom <= vessel.bottom && b.left >= vessel.left && b.right <= vessel.right,
+            aspect: b.width / b.height,
+            opacity: Number(getComputedStyle(bead).opacity),
+          }
+        })
+      })
+    })
+    for (const path of samples) {
+      expect(path.every(pose => pose.inside)).toBe(true)
+      expect(path[0].centre).toBeGreaterThan(.6)
+      expect(path[1].centre).toBeGreaterThan(path[2].centre)
+      expect(path[2].centre).toBeLessThan(.08)
+      expect(path[2].aspect).toBeGreaterThan(5)
+      expect(path[2].opacity).toBeGreaterThan(.2)
+      expect(path[3].opacity).toBeLessThan(.01)
+    }
+  }
+})

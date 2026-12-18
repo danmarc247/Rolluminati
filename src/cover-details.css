@@ -1,5 +1,5 @@
 /* Registered to the portrait plates. Reflections travel across the small
-   illuminated patch of lake. Bubbles dissolve before reaching the meniscus. */
+   illuminated patch of lake. Bubbles flatten into a glint at the meniscus. */
 .lake-reflection, .flask-wine {
   position: absolute;
   pointer-events: none;
@@ -32,19 +32,23 @@
 }
 .flask-wine i {
   left: 29%;
-  bottom: 6%;
+  bottom: 0;
   width: 8%;
-  aspect-ratio: 1;
+  /* Vertical travel follows the painted wine depth even on short screens. */
+  height: 100%;
   background: radial-gradient(circle at 30% 23%, #ffecc1, #bc410d4d 45%, #ff9247ad);
   animation: decant 7.3s -1s linear infinite;
 }
 .flask-wine i:nth-child(2) { left: 48%; animation-delay: -5.7s; }
 .flask-wine i:last-child { left: 63%; animation-duration: 9.2s; animation-delay: -3s; }
 @keyframes decant {
-  0% { opacity: 0; transform: translate(0,0) scale(.45); }
-  11% { opacity: .65; transform: translate(-28%,-120%) scale(.7); }
-  23% { opacity: .45; transform: translate(35%,-280%) scale(.88); }
-  37%, 100% { opacity: 0; transform: translate(-8%,-510%) scale(1.12); }
+  0% { opacity: 0; transform: translate(0,36%) scale(.45,.068); }
+  11% { opacity: .65; transform: translate(-28%,18%) scale(.7,.105); }
+  23% { opacity: .45; transform: translate(35%,-6%) scale(.88,.132); }
+  36% { opacity: .43; transform: translate(-8%,-38%) scale(.94,.141); }
+  39% { opacity: .56; transform: translate(-5%,-44%) scale(1.14,.09); }
+  42% { opacity: .34; transform: translate(-3%,-45%) scale(2.4,.048); }
+  49%, 100% { opacity: 0; transform: translate(3%,-45%) scale(4.3,.0375); }
 }
 .cover:is([data-resting-plate='night'], [data-faint-plate='day'], [data-dawn-delay]) .lake-reflection i,
 .cover:is([data-resting-plate='day'], [data-faint-plate='night']) .flask-wine i,

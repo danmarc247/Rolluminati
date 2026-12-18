@@ -338,7 +338,7 @@ for (const [width, height, slotCount] of [
       await expect(items.getByRole('button')).toHaveCount(2)
       await expect(items.getByRole('button', { name: 'Charm' })).toBeDisabled()
       await expect(items.getByRole('button', { name: 'Potion' })).toBeEnabled()
-      await expect(items.locator('small')).toHaveText(['3 left','Tap to use'])
+      await expect(items.locator('small')).toHaveText(['3 left','Tap +14 HP'])
 
       for (const palette of ['night', 'day']) {
         await expect(board).toHaveAttribute('data-light', palette)

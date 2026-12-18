@@ -111,10 +111,10 @@ For a clear claimant, the initial roll on a granted die is fresh, just like any 
 
 ## Wager
 
-| Steal after a bust | Use a Potion |
-| --- | --- |
-| <img src="docs/screens/steal.png" width="238" alt="Steal after a bust"> | <img src="docs/screens/items.png" width="238" alt="Use a Potion"> |
-| The raven went over 10. Only an exact 10 wins the item in this example. The extra rolls do not spend tray dice. | The practice Potion raises 70 HP to 90. After the exercise, Read the rules opens the full player guide. |
+| Steal after a bust | Preview a Potion | Use a Potion |
+| --- | --- | --- |
+| <img src="docs/screens/steal.png" width="238" alt="Steal after a bust"> | <img src="docs/screens/potion.png" width="238" alt="At 70 HP the Potion previews a gain of 20 HP"> | <img src="docs/screens/items.png" width="238" alt="Use a Potion"> |
+| The raven went over 10. Only an exact 10 wins the item in this example. The extra rolls do not spend tray dice. | The Potion shows the HP you’ll recover before you tap. At 96 HP it adds only 4. | In practice, 70 HP becomes 90 HP. The empty slot can now accept a prize. After the exercise, Read the rules opens the full player guide. |
 
 Dillon confirmed item-only wagers. The outcome can award one item from the regular inventory. Safe Strike or an exact claimant roll can also deal the ordinary hit for the gem. Wagering never adds a damage multiplier or sends a hit back at the claimant.
 

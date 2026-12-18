@@ -472,11 +472,15 @@ export function advance(s: State, ms: number, rng = Math.random): void {
   }
 }
 
+export function potionHealing(hp: number) {
+  return Math.min(20, 100 - hp)
+}
+
 function useItem(s: State, side: Side, slot: number) {
   const item = s.inventory[side][slot]
   if (!item || item === 'feather') return false
   if (item === 'potion') {
-    const amount = Math.min(20, 100 - s.hp[side])
+    const amount = potionHealing(s.hp[side])
     if (amount === 0) return false
     s.hp[side] += amount
     record(s, 'item', side, amount, item)

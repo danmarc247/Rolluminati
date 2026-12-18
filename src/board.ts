@@ -5,7 +5,7 @@ import { TableGuide } from './guide'
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
 import { elements, flightDuration } from './types'
 import { castMotion, deliveries, dissolveDuration, type Flight } from './flight'
-import { queueFull, scores } from './engine'
+import { potionHealing, queueFull, scores } from './engine'
 import { pipFace, icon, names, muteStroke, portrait, rewardName, tile } from './art'
 import { get, many, on, stage, write } from './ui'
 import { inscribe, scatter } from './lettering'
@@ -878,8 +878,9 @@ export class Board {
     }
     const inventory = s.inventory[mine]
     const lateVoid = playing && prefs.hints && inventory.includes('void') && missesRound(s)
+    const healing = inventory.includes('potion') ? potionHealing(s.hp[mine]) : 0
     const itemKey =
-      inventory.join() + s.charm[mine] + ':' + s.charmSlot[mine] + playing + (s.hp[mine] === 100) + full + lateVoid + (s.charmReserve?.[mine].join() ?? '')
+      inventory.join() + s.charm[mine] + ':' + s.charmSlot[mine] + playing + healing + full + lateVoid + (s.charmReserve?.[mine].join() ?? '')
     if (this.itemKey !== itemKey) {
       this.itemKey = itemKey
       inventory.forEach((item, slot) => {
@@ -918,9 +919,9 @@ export class Board {
                     ? 'On hold'
                     : item === 'charm'
                       ? carried ? `Arm · ${carried} left` : 'Tap to arm'
-                      : 'Tap to use'
+                      : item === 'potion' ? 'Tap +' + healing + ' HP' : 'Tap to use'
         const effect = {
-          potion: 'Restore up to 20 HP',
+          potion: healing ? 'Restore ' + healing + ' HP now, up to 20 HP per potion' : 'Health is already full',
           void: warning ? 'Using Void now spends it without clearing the table' : 'Clear all dice when it lands',
           charm: 'Raise rolls below 3 to 3',
           feather: 'Revive with 10 HP',

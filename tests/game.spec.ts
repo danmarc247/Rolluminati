@@ -109,7 +109,7 @@ test('the six tutorial lessons can be completed using their practice controls', 
   await expect(health).toHaveAttribute('aria-valuenow', '70')
   await expect(panel.locator('.tutorial-items .token')).toHaveCount(4)
   const potion = panel.getByRole('button', { name: 'Use Potion' })
-  await expect(potion).toContainText('Tap to use')
+  await expect(potion).toContainText('Tap +20 HP')
   await potion.click()
   await expect(potion).toHaveCount(0)
   await expect(health).toHaveAttribute('aria-valuenow', '90')

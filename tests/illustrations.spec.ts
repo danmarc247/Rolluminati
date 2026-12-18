@@ -83,6 +83,8 @@ for (const [width, height] of [[320,568],[390,844],[430,932]]) {
     await press('Roll')
     await shot('steal')
     await press('Next lesson')
+    await expect(page.locator('#tutorial-potion small')).toHaveText('Tap +20 HP')
+    await shot('potion')
     await press('Use Potion')
     await check('rulebook','items')
     await press('Main menu')

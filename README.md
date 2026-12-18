@@ -95,7 +95,7 @@ The browser loads [the player chapters](#player-rulebook) from this README at bu
 
 **Stage 1 · Lucky Charm.** Tap the Charm above your tray before a throw. Your next three ordinary rolls are worth at least 3. Even a 6 spends a charge.
 
-**Stage 2 · Healing Potion.** Tap it after taking damage. Wait until you have 80 HP or less to get the full 20 HP back, if you can afford to wait.
+**Stage 2 · Healing Potion.** The button shows the exact HP you’ll recover. Wait until you have 80 HP or less to get the full 20 HP back, if you can afford to wait.
 
 **Stage 3 · Revive Feather.** Keep it in your inventory. It automatically returns you to 10 HP after a lethal hit.
 

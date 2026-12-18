@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { act, advance, beats, createGame, scores } from '../src/engine'
+import { act, advance, beats, createGame, potionHealing, scores } from '../src/engine'
 import { boardLimit, defaultTray } from '../src/types'
 import type { Reward } from '../src/types'
 
@@ -90,4 +90,18 @@ test('a crowded board spends a die that cannot land without overflowing', () => 
   assert.equal(s.dice.length, boardLimit)
   assert.equal(s.spent[0].includes(5), true)
   assert.equal(s.events.some(event => event.kind === 'throw'), false)
+})
+
+test('Potion preview matches the applied heal at every playable HP on either side', () => {
+  for (const side of [0,1] as const) {
+    for (let hp = 1; hp <= 100; hp++) {
+      const state = createGame([defaultTray, defaultTray], six, [['potion'], ['potion']])
+      state.hp[side] = hp
+      const amount = potionHealing(hp)
+      assert.equal(amount, Math.min(20, 100 - hp))
+      assert.equal(act(state, side, {type:'use', slot:0}), hp < 100)
+      assert.equal(state.hp[side], hp + amount)
+      assert.equal(state.inventory[side].length, hp === 100 ? 1 : 0)
+    }
+  }
 })

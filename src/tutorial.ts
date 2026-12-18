@@ -1,5 +1,5 @@
 import { pipFace, cycle, fleuron, icon, portrait, rewardName, tile } from './art'
-import { act, advance, createGame, scores } from './engine'
+import { act, advance, createGame, potionHealing, scores } from './engine'
 import { gemOwner } from './recap'
 import { rulebook } from './rulebook'
 import { motionReduced } from './preferences'
@@ -651,12 +651,12 @@ export function tutorial(back: () => void, play: () => void): void {
         <div><dt data-item="feather">${token}Feather</dt><dd>Auto-revive with 10 HP.</dd></div>
       </dl>
       <div class="practice-kit practice-heal">
-        <button id="tutorial-potion" type="button" aria-label="Use Potion" data-item="potion">${token}<span><strong>Potion</strong><small>Tap to use</small></span></button>
+        <button id="tutorial-potion" type="button" aria-label="Use Potion" data-item="potion">${token}<span><strong>Potion</strong><small>Tap +${potionHealing(startHP)} HP</small></span></button>
         <div role="meter" aria-label="Your health" aria-valuenow="${startHP}" aria-valuemin="0" aria-valuemax="100">
           <strong>${startHP} HP</strong><i style="--health:${startHP}%"></i>
         </div>
       </div>
-      <p class="tutorial-result" role="status">Tap the Potion to restore your health.</p>
+      <p class="tutorial-result" role="status">Tap the Potion. Its label shows how much HP you’ll recover.</p>
       <div class="tutorial-actions"></div>`)
     on(
       '#tutorial-potion',

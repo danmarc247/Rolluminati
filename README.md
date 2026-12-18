@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 204 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 205 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -187,7 +187,7 @@ Generic gives a Generic die. Random gives one of the five elements. Counter samp
 
 A clear Wager gem presents a target from 6 to 16 and one independently drawn item. **Safe Strike** deals the ordinary hit without an item. **Wager** gives the claimant up to three separate six-sided rolls. These dice never come from the tray. Only items are at stake. Match the target exactly and you deal the ordinary hit plus win the displayed item if you have room.
 
-**Hold** after any roll below the target or finish three rolls short and your score becomes the bank. The rival then starts at zero and gets up to three rolls. The rival must beat the bank without going above the target. Matching the bank on the last roll fails. The rival cannot hold or pass.
+After your first or second roll below the target, choose **Hold** to bank your total or **Roll** to try again. A third roll below the target banks your total automatically. The rival then starts at zero and gets up to three rolls. The rival must beat the bank without going above the target. Matching the bank on the last roll fails. The rival cannot hold or pass.
 
 If the claimant exceeds the target, they lose no HP. The rival still gets up to three rolls, but must now match the target exactly.
 
@@ -251,6 +251,8 @@ npm run build:docs
 This builds the game, plays the [tutorial and setup](tests/illustrations.spec.ts), [live counter](tests/hints.spec.ts), [round recaps](tests/rounds.spec.ts) and [designer examples](tests/rule-issues.spec.ts) in Firefox, then runs the unit suite. The capture server uses port 5183. The command stays local and uses the current number in [build.ts](src/build.ts).
 
 For a capture-only pass use `npm run docs:shots`. Each pass starts in an empty staging directory. The [capture script](scripts/stamp-portraits.ts) checks the combined image links in this README, [RULES.md](RULES.md) and [RULE_ISSUES.md](RULE_ISSUES.md) against the fresh 390 × 844 PNGs before replacing the published pictures. It updates the three build captions and the guide fingerprint. Identical images can produce no Git diff.
+
+The fingerprint includes the cover paintings, portraits, enamel and other artwork in `public/art`, client code and styles, page template, dependency lockfile, browser configuration and the four capture scenarios. If any tracked input changes during the walkthrough, the script stops before copying pictures. Finish the edit and run the command again.
 
 Review the [screens](docs/screens/) and [issue examples](docs/issues/) against their captions. The script cannot decide whether a rule is correct. Compare the [engine](src/engine.ts), [tutorial](src/tutorial.ts) and designer rulings when editing examples. For button clearance at 320, 390 and 430 pixels, run `npm run test:ui -- tests/illustrations.spec.ts`.
 

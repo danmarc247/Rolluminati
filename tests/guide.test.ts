@@ -3,7 +3,7 @@ import { buildNumber } from '../src/build'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { guideStamp } from '../scripts/guide-stamp'
+import { guideInputs, guideStamp } from '../scripts/guide-stamp'
 
 test('the illustrated guide matches this build and links each portrait', () => {
   const docs = ['README.md','RULES.md','RULE_ISSUES.md'].map(path => readFileSync(path,'utf8')).join('\n')
@@ -41,5 +41,16 @@ test('the documentation build requires fresh captures for all linked pictures', 
   assert.throws(() => checkInventory(links, [...links, 'obsolete.png']), /obsolete.png/)
   for (const path of guides) {
     assert.ok(readFileSync(path, 'utf8').includes('*Portraits from build ' + buildNumber + ' ·'))
+  }
+})
+
+test('the guide fingerprint follows artwork, layout and capture scenarios', () => {
+  const inputs = new Set(guideInputs())
+  for (const name of readdirSync('public/art').filter(n => !n.startsWith('.'))) {
+    assert.ok(inputs.has('public/art/' + name), name)
+  }
+  for (const path of ['index.html', 'package-lock.json', 'src/table.css', 'src/build.ts',
+    'tests/illustrations.spec.ts', 'tests/rule-issues.spec.ts', 'tests/rounds.spec.ts', 'tests/hints.spec.ts']) {
+    assert.ok(inputs.has(path), path)
   }
 })

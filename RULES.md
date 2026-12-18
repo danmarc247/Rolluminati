@@ -1,6 +1,6 @@
 # Rolluminati V1 rules
 
-*Portraits from build 204 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 205 · Firefox · 390 × 844* <!-- portraits -->
 
 [Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
 
@@ -143,7 +143,7 @@ The target is a uniformly drawn integer from 6–16. An independent draw selects
 | Stealer meets the applicable condition | End the wager immediately. Award the item to the stealer if they have a free slot. Neither side takes damage. |
 | Stealer exceeds the target or uses all three rolls without qualifying | End the wager without changing either inventory or either HP total. |
 
-The claimant can Hold after a roll below target. The stealer can only roll. Lucky Charm affects combat dice. Default duelist kits fill both item slots. A player using that kit has room for a wager prize only after consuming an item. If the inventory is full when the prize is awarded, the item is left behind and the rest of the outcome still applies. Solo applies the result, then holds the visible scene and pending combat until Continue. A private room advances automatically after resolution. Play then proceeds to the next gem, the next round, or the knockout result as appropriate.
+The claimant can choose Hold after the first or second roll below target. A third roll below target automatically banks the total and starts the steal attempt. The stealer can only roll. Lucky Charm affects combat dice. Default duelist kits fill both item slots. A player using that kit has room for a wager prize only after consuming an item. If the inventory is full when the prize is awarded, the item is left behind and the rest of the outcome still applies. Solo applies the result, then holds the visible scene and pending combat until Continue. A private room advances automatically after resolution. Play then proceeds to the next gem, the next round, or the knockout result as appropriate.
 
 At seven seconds of control the ordinary hit is 14 HP. Suppose the target is 9. A Safe Strike deals 14 HP with no item. A claimant who rolls 4 and 5 deals 14 HP and wins the item if they have space. If the claimant Holds at 6, the stealer wins the item with 7, 8 or 9. A tie at 6 on the third roll fails. If the claimant rolls 6 and 5, the stealer must match 9 exactly. A final total of 8 or an overshoot gives neither duelist anything.
 

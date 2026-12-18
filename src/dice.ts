@@ -1,4 +1,4 @@
-import { atlasColumns, atlasRows, dieLayout, faceSize } from './die-layout'
+import { atlasColumns, atlasRows, contactTurn, dieLayout, faceSize, sampleTurn } from './die-layout'
 import {
   CanvasTexture,
   DirectionalLight,
@@ -155,6 +155,7 @@ type Piece = {
   born: number
   duration: number
   hit: number
+  turn?: Quaternion
   size: number
   local: boolean
   x: number
@@ -465,6 +466,10 @@ export function mountDice(host: HTMLElement) {
         rotation.setFromAxisAngle(axis, path.rotation * Math.PI * 2 * revolutions)
         mesh.quaternion.premultiply(rotation)
       }
+      if (piece.turn) {
+        if (recoil < 1) mesh.quaternion.multiply(sampleTurn(rotation, piece.turn, recoil))
+        else piece.turn = undefined
+      }
       mesh.scale.setScalar(size * 0.84 + h * 0.115)
       if ((t < 1 && (!airborne || !clock.held)) || recoil < 1 || point.moving) moving = true
     }
@@ -608,6 +613,9 @@ export function mountDice(host: HTMLElement) {
         const old = pieces.get(die.id)
         if (old) {
           if (old.die.value !== die.value) {
+            if (old.die.value && die.value && !motionReduced()) {
+              old.turn = contactTurn(old.die.value, die.value)
+            }
             old.mesh.geometry = geometry(die)
             old.hit = now
           }

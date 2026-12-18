@@ -508,3 +508,25 @@ test('Hard still avoids a hit from a Fire die that expires before scoring', () =
   advance(s, 1850, face(1))
   assert.deepEqual(s.gems[1].control, [0, 1])
 })
+
+test('Hard limits a lost gem with Void when a weak last roll would be fatal', () => {
+  for (const pips of [1, 2, 3]) {
+    const s = game([[], ['void']])
+    moveReward(s, 0, 'damage')
+    s.hp[1] = 15
+    s.trays[1][0] = 'generic'
+    s.spent[1] = [1, 2, 3, 4, 5, 6, 7]
+    land(s, 0, 0, pips)
+    advance(s, 6200 - s.elapsed, six)
+    const gamble = structuredClone(s)
+    act(gamble, 1, { type: 'throw', slot: 0 })
+    advance(gamble, 3800, face(1))
+    assert.equal(gamble.winner, pips > 1 ? 0 : null)
+    createCpu('hard', six)(s, frame)
+    assert.equal(s.rolling?.element, pips > 1 ? 'void' : 'generic')
+    advance(s, 3800, face(1))
+    assert.equal(s.gems[0].winner, 0)
+    assert.equal(s.hp[1], 1)
+    assert.equal(s.inventory[1].includes('void'), pips === 1)
+  }
+})

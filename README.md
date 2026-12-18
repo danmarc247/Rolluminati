@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 255 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 256 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -418,11 +418,13 @@ For a human playtest, exhaust one hand early. Watch whether the opponent spaces 
 
 The Playwright server runs in Vite test mode. Its final audio outputs are silent while the decoding, scheduling and gain controls still run. Use the ordinary development server for listening tests.
 
-### CPU playtest notebook · Build 245
+### CPU playtest notebook · Build 256
 
 Dillon reported rolling three ones, spending more dice to save the position and eventually running out. The CPU then let each die work almost to expiry. That quiet stretch was rewarding for the player in control. The open design question is whether the rival can read the resource trap early enough to avoid it.
 
-[Normal and Hard](src/cpu.ts) now look ahead when only one die remains. With Heal, a grant and Wager ahead, the grant can replace the last die. A late throw can sometimes earn both Heal and the grant. An immediate knockout threat can justify spending sooner. The Wager gets some value when there is room for a prize. The CPU cannot see its target or prize in advance. [Planning tests](tests/strategy.test.ts) exercise these choices.
+[Normal and Hard](src/cpu.ts) now look ahead when only one die remains. With Heal, a grant and Wager ahead, the grant can replace the last die. A late throw can sometimes earn both Heal and the grant. An immediate knockout threat can justify spending sooner. The Wager gets some value when there is room for a prize. The CPU cannot see its target or prize in advance.
+
+Hard also checks the last safe moment to limit a lost gem. At 15 HP, allowing seven seconds of control leaves 1 HP. An eighth second would end the duel. Against a single opposing 1, any Generic roll can at least tie the field, so Hard keeps Void. Against a 2 or 3, a low roll could lose the duel. Hard can clear the field instead. A rival can still reply after the clear. [Planning tests](tests/strategy.test.ts) exercise these choices.
 
 Run the [knockout simulation](tests/winnability.test.ts) with `node --import tsx --test tests/winnability.test.ts`. Each row uses seeds 1–120. Both sides start with the default hand, Charm and Potion. Each step advances 50 ms and alternates which policy acts first. The same seeds make changes reproducible. Different decisions can still lead to different subsequent rolls.
 

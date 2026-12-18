@@ -1,6 +1,6 @@
 # Rolluminati V1 rules
 
-*Portraits from build 255 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 256 · Firefox · 390 × 844* <!-- portraits -->
 
 [Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
 
@@ -211,7 +211,7 @@ The original campaign score is the sum of the player's remaining HP across victo
 | --- | --- |
 | Easy | Random available dice, simpler reactions, and a conservative offer or hold policy. |
 | Normal | Can reserve a Generic opener at countdown 1 or in response to a player reservation. Forecasts landings, expiry and control before committing, limits early spending, and reserves dice for later gems. It waits 3 seconds on a wager offer and 800 ms per roll decision. |
-| Hard | Reacts rapidly, considers queue position, live and future pressure, counter availability, control already secured, item timing, and how much of its finite tray remains. Checks whether a lead will expire between landing and the next scoring second. It gives priority to counters that still affect that second. It also avoids exposing a new die to a hit even if the attacker will expire before scoring. With no dice left, it can use Void to avert a lethal reversal even when the deficit is only one pip. Compares Safe Strike with the expected value of a wager and evaluates all six next-roll outcomes before deciding whether to Hold. The calculation accounts for item room and each steal condition. Normal also uses expected value for Hold. |
+| Hard | Reacts rapidly, considers queue position, live and future pressure, counter availability, control already secured, item timing, and how much of its finite tray remains. Checks whether a lead will expire between landing and the next scoring second. It gives priority to counters that still affect that second. It also avoids exposing a new die to a hit even if the attacker will expire before scoring. With no dice left, it can use Void to avert a lethal reversal even when the deficit is only one pip. On a lost gem, it compares all six faces when one more second of rival control would turn a survivable hit into a knockout. It can choose Void if a weak throw would be fatal. Compares Safe Strike with the expected value of a wager and evaluates all six next-roll outcomes before deciding whether to Hold. The calculation accounts for item room and each steal condition. Normal also uses expected value for Hold. |
 
 All three levels commit through the same actions as a human. They use the actual six-sided roll distribution and can lose. The repeatable baseline tests ran 120 duels per condition. A casual policy won 90 against Easy, 9 against Normal, and 4 against Hard. A policy that forecasts queued throws and expiry and avoids unfavorable elemental matchups won 45 against Hard. Every run reached a knockout.
 

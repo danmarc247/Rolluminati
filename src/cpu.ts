@@ -245,8 +245,12 @@ function decide(s: State, hard: boolean, rng: () => number): number | 'void' | u
   // The final sample can turn a banked lead into a lethal tie. With no
   // pending rolls, clearing the field preserves the bank exactly. Compare
   // all legal faces before spending Void, including a Charm's minimum roll.
-  const finalRescue = hard && voidSlot >= 0 && samples === 1 && !s.rolling &&
-    gap > 0 && wait <= -50 && evaluate([]) >= 0
+  // A lost gem can also have a last safe sample. At 15 HP, seven
+  // seconds cost 14 HP but eight are lethal. Reserve Void until the next
+  // rival second would close this window, then compare all six faces.
+  const rescueWindow = hard && voidSlot >= 0 && !s.rolling && gap > 0 && wait <= -50 &&
+    (samples === 1 || (doomed && worth(s, segment, [bank[0] + 1, bank[1]]) <= -50))
+  const finalRescue = rescueWindow && evaluate([]) > -50
   if (finalRescue && (!slots.length || dice.length >= boardLimit)) return 'void'
   if (
     !finalRescue && voidSlot >= 0 &&

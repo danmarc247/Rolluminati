@@ -506,9 +506,39 @@ for (const scenario of [
   await load(page, game, .55)
   const guide = page.locator('.bet-guide')
   await expect(guide).toContainText(scenario.bank ? 'held at 6.' : 'busted at 12 (6 + 6).')
-  await expect(guide).toContainText('Last roll. ' + scenario.tip)
+  await expect(guide).toContainText(scenario.won ? 'One roll left. You need ' + scenario.tip.slice(5) : 'Last roll. ' + scenario.tip)
   await expect(page.locator('#roll')).toBeInViewport({ ratio: .98 })
   await tap(page, 'r')
   await expect(page.locator('#heading')).toHaveText(scenario.won ? 'Wager stolen' : 'Steal failed')
   expect((await snapshot(page)).hp).toEqual([100, 100])
+})
+
+for (const day of [false, true]) test('three-roll bank keeps the steal button anchored · ' + (day ? 'day' : 'night'), async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const game = heldGem('wager', 1)
+  game.inventory[0] = ['charm', 'potion']
+  advance(game, 200, six)
+  act(game, 1, {type:'wager'})
+  for (const value of [.7, .7, .7]) act(game, 1, {type:'roll'}, () => value)
+  await load(page, game, .99)
+  if (day) {
+    await page.locator('#light').press('Enter')
+    await expect(page.locator('.board')).toHaveAttribute('data-light', 'day')
+  }
+  await page.evaluate(() => document.fonts.ready)
+  const roll = page.locator('#roll')
+  const guide = page.locator('.bet-guide')
+  const start = await roll.boundingBox()
+  const claim = await guide.locator('.bet-claim').elementHandle()
+  const initialClaim = await claim!.boundingBox()
+  for (const text of ['Three rolls left.', 'Two rolls left.', 'One roll left. You need 4']) {
+    await expect(guide).toContainText('Blaireau banked at 15 (5 + 5 + 5).')
+    await expect(guide).toContainText(text)
+    await expect(roll).toBeInViewport({ratio:.99})
+    expect(await roll.boundingBox()).toEqual(start)
+    expect(await claim!.boundingBox()).toEqual(initialClaim)
+    if (process.env.PRACTICE_PROOF) await page.screenshot({path:'.cache/bank-'+day+'-'+text[0]+text[1]+'-'+test.info().project.name+'.png'})
+    await roll.press('Enter')
+  }
+  await expect(page.locator('#heading')).toHaveText('Steal failed')
 })

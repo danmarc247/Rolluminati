@@ -1363,7 +1363,7 @@ export class Board {
         ? `Match ${w.target} in up to three rolls for ${w.damage} damage. Miss and your rival can steal.`
         : 'Match the target in up to three rolls to win the item and land the hit.'
       : steal
-        ? claim + (afterBust
+        ? (afterBust
           ? mine
             ? `Match ${w.target} exactly to ${goal}. ${rollsLeft}`
             : `${this.remoteName} must match ${w.target} to ${goal}.`
@@ -1380,9 +1380,9 @@ export class Board {
     const maximum = Math.min(6, w.target - total)
     const facesNeeded = minimum === maximum ? String(minimum) : `${minimum}–${maximum}`
     const guide = lastSteal && prefs.hints
-      ? claim + (minimum > maximum
+      ? (minimum > maximum
         ? 'Last roll. No face can win this steal.'
-        : `Last roll. Roll ${facesNeeded} to ${goal}.`)
+        : `One roll left. You need ${facesNeeded} to ${goal}.`)
       : baseGuide
     const prize = full
       ? `${mine ? 'Your' : this.remoteName + '’s'} inventory is full. ${mine ? 'You' : 'They'} can’t keep the ${items[w.prize]}.`
@@ -1394,7 +1394,7 @@ export class Board {
     // Preserve focus, touch targets and settled dice between rolls of a turn.
     if (!entering && !offer) {
       get('.bet-total', box).firstChild!.nodeValue = total + ' '
-      const message = get('.bet-guide', box)
+      const message = get('.bet-direction', box)
       write(message, guide)
       get('.bet-reserve', box).dataset.text = reserve
       const hold = box.querySelector<HTMLButtonElement>('#hold')
@@ -1419,7 +1419,7 @@ export class Board {
         const pose = value ? (i === w.rolls.length - 1 ? 'fresh' : '') : 'empty'
         return `<span role="img" aria-label="${label(i)}" class="${pose}">${pipFace(value ?? 0)}</span>`
       }).join('')}</div>
-      <p class="bet-instructions"><span class="bet-guide" aria-live="polite">${guide}</span><span class="bet-reserve" aria-hidden="true" data-text="${reserve}"></span></p>
+      <p class="bet-instructions"><span class="bet-guide" aria-live="polite">${steal && claim ? `<span class="bet-claim">${claim}</span>` : ''}<span class="bet-direction">${guide}</span><span class="bet-reserve" aria-hidden="true" data-text="${reserve}"></span></span></p>
       <small id="wager-prize">${prize}</small>
       ${
         mine

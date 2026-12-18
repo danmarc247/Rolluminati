@@ -1312,12 +1312,19 @@ dialog .palette .tile {
 }
 
 /* Size both hint states with the actual font and available line width. */
-.board .bet-instructions {
+.board .bet-guide {
   display: grid;
   align-items: center;
 }
-.board .bet-instructions > span {
+.board .bet-guide > .bet-claim {
   grid-area: 1 / 1;
+  color: #e7b773;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: .2em;
+}
+.board .bet-direction, .board .bet-reserve {
+  grid-area: 2 / 1;
+  text-wrap: balance;
 }
 .board .bet-reserve {
   visibility: hidden;

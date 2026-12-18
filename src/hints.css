@@ -264,3 +264,27 @@
     font-size: 14px;
   }
 }
+
+/* When the die is clipped, both brass tips follow the finger gesture. */
+.board .opening-note[data-swipe] {
+  --sweep: 4px;
+  grid-template-columns: minmax(18px, 1fr) auto minmax(18px, 1fr);
+}
+.board .opening-note[data-swipe="left"] { --sweep: -4px }
+.board .opening-note[data-swipe="left"]::before { scale: -1 1 }
+.board .opening-note[data-swipe="right"]::after { scale: 1 1 }
+.board .opening-note[data-swipe]:not(:empty)::before,
+.board .opening-note[data-swipe]:not(:empty)::after {
+  height: 12px;
+  clip-path: polygon(0 50%, 64% 41%, 56% 8%, 100% 50%, 56% 92%, 64% 59%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .board .opening-note[data-swipe]::before,
+  html:not(.still) .board .opening-note[data-swipe]::after {
+    animation: guide-swipe 1.65s ease-in-out infinite;
+  }
+}
+@keyframes guide-swipe {
+  0%, 100% { translate: 0; opacity: .7 }
+  45% { translate: var(--sweep); opacity: 1 }
+}

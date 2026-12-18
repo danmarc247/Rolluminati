@@ -113,6 +113,7 @@ export class TableGuide {
   // Never scroll the player's hand out from under a finger.
   alignHint() {
     let button = this.suggested
+    let swipe = ''
     let message = this.message
     if (button?.parentElement) {
       const tray = button.parentElement.getBoundingClientRect()
@@ -137,11 +138,14 @@ export class TableGuide {
       const clippedRight = die.right > tray.right + 2
       button.classList.toggle('mark-left', die.left - tray.left > tray.right - die.right)
       if (clippedLeft || clippedRight) {
-        message += clippedLeft ? ' Swipe right.' : ' Swipe left.'
+        swipe = clippedLeft ? 'right' : 'left'
+        message += ' Swipe ' + swipe + '.'
       }
     }
     else this.pointTo()
     if (this.note.textContent === message) return
+    if (swipe) this.note.dataset.swipe = swipe
+    else delete this.note.dataset.swipe
     const previous = this.note.textContent
     this.note.textContent = message
     if (previous && message && !motionReduced()) {

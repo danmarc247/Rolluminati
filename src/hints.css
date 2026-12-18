@@ -298,3 +298,13 @@
 @media (prefers-reduced-motion: no-preference) {
   html:not(.still) .board .opening-note.shield-fade { opacity: 0 }
 }
+
+/* Lift the roll number with its target, keeping the pips unobstructed. */
+.board .spot:not(:only-child):has(.counter-recipient)::before {
+  color: #fff9db;
+  background: #193736;
+  border-radius: 50%;
+  min-width: 1.18em;
+  text-align: center;
+  box-shadow: 0 0 0 1px #e2bd78, 0 0 5px #ffe2a37d;
+}

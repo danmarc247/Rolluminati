@@ -92,11 +92,22 @@ export class TableGuide {
     let message = advice ? waitMessages[advice] : ''
     if (contact) message = `${capitalize(face)} ${contact.value === 1 ? 'removes' : 'counters'} ${capitalize(contact.element)}.`
     else if (next) message = `Try ${capitalize(face)} to start.`
+    // Use the visible roll number, including dice that will expire before
+    // landing. The forecast field alone would renumber the target too soon.
+    let number = ''
+    if (contact && contact.id !== null) {
+      const index = s.dice.findIndex(die => die.id === contact.id)
+      if (index >= 0 && s.dice.some(die => die.id !== contact.id &&
+          die.side === s.dice[index].side && die.element === contact.element)) {
+        number = ' #' + (index + 1)
+        message = `${capitalize(face)} → ${capitalize(contact.element)}${number} ${contact.value === 1 ? 'removed' : '−1'}.`
+      }
+    }
     if (flight && contact) {
       const owner = flight.source.side === side ? 'Your' : 'Their'
       const other = flight.source.side === side ? 'their' : 'your'
       const source = owner + ' ' + capitalize(face)
-      const target = other + ' ' + capitalize(contact.element)
+      const target = other + ' ' + capitalize(contact.element) + number
       message = contact.value === 1 ? `${source} removes ${target}` : `${source} → ${target} −1`
     }
     // Keep the explanation readable after the glow ends. Use duel time so

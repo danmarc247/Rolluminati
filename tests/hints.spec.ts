@@ -621,3 +621,28 @@ test('a lethal reversal points to Void even with just two dice in play', async (
   await expect(item).toContainText('Too late')
   await expect(item).toBeEnabled()
 })
+
+test('two matching enemy dice identify the numbered target on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const six = () => .99
+  const state = createGame([['ground','electric','grass','ground','electric','generic','grass','fire'], defaultTray], six)
+  for (const slot of [2, 7]) {
+    act(state, 1, { type: 'throw', slot }, six)
+    advance(state, state.rolling!.duration, six)
+  }
+  state.spent[1] = defaultTray.map((_, i) => i)
+  await resumeCounter(page, state)
+  await page.clock.runFor(730)
+  const note = page.locator('#opening-tip')
+  const target = page.locator('.theirs .spot:has(.counter-recipient)')
+  await expect(target).toHaveAttribute('data-order', '2')
+  await expect(note).toHaveText('Fire → Grass #2 −1. Swipe left.')
+  if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/pair-'+test.info().project.name+'.png'})
+  await page.locator('.tray [data-slot="7"]').press('Enter')
+  await page.clock.runFor(720)
+  await expect(note).toHaveText('Your Fire → their Grass #2 −1')
+  await expect(target).toHaveAttribute('data-order', '2')
+  await page.clock.runFor(780)
+  await expect(page.locator('.theirs .landing').first()).toHaveAccessibleName('grass 6')
+  await expect(page.locator('.theirs .landing').last()).toHaveAccessibleName('grass 5')
+})

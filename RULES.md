@@ -1,8 +1,8 @@
 # Rolluminati V1 rules
 
-*Portraits from build 263 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 264 · Firefox · 390 × 844* <!-- portraits -->
 
-[Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
+[Open questions for Dillon](RULE_ISSUES.md) · [Resolved rules questions](RULE_RESOLVED.md) · [Agent handover](AGENT_HANDOVER.md) · [Illustrated setup guide](README.md)
 
 Designer reference for the original game's shared combat and the Redux V1 adaptation. The shared engine governs solo and private tables. The controller handles setup, presentation, intermissions, campaign progression, and saves. See the [comparison for Dillon](docs/PARITY.md) for tested outcomes and open decisions. The [reference audit](docs/REFERENCE.md) covers the original's flow.
 
@@ -139,7 +139,7 @@ For a clear claimant, the initial roll on a granted die is fresh, just like any 
 
 ## Wager
 
-[See what happens after a bust](RULE_ISSUES.md#ri-007) · [Check a failed steal](RULE_ISSUES.md#ri-008) · [Compare Hold with rolling again](RULE_ISSUES.md#ri-013)
+[See what happens after a bust](RULE_RESOLVED.md#ri-007) · [Check a failed steal](RULE_RESOLVED.md#ri-008) · [Compare Hold with rolling again](RULE_ISSUES.md#ri-013)
 
 <img src="docs/issues/hold-five.png" width="238" alt="A roll of 2 followed by 3 leaves one roll to reach 6">
 
@@ -184,7 +184,7 @@ Each bar under a gem represents ten seconds. Your time fills from the left, your
 
 <img src="docs/screens/recap-night.png" width="238" alt="Night recap with two player claims, one CPU claim, two ties and one unclaimed gem"> <img src="docs/screens/recap-day.png" width="238" alt="The same six gem results after switching to day">
 
-Each column gives the reward, the claimant and the seconds controlled by each side, with your seconds first. **4–4** is a tie. **0–0** is unclaimed. Neither counts toward the claim totals. A wager steal leaves the original claim intact. The recap identifies a hit on gem six by the damage it actually dealt. The knockout screen shows only the gems that resolved in the final round. See [the final Damage example](RULE_ISSUES.md#ri-014).
+Each column gives the reward, the claimant and the seconds controlled by each side, with your seconds first. **4–4** is a tie. **0–0** is unclaimed. Neither counts toward the claim totals. A wager steal leaves the original claim intact. The recap identifies a hit on gem six by the damage it actually dealt. The knockout screen shows only the gems that resolved in the final round. See [the final Damage example](RULE_RESOLVED.md#ri-014).
 
 The solo recap remains available if you cancel the dice editor. Saving at this point resumes at the next round. Private duels continue automatically.
 
@@ -203,7 +203,7 @@ In solo, **Continue with Dice** keeps the saved eight. **Select New Dice** opens
 
 **Campaign progression in Redux.** A round lasts six gems. A stage lasts until a knockout, even if it takes multiple rounds. Staying alive through the sixth gem adds no points on its own. Each win banks the HP you have left once. For example, 72 HP and 49 HP on successive wins produce 121 points. **Next challenger** keeps your chosen tray. **Select new dice** lets you revise it. **Restart campaign** after a loss starts over at stage 1 with zero points.
 
-The first Campaign duel supplies one Lucky Charm. Unused items and partial Charm charges travel with your duelist. Before each new challenger, equip up to two items from the ones you still own. Unequipped copies stay in reserve for later challengers. A prize requires a free equipped slot when the wager pays out, even when your run has a reserve. Spent items stay spent. Each Campaign challenger begins with empty equipment and can earn items through wagers. Both duelists start at 100 HP and the round counter resets to 1. A saved victory can resume at the result and continue into the next fight with your inventory intact. See [RI-002](RULE_ISSUES.md#ri-002).
+The first Campaign duel supplies one Lucky Charm. Unused items and partial Charm charges travel with your duelist. Before each new challenger, equip up to two items from the ones you still own. Unequipped copies stay in reserve for later challengers. A prize requires a free equipped slot when the wager pays out, even when your run has a reserve. Spent items stay spent. Each Campaign challenger begins with empty equipment and can earn items through wagers. Both duelists start at 100 HP and the round counter resets to 1. A saved victory can resume at the result and continue into the next fight with your inventory intact. See [RI-002](RULE_RESOLVED.md#ri-002).
 
 Dillon designed Endless as a way to playtest combat repeatedly without returning to the main menu. The streak counts successive wins. [Question 11](RULE_ISSUES.md#ri-011) explains the purpose of the prototype and the current rival draw.
 

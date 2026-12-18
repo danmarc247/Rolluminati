@@ -1,8 +1,12 @@
 # Rolluminati agent handover
 
-*Portraits from build 263 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 264 · Firefox · 390 × 844* <!-- portraits -->
 
-[Setup and player guide](README.md) · [Combat rules](RULES.md) · [Designer decisions](RULE_ISSUES.md) · [Architecture](docs/ARCHITECTURE.md)
+[Setup and player guide](README.md) · [Combat rules](RULES.md) · [Open questions for Dillon](RULE_ISSUES.md) · [Resolved rules questions](RULE_RESOLVED.md) · [Architecture](docs/ARCHITECTURE.md)
+
+## Build 264
+
+The table frame animates its creatures and flowers, and the medallion entrance has synchronized latch sounds. Daylight water reflections and the heron animation were corrected. The gameplay rules are unchanged. The open and resolved rules questions now have separate registers with the same question numbers.
 
 ## Build 263
 
@@ -28,7 +32,7 @@ This release brings together builds 238–259. Build 258 added the shared Feathe
 
 ### What changed
 
-- Dillon’s rulings govern gem six, Campaign carryover, Void consumption, private draws, Heal second wind and timed throws. Preserve the existing grant payouts. A Feather restores 10 HP. Read [RI-005](RULE_ISSUES.md#ri-005) before changing knockout order.
+- Dillon’s rulings govern gem six, Campaign carryover, Void consumption, private draws, Heal second wind and timed throws. Preserve the existing grant payouts. A Feather restores 10 HP. Read [RI-005](RULE_RESOLVED.md#ri-005) before changing knockout order.
 - [CPU planning](src/cpu.ts) considers future grants, wager capacity and the last safe Void. [Hints](src/hints.ts) evaluate visible settled dice. Neither may look ahead at hidden faces. The lesson under **When to wait → Try a lost gem** demonstrates surviving with 4 HP.
 - Steals show the claimant’s rolls, bank or bust and the final winning faces with Hints on. The last gem’s actual damage appears in the recap. A solo reload can skip an unread recap. See [RI-012](RULE_ISSUES.md#ri-012).
 - [Temperament](src/temperament.ts) interprets public events. The Atelier cycles nine studies using four painted faces per animal. Reactions, including the Feather rise, belong in presentation code. Leave input and the combat clock independent.
@@ -43,4 +47,4 @@ This release brings together builds 238–259. Build 258 added the shared Feathe
 
 ### Every build
 
-Increment the number in src/build.ts. Add a matching build heading here with a substantive note about changes, risks and next checks. Review README.md, RULES.md and RULE_ISSUES.md. Run `npm run build:docs` to compile, replace the Firefox portraits, stamp all four documents and run the unit and room tests. Check the changed screenshots. Run focused silent Playwright regressions and `npm run test:apple` for mobile changes. Follow [AGENTS.md](AGENTS.md) for release checks. Keep the saved-game format independent of the build number.
+Increment the number in src/build.ts. Add a matching build heading here with a substantive note about changes, risks and next checks. Review README.md, RULES.md, RULE_ISSUES.md and RULE_RESOLVED.md. Run `npm run build:docs` to compile, replace the Firefox portraits, stamp all five documents and run the unit and room tests. Check the changed screenshots. Run focused silent Playwright regressions and `npm run test:apple` for mobile changes. Follow [AGENTS.md](AGENTS.md) for release checks. Keep the saved-game format independent of the build number.

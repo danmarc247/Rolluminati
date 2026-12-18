@@ -65,8 +65,8 @@ export function atelier(
   let coverFade: Animation | undefined
 
   stage.innerHTML = `<section class="atelier" aria-labelledby="atelier-heading">
-    <div class="atelier-wall felt" data-cloth="eclipse" aria-hidden="true"></div>
-    <div class="atelier-wall felt" data-cloth="glass" aria-hidden="true"></div>
+    <living-felt class="atelier-wall felt" data-cloth="eclipse" aria-hidden="true"></living-felt>
+    <living-felt class="atelier-wall felt" data-cloth="glass" aria-hidden="true"></living-felt>
     <div class="atelier-inner">
       <header class="atelier-masthead">
         <div class="atelier-tools">

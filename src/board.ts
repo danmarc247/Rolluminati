@@ -158,7 +158,7 @@ export class Board {
     this.localName = names[cast[me]]
     this.remoteName = names[cast[this.enemy]]
     stage.innerHTML = `<section class="board" data-field="${prefs.field}" data-light="${prefs.cover === 'vitrail' ? 'day' : 'night'}">
-      <div class="felt" data-cloth="${prefs.field}" aria-hidden="true"></div><div class="table">
+      <living-felt class="felt" data-cloth="${prefs.field}" aria-hidden="true"></living-felt><div class="table">
         <header class="rail">
          ${online ? '' : '<button id="pause" aria-label="Pause duel" title="Pause duel" aria-pressed="false"></button>'}
          <button id="table-menu" aria-label="Menu" title="Menu" aria-haspopup="dialog"></button>
@@ -275,6 +275,11 @@ export class Board {
     this.tray.addEventListener('scroll', trace, { passive: true })
     this.lanes = [get('.lane.mine', this.root), get('.lane.theirs', this.root)]
     this.portraitNodes = many('.fighter', this.root)
+    this.root.addEventListener('animationend', (event) => {
+      if (event.animationName === 'seat-medallion' && this.root.isConnected && !motionReduced()) {
+        sound.seatMedallion(event.target === this.portraitNodes[1])
+      }
+    })
     this.health = this.portraitNodes.map((node) => ({ label: get('b', node), bar: get('.hp i', node) }))
     this.timeline = get('#timeline', this.root)
     this.clock = get('#clock', this.root)
@@ -303,7 +308,7 @@ export class Board {
       const day = this.root.dataset.light !== 'day'
       const field = day ? 'glass' : 'eclipse'
       const previous = get('.felt', this.root)
-      const next = document.createElement('div')
+      const next = document.createElement('living-felt')
       next.className = 'felt'
       next.dataset.cloth = field
       next.ariaHidden = 'true'

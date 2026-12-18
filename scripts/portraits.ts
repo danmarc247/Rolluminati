@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const guides = ['README.md', 'RULES.md', 'RULE_ISSUES.md', 'AGENT_HANDOVER.md']
+export const guides = ['README.md', 'RULES.md', 'RULE_ISSUES.md', 'RULE_RESOLVED.md', 'AGENT_HANDOVER.md']
 export const folders = ['docs/screens', 'docs/issues']
 
 export function portraitPath(path: string) {

@@ -471,8 +471,8 @@ export function setup(online: boolean, home: () => void, replacing = false, init
   const cpuKitName = () => Array.isArray(cpuKit) ? 'Manual' :
     cpuKit === 'mirror' ? 'Mirror player' : cpuKit === 'random' ? 'Random' : 'Duelist’s own'
   stage.innerHTML = `<section class="casting" aria-labelledby="cast-title">
-    <div class="felt" data-cloth="eclipse" aria-hidden="true"></div>
-    <div class="felt" data-cloth="glass" aria-hidden="true"></div>
+    <living-felt class="felt" data-cloth="eclipse" aria-hidden="true"></living-felt>
+    <living-felt class="felt" data-cloth="glass" aria-hidden="true"></living-felt>
     <div class="company">
       <header class="cast-head"><button class="back" id="back-home" aria-label="Main menu">${icon('back')}</button>
         <h1 id="cast-title" tabindex="-1">Choose your duelist</h1>

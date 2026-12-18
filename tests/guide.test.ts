@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { guideInputs, guideStamp } from '../scripts/guide-stamp'
 
 test('the illustrated guide matches this build and links each portrait', () => {
-  const docs = ['README.md','RULES.md','RULE_ISSUES.md'].map(path => readFileSync(path,'utf8')).join('\n')
+  const docs = guides.map(path => readFileSync(path,'utf8')).join('\n')
   const paths = new Set([...docs.matchAll(/src="(docs\/(?:screens|issues)\/[^"]+\.png)"/g)].map(match => match[1]))
   const pictures = ['docs/screens', 'docs/issues'].flatMap(dir =>
     readdirSync(dir).filter(name => name.endsWith('.png')).map(name => dir + '/' + name),
@@ -21,17 +21,23 @@ test('the illustrated guide matches this build and links each portrait', () => {
     'Review the rules, run npm run docs:shots and check the new portraits before committing.')
 })
 
-test('both guides link to numbered decisions, with stable anchors for prior rulings', () => {
-  for (const path of ['RULES.md', 'README.md']) {
-    assert.match(readFileSync(path,'utf8').slice(0,400), /\]\(RULE_ISSUES\.md\)/)
+test('guides link to open and resolved questions with stable anchors', () => {
+  const registers = ['RULE_ISSUES.md', 'RULE_RESOLVED.md']
+  for (const path of ['RULES.md', 'README.md', 'AGENT_HANDOVER.md', ...registers]) {
+    const guide = readFileSync(path, 'utf8')
+    for (const register of registers.filter(register => register !== path)) {
+      assert.ok(guide.includes('](' + register + ')'), path)
+    }
   }
-  const register = readFileSync('RULE_ISSUES.md','utf8')
-  const entries = [...register.matchAll(/<a id="ri-(\d+)"><\/a>\n## (\d+)\. (.+)\?$/gm)]
-  assert.ok(entries.length >= 13)
-  entries.forEach(([,id,number],i)=>{
-    assert.equal(id,String(i+1).padStart(3,'0'))
-    assert.equal(Number(number),i+1)
+  const numbers = registers.map(path => {
+    const register = readFileSync(path, 'utf8')
+    const entries = [...register.matchAll(/<a id="ri-(\d+)"><\/a>\n## (\d+)\. (.+)\?$/gm)]
+    return entries.map(([, id, number]) => {
+      assert.equal(id, number.padStart(3, '0'))
+      return Number(number)
+    })
   })
+  assert.deepEqual(numbers, [[4, 11, 12, 13], [1, 2, 3, 5, 6, 7, 8, 9, 10, 14, 15]])
 })
 
 test('the documentation build requires fresh captures for all linked pictures', () => {
@@ -66,10 +72,10 @@ test('two scenarios cannot silently publish different pictures to the same path'
   assert.throws(() => capturePath('docs/screens/wait.png'), /Duplicate portrait capture/)
 })
 
-test('the handover has a current build note and links the three reference documents', () => {
+test('the handover has a current build note and links the reference documents', () => {
   const handover = readFileSync('AGENT_HANDOVER.md', 'utf8')
   assert.ok(guides.includes('AGENT_HANDOVER.md'))
   assert.equal(handover.match(/^## Build (\d+)$/m)?.[1], String(buildNumber),
     'Update AGENT_HANDOVER.md with a note for the new build before refreshing the portraits.')
-  for (const path of ['README.md', 'RULES.md', 'RULE_ISSUES.md']) assert.ok(handover.includes('](' + path + ')'))
+  for (const path of guides.filter(path => path !== 'AGENT_HANDOVER.md')) assert.ok(handover.includes('](' + path + ')'))
 })

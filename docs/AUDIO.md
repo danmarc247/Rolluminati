@@ -128,6 +128,10 @@ above with `python3 scripts/music-controls.py PATH_TO_ROOM_SOURCES`.
 
 ## Settings latches
 
+When a duel opens, the two medallions use the existing seating takes from these
+sprites. Each take plays quietly on the side of its portrait after the entrance
+animation settles. The same latch render supplies both browser formats.
+
 The two Settings sprites each run for 3.2 seconds. They contain, in order, two
 opening and two closing takes with 0.8 seconds per take. The opening gestures
 release a pin before the hinge moves. The closing gestures seat the body

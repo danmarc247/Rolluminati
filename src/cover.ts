@@ -98,7 +98,7 @@ function buildPoppies(poppies: Poppy[], plateWidth: number, plateHeight: number,
   return poppies
     .map(([name, x, y, w, h, stemX, stemY], index) => {
       const key = (plateWidth > plateHeight ? 'wide' : 'portrait') + daylight + name
-      const bend = (index % 2 ? -1 : 1) * (0.78 + (index % 3) * 0.18 + daylight * 0.13)
+      const bend = (index % 2 ? -1 : 1) * (1.45 + (index % 3) * 0.25 + daylight * 0.2)
       const style = [
         `left:${percent(x, plateWidth)}`,
         `top:${percent(y, plateHeight)}`,

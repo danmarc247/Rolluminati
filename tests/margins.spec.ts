@@ -1,0 +1,20 @@
+import { test, expect } from '@playwright/test'
+
+test('frame joints register on both prints and retire with motion preferences', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.setViewportSize({width:1280,height:800})
+  await page.goto('/')
+  await page.locator('#solo').click()
+  const night = page.locator('.casting .felt[data-cloth=eclipse]')
+  await expect(night.locator('[data-etch=jaw] canvas').first()).toHaveCSS('animation-name','etch-jaw')
+  await expect(night.locator('[data-etch=paw]')).toHaveCount(6)
+  await expect(night.locator('[data-etch=head]')).toHaveCount(6)
+  await expect(night.locator('[data-etch=bloom]').first()).toHaveCSS('pointer-events','none')
+  await page.setViewportSize({width:390,height:844})
+  await expect(night.locator('[data-etch=shell]')).toHaveCount(1)
+  await expect(page.locator('.casting [data-cloth=glass] [data-etch=wing]')).toHaveCount(2)
+  await page.locator('#begin').click()
+  await expect(page.locator('.board .felt [data-etch=wing]')).toHaveCount(2)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(page.locator('.board [data-etch]')).toHaveCount(0)
+})

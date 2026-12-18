@@ -915,6 +915,27 @@ class Sound {
     return this.effectsEnabled && document.visibilityState !== 'hidden'
   }
 
+  seatMedallion(rival: boolean): void {
+    const { context, effectsBus } = this
+    if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
+    const sample = this.readyBuffers.get(`latch-${this.theme()}`)
+    if (!sample) return
+
+    const pin = context.createBufferSource()
+    const level = context.createGain()
+    const pan = context.createStereoPanner()
+    pin.buffer = sample
+    level.gain.value = 0.21
+    pan.pan.value = rival ? 0.28 : -0.28
+    pin.connect(level).connect(pan).connect(effectsBus)
+    pin.onended = () => {
+      pin.disconnect()
+      level.disconnect()
+      pan.disconnect()
+    }
+    pin.start(0, (rival ? 3 : 2) * 0.8, 0.8)
+  }
+
   latch(open: boolean): void {
     const { context, sceneUi, generation } = this
     if (!context || !sceneUi || !this.uiEnabled()) return
@@ -1085,6 +1106,7 @@ class Sound {
     if (!this.effectsEnabled || !this.context || !this.unlocked) return
     const theme = this.theme()
     void this.buffer(`chamber-${theme}-1`, this.context)
+    void this.buffer(`latch-${theme}`, this.context)
     void this.buffer(theme === 'day' ? 'day-tick' : 'tick', this.context)
     void this.buffer(theme === 'day' ? 'day-start' : 'start', this.context)
   }

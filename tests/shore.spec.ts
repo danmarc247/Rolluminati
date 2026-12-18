@@ -80,3 +80,38 @@ test('shore visitors arrive only by day and respect reduced motion', async ({ pa
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(visitors).toBeHidden()
 })
+
+test('the heron stays in view until it passes behind the raven', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.clock.install()
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage
+    Object.defineProperty(CanvasRenderingContext2D.prototype, 'drawImage', {
+      value(this: CanvasRenderingContext2D, ...args: unknown[]) {
+        const result = Reflect.apply(draw, this, args)
+        if (this.canvas.classList.contains('lake-visitors') && args.length === 5) {
+          const data = this.canvas.dataset
+          data.flightFrames = String(Number(data.flightFrames ?? 0) + 1)
+          const sky = this.getImageData(0, 0, this.canvas.width, 114).data
+          if (sky.some((channel, index) => index % 4 === 3 && channel >= 32)) {
+            data.lastSeenFrame = data.flightFrames
+          }
+        }
+        return result
+      },
+    })
+  })
+  await page.goto('/')
+  const cover = page.locator('.cover.paired')
+  const visitors = cover.locator('.lake-visitors')
+  await cover.locator('#eclipse').click()
+  await expect(cover).toHaveAttribute('data-resting-plate', 'day', { timeout: 8_000 })
+  await page.clock.runFor(10_000)
+  await expect(visitors).toHaveAttribute('data-visitor', 'heron')
+  await page.clock.runFor(10_000)
+  await expect(visitors).not.toHaveAttribute('data-visitor', /.+/)
+  const frames = Number(await visitors.getAttribute('data-flight-frames'))
+  const lastSeen = Number(await visitors.getAttribute('data-last-seen-frame'))
+  expect(frames).toBeGreaterThan(200)
+  expect(frames - lastSeen).toBeLessThan(12)
+})

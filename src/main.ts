@@ -1,3 +1,4 @@
+import './margins'
 import { decodePlate } from './plate'
 import { mountIvory } from './ivory'
 import { prelude } from './prelude'

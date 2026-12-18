@@ -1,8 +1,8 @@
 # Rolluminati
 
-*Portraits from build 263 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 264 · Firefox · 390 × 844* <!-- portraits -->
 
-**[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Agent handover](AGENT_HANDOVER.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
+**[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Resolved rules questions](RULE_RESOLVED.md) · [Agent handover](AGENT_HANDOVER.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
 Rolluminati is a real-time elemental dice duel set in a Parisian salon. Begin a four-duel Campaign, pick a rival for a single Exhibition, or share a room code with a friend. The rebuild is designed for portrait phones first, with Firefox as the primary browser target and landscape and desktop layouts also supported.
 
@@ -15,6 +15,8 @@ The GitHub Pages edition includes Exhibition, Campaign, Endless and the rulebook
 Both covers lead to the same game. Choose **Play vs CPU** to start a Campaign. The sun or moon switches the illustration and score. The cog opens Settings.
 
 ### Reading the table
+
+The table frame has animated creatures and flowers. Watch the medallion move into place and listen for the latch sounds. In daylight, the frame shows the heron and moving water reflections.
 
 | Practice a throw | Group your dice |
 | --- | --- |
@@ -271,9 +273,9 @@ npm run build:docs
 
 This builds the game, plays the [tutorial and setup](tests/illustrations.spec.ts), [live counter](tests/hints.spec.ts), [round recaps](tests/rounds.spec.ts) and [designer examples](tests/rule-issues.spec.ts) in Firefox, then runs the unit suite. The capture server uses port 5183. The command stays local and uses the current number in [build.ts](src/build.ts).
 
-For a capture-only pass use `npm run docs:shots`. Each pass starts in an empty staging directory. The [capture script](scripts/stamp-portraits.ts) checks the combined image links in this README, [RULES.md](RULES.md) and [RULE_ISSUES.md](RULE_ISSUES.md) against the fresh 390 × 844 PNGs before replacing the published pictures. It also checks [AGENT_HANDOVER.md](AGENT_HANDOVER.md), updates all four build captions and writes the guide fingerprint. Add a new build note to the handover before running the build. Identical images can produce no Git diff.
+For a capture-only pass use `npm run docs:shots`. Each pass starts in an empty staging directory. The [capture script](scripts/stamp-portraits.ts) checks the combined image links in this README, [RULES.md](RULES.md), [RULE_ISSUES.md](RULE_ISSUES.md) and [RULE_RESOLVED.md](RULE_RESOLVED.md) against the fresh 390 × 844 PNGs before replacing the published pictures. It also checks [AGENT_HANDOVER.md](AGENT_HANDOVER.md), updates all five build captions and writes the guide fingerprint. Add a new build note to the handover before running the build. Identical images can produce no Git diff.
 
-After capture, run `git diff --stat -- README.md RULES.md RULE_ISSUES.md docs/screens docs/issues` to review the whole set together. The build also tracks changes to the screenshot scripts themselves.
+After capture, run `git diff --stat -- README.md RULES.md RULE_ISSUES.md RULE_RESOLVED.md docs/screens docs/issues` to review the whole set together. The build also tracks changes to the screenshot scripts themselves.
 
 The fingerprint includes the cover paintings, portraits, enamel and other artwork in `public/art`, client code and styles, page template, dependency lockfile, browser configuration and the four capture scenarios. If any tracked input changes during the walkthrough, the script stops before copying pictures. Finish the edit and run the command again.
 
@@ -281,7 +283,7 @@ Review the [screens](docs/screens/) and [issue examples](docs/issues/) against t
 
 ## Verify changes
 
-Run `npm run test:apple` on macOS for focused Firefox and mobile WebKit coverage. The [input checks](tests/portrait-input.spec.ts) tap through the tutorial with motion enabled, repeat the Fire counter, resize the available height and navigate back from the rulebook. Firefox uses the keyboard for the same sequence. [The issue register](RULE_ISSUES.md) links the end-of-round cases to their tests.
+Run `npm run test:apple` on macOS for focused Firefox and mobile WebKit coverage. The [input checks](tests/portrait-input.spec.ts) tap through the tutorial with motion enabled, repeat the Fire counter, resize the available height and navigate back from the rulebook. Firefox uses the keyboard for the same sequence. [Open questions](RULE_ISSUES.md) and [resolved questions](RULE_RESOLVED.md) link the end-of-round cases to their tests.
 
 WebKit emulation cannot verify physical Safari toolbars, thermal throttling or speaker balance. On an iPhone, repeat both Fire throws, dismiss the mode and item panels with the X, and check the lower border while the browser controls expand and collapse. Verify the table clock stays paused while reading in solo. Record the device, OS, browser, build number and lighting mode with any failure.
 
@@ -416,7 +418,7 @@ Open **Art gallery → Portrait study** and tap any animal to cycle its performa
 
 [Temperament](src/temperament.ts) reads visible control, current pips, public hand counts, HP and landed events. The [board](src/board.ts) combines that longer expression with [idle gestures](src/portrait.ts) and [brief reactions](src/expression.ts). None of these layers advances combat or chooses an action.
 
-For a human playtest, exhaust one hand early. Watch whether the opponent spaces throws, whether you can read the advantage from the portraits, and whether a late counter visibly breaks that confidence. Then check whether the final hit is understandable without doing arithmetic. Record the gem, side, remaining dice and observed HP in the [decision register](RULE_ISSUES.md). A passing simulation can establish the payout. Only a player can report whether the wait felt deliberate.
+For a human playtest, exhaust one hand early. Watch whether the opponent spaces throws, whether you can read the advantage from the portraits, and whether a late counter visibly breaks that confidence. Then check whether the final hit is understandable without doing arithmetic. Record the gem, side, remaining dice and observed HP in the [open questions](RULE_ISSUES.md). A passing simulation can establish the payout. Only a player can report whether the wait felt deliberate.
 
 The Playwright server runs in Vite test mode. Its final audio outputs are silent while the decoding, scheduling and gain controls still run. Use the ordinary development server for listening tests.
 

@@ -5,12 +5,12 @@ import { PaintClock } from './paint-clock'
 // behind the moving ears, muzzle, beak, lace and fingers.
 const views = [
   {
-    width: 863, height: 1823, top: 447, horizon: 561, start: 266, end: 496,
+    width: 863, height: 1823, top: 447, horizon: 561, start: 266, eagleEntry: 496, heronExit: 451,
     sky: 'M242 448 L490 448 Q430 504 432 562 L338 562 Q306 519 242 498Z',
     water: 'M349 572 L431 572 L439 592 L460 570 L529 570 L533 606 L547 634 L516 652 L385 652 L406 630 L437 615 L435 597 L397 583Z',
   },
   {
-    width: 1586, height: 992, top: 222, horizon: 337, start: 249, end: 462,
+    width: 1586, height: 992, top: 222, horizon: 337, start: 249, eagleEntry: 462, heronExit: 419,
     sky: 'M216 222 L425 222 L418 258 Q402 301 401 337 L357 337 Q339 308 283 298 L258 245 L234 278Z',
     water: 'M363 347 L398 347 L407 375 L431 347 L512 347 L518 389 L540 428 L484 443 L450 439 L474 417 L473 408 L415 389 L369 372Z',
   },
@@ -55,7 +55,9 @@ export function lakeVisitors(cover: HTMLElement, print: HTMLElement, wide: Media
     const t = elapsed / duration
     const direction = bird ? -1 : 1
     const u = bird ? 1-t : t
-    const x = v.start + (v.end-v.start)*u
+    // Match the heron’s final wingbeats to the edge of the raven’s beak.
+    const rightEdge = bird ? v.eagleEntry : v.heronExit
+    const x = v.start + (rightEdge-v.start)*u
     const beat = elapsed * (bird ? .0041 : .0056)
     // The eagle glides between short beats. The heron's trailing feet
     // stay level as its wrists lag the downstroke.

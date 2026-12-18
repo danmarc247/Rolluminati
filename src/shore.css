@@ -85,21 +85,28 @@ body:has(#panel[open]) .cover .wax-run::after {
   content: '';
   position: absolute;
   inset: 3% 15% 2%;
-  background: repeating-linear-gradient(175deg, transparent 0 11%, #ffe9aa 12%, #ffffe3 13%, transparent 16%);
-  mask-image: radial-gradient(ellipse at center, black 8%, transparent 70%);
+  background:
+    radial-gradient(ellipse 32% 3% at 45% 13%, #fff8cc, transparent),
+    radial-gradient(ellipse 44% 3.5% at 55% 39%, #fff4bc, transparent),
+    radial-gradient(ellipse 46% 4% at 48% 64%, #fff8d8, transparent),
+    radial-gradient(ellipse 35% 4.5% at 51% 87%, #ffe6aa, transparent);
   animation: water-lustre 2.85s ease-in-out alternate infinite;
 }
 .lake-reflection::after {
-  inset: 1% 4% 12%;
+  inset: 13% 4% 7%;
+  background:
+    radial-gradient(ellipse 23% 4% at 56% 17%, #fff9d8, transparent),
+    radial-gradient(ellipse 38% 4% at 49% 46%, #ffe6ad, transparent),
+    radial-gradient(ellipse 44% 4% at 52% 75%, #fff2c0, transparent);
   animation-duration: 4.37s;
   animation-delay: -1.67s;
   animation-direction: alternate-reverse;
 }
 @keyframes water-lustre {
-  from { transform: translate(-6%, -2%) scaleX(.8); opacity: .21 }
-  36% { transform: translate(3%, 2%) scaleX(1.09); opacity: .55 }
-  58% { transform: translate(1%, 4%) scaleX(.79); opacity: .32 }
-  to { transform: translate(5%, 6%) scaleX(1.14); opacity: .65 }
+  from { transform: translate(-6%, -2%) scaleX(.8); opacity: .28 }
+  36% { transform: translate(3%, 2%) scaleX(1.09); opacity: .73 }
+  58% { transform: translate(1%, 4%) scaleX(.79); opacity: .39 }
+  to { transform: translate(5%, 6%) scaleX(1.14); opacity: .83 }
 }
 .cover:is([data-resting-plate='night'], [data-faint-plate='day'], [data-dawn-delay], [data-motion-asleep]) .lake-reflection::before,
 .cover:is([data-resting-plate='night'], [data-faint-plate='day'], [data-dawn-delay], [data-motion-asleep]) .lake-reflection::after,

@@ -150,3 +150,62 @@ test('a failed portrait stays on the prior print and retries at the correct aspe
   await expect.poll(() => print.evaluate((image:HTMLImageElement) =>
     image.naturalWidth > 0 && image.naturalHeight > image.naturalWidth)).toBe(true)
 })
+
+test('portrait folio controls fit above the fold in both palettes', async ({page}) => {
+  await page.goto('/#atelier')
+  await expect(page.locator('#folio-sky')).toBeEnabled()
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [[320,568],[375,667],[375,720],[375,812],[390,844],[430,932]]) {
+    await page.setViewportSize({width, height})
+    for (let i = 0; i < 2; i++) {
+      const caption = page.locator('.atelier-caption')
+      await expect.poll(async () => {
+        const rect = (await caption.boundingBox())!
+        return rect.y + rect.height
+      }).toBeLessThanOrEqual(height - 6)
+      expect(await page.locator('.atelier').evaluate(node => node.scrollTop)).toBe(0)
+      await page.locator('#folio-sky').press('Enter')
+      await expect(page.locator('#folio-sky')).toBeEnabled()
+    }
+  }
+})
+
+test('the folio pauses offscreen and releases the previous print on a dissolve', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/#atelier')
+  const proof = page.locator('.atelier-art .proof-light')
+  await expect(proof).toBeVisible()
+  const paints = await proof.evaluateHandle((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d')!
+    const clear = ctx.clearRect.bind(ctx)
+    let count = 0
+    ctx.clearRect = (...args) => { count++; clear(...args) }
+    return () => count
+  })
+  const count = () => paints.evaluate(read => read())
+  await expect.poll(count).toBeGreaterThan(2)
+  const gallery = page.locator('.atelier')
+  await gallery.evaluate(node => { node.scrollTop = node.scrollHeight })
+  await expect(proof).not.toBeInViewport()
+  const settle = () => page.evaluate(() => new Promise<void>(resolve => {
+    let n = 0
+    const tick = () => ++n === 9 ? resolve() : requestAnimationFrame(tick)
+    requestAnimationFrame(tick)
+  }))
+  await settle()
+  const parked = await count()
+  await settle()
+  expect(await count()).toBe(parked)
+  await gallery.evaluate(node => { node.scrollTop = 0 })
+  await expect.poll(count).toBeGreaterThan(parked)
+  await page.locator('.atelier-next').press('Enter')
+  await expect(page.locator('.atelier-plate')).toHaveText('The Vitrail')
+  await expect(proof).toHaveCount(1)
+  const last = await count()
+  await settle()
+  expect(await count()).toBe(last)
+  await paints.dispose()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(proof).toBeHidden()
+})

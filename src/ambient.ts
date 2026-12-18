@@ -405,6 +405,92 @@ function studyLight(ctx: Ink, plate: string, t: number, fade: number, phone: boo
   }
 }
 
+function paintPlate(ctx: Ink, nightCover: string, time: number, night: number,
+  dayOpacity: number, phone: boolean, alternate: boolean) {
+  if (night > 0.008 && alternate) {
+    studyLight(ctx, nightCover, time, night, phone)
+  } else if (night > 0.008) {
+    sky(ctx, time, night, phone)
+    eclipse(ctx, time, night, phone)
+    if (phone) {
+      smoke(ctx, 311, 385, time, night, false)
+      vessel(ctx, 90, 430, time, night, false)
+      twinkles(ctx, nightDice, time + 2.2, night * 0.39, '255, 236, 186', true)
+      fireflies(ctx, time, night)
+    } else {
+      smoke(ctx, 176, 566, time, night * 0.68, true)
+      vessel(ctx, 51, 692, time, night * 0.67, true)
+      twinkles(ctx, wideDice, time + 2.2, night * 0.33, '255, 236, 186', true)
+    }
+  }
+  if (phone && dayOpacity > 0.008) {
+    lake(ctx, time, dayOpacity)
+    twinkles(ctx, glass, time + 1.32, dayOpacity * 0.61, '255, 255, 223')
+    twinkles(ctx, dayDice, time + 4, dayOpacity * 0.46, '255, 255, 217', true)
+    petals(ctx, time, dayOpacity)
+  }
+}
+
+// The print and its light travel together through a folio dissolve. Retain
+// the last painted frame on the outgoing page, with only one active clock.
+export function lightProof(image: HTMLImageElement, plate: string) {
+  const canvas = document.createElement('canvas')
+  canvas.className = 'proof-light'
+  canvas.ariaHidden = 'true'
+  const context = canvas.getContext('2d')
+  if (!context) return () => {}
+  image.closest('picture')!.append(canvas)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let visible = false
+  let stopped = false
+  let frame = 0
+  let time = 0
+  let last = 0
+  const day = plate === 'vitrail' ? 1 : 0
+  const alternate = plate !== 'nocturne' && !day
+  function draw(now: number) {
+    if (!canvas.isConnected) return stop()
+    if (!last || now - last >= frameInterval - 1) {
+      if (last) time += Math.min(now - last, 50) / 1000
+      last = now
+      context!.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0)
+      context!.clearRect(0, 0, width, height)
+      paintPlate(context!, plate, time, 1 - day, day, canvas.width < canvas.height, alternate)
+    }
+    frame = requestAnimationFrame(draw)
+  }
+  function sync() {
+    cancelAnimationFrame(frame)
+    last = 0
+    canvas.hidden = reduced.matches || document.documentElement.classList.contains('still')
+    if (stopped || !visible || document.hidden || canvas.hidden || !image.naturalWidth) return
+    const scale = Math.min(1, 660 / image.naturalHeight, 1000 / image.naturalWidth)
+    canvas.width = Math.round(image.naturalWidth * scale)
+    canvas.height = Math.round(image.naturalHeight * scale)
+    if (!day || canvas.width < canvas.height) frame = requestAnimationFrame(draw)
+  }
+  const view = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    sync()
+  })
+  const prefs = new MutationObserver(sync)
+  function stop() {
+    stopped = true
+    cancelAnimationFrame(frame)
+    view.disconnect()
+    prefs.disconnect()
+    document.removeEventListener('visibilitychange', sync)
+    reduced.removeEventListener('change', sync)
+    image.removeEventListener('load', sync)
+  }
+  view.observe(image)
+  prefs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  document.addEventListener('visibilitychange', sync)
+  reduced.addEventListener('change', sync)
+  image.addEventListener('load', sync)
+  return stop
+}
+
 export function atmosphere(cover: HTMLElement, nightCover: string): void {
   if (!cover.classList.contains('paired') || cover.querySelector('canvas[data-atmosphere]')) return
   const canvas = document.createElement('canvas')
@@ -463,28 +549,7 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
       ctx.clearRect(0, 0, width, height)
       const night = 1 - dayOpacity
       const phone = portrait.matches
-      if (night > 0.008 && cover.classList.contains('custom-ready')) {
-        studyLight(ctx, nightCover, time, night, phone)
-      } else if (night > 0.008) {
-        sky(ctx, time, night, phone)
-        eclipse(ctx, time, night, phone)
-        if (phone) {
-          smoke(ctx, 311, 385, time, night, false)
-          vessel(ctx, 90, 430, time, night, false)
-          twinkles(ctx, nightDice, time + 2.2, night * 0.39, '255, 236, 186', true)
-          fireflies(ctx, time, night)
-        } else {
-          smoke(ctx, 176, 566, time, night * 0.68, true)
-          vessel(ctx, 51, 692, time, night * 0.67, true)
-          twinkles(ctx, wideDice, time + 2.2, night * 0.33, '255, 236, 186', true)
-        }
-      }
-      if (phone && dayOpacity > 0.008) {
-        lake(ctx, time, dayOpacity)
-        twinkles(ctx, glass, time + 1.32, dayOpacity * 0.61, '255, 255, 223')
-        twinkles(ctx, dayDice, time + 4, dayOpacity * 0.46, '255, 255, 217', true)
-        petals(ctx, time, dayOpacity)
-      }
+      paintPlate(ctx, nightCover, time, night, dayOpacity, phone, cover.classList.contains('custom-ready'))
       while (trails.length && time - trails[0].start >= 1.65) trails.shift()
       dust(ctx, trails, time, dayOpacity)
       // Wide daylight motion lives on the figures. Sleep the clear canvas

@@ -1,3 +1,4 @@
+import { lightProof } from './ambient'
 import { decodePlate } from './plate'
 import { mountIvory } from './ivory'
 import { fleuron, icon, names, portrait } from './art'
@@ -148,6 +149,7 @@ export function atelier(
   </section>`
 
   const root = get('.atelier', stage)
+  let stopProof: (() => void) | undefined
   let picture = get<HTMLPictureElement>('.atelier-art picture', root)
   const selectCover = get<HTMLButtonElement>('.atelier-select-cover', root)
   const tableNode = get('.atelier-table', root)
@@ -245,6 +247,7 @@ export function atelier(
   function exit() {
     if (closed) return
     closed = true
+    stopProof?.()
     pendingCover?.remove()
     pendingCover = undefined
     clearCoverFade()
@@ -301,7 +304,9 @@ export function atelier(
     const previous = picture
     const previousImage = get<HTMLImageElement>('img', previous)
     next.hidden = false
+    stopProof?.()
     previous.replaceWith(next)
+    stopProof = lightProof(image, cover.id)
     picture = next
     index = target
     if (changeLight !== undefined) {

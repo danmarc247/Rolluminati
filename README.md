@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 242 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 243 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -405,6 +405,12 @@ stateDiagram-v2
 [Campaign progression](src/campaign.ts) owns the run. [Snapshot validation](src/snapshot.ts) checks saved state before play resumes. A partially used Charm must travel with its remaining charges even if its slot changes. Test this by taking a prize, saving at victory, reloading and choosing the prize alongside the Charm.
 
 ### Reading a performance
+
+Open **Art gallery → Portrait study** and tap any animal to cycle its performance independently. Switch the light to compare the same poses. These studies share four painted faces, with posture and timing distinguishing the seven examples. Desperation can appear while a duelist is still in the fight.
+
+| Candlelight | Daylight |
+|---|---|
+| <img src="docs/screens/study-night.png" width="238" alt="Night studies of a smug fox, maniacal raven, thoughtful hare and desperate badger"> | <img src="docs/screens/study-day.png" width="238" alt="The same four expressions in the stained-glass palette"> |
 
 [Temperament](src/temperament.ts) reads visible control, current pips, public hand counts, HP and landed events. The [board](src/board.ts) combines that longer expression with [idle gestures](src/portrait.ts) and [brief reactions](src/expression.ts). None of these layers advances combat or chooses an action.
 

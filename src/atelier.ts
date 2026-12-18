@@ -23,7 +23,15 @@ const fields = [
   { id: 'glass', title: 'Vitrail' },
   { id: 'herbal', title: 'Herbal' },
 ]
-const faces = ['Idle', 'Maniacal', 'Hurt', 'Defeated']
+const studies = [
+  ['Idle', 'composed', 0, 'At the opening bell, both duelists are composed.'],
+  ['Thoughtful', 'thoughtful', 0, 'A strong opposing roll gives the duelist pause.'],
+  ['Smug', 'smug', 0, 'A well-timed counter brings a flash of confidence.'],
+  ['Maniacal', 'frenzy', 1, 'A long, uncontested lead turns confidence into delight.'],
+  ['Frustrated', 'frustrated', 0, 'Repeated low rolls or counters test the duelist’s patience.'],
+  ['Hurt', 'composed', 2, 'A heavy hit leaves its mark.'],
+  ['Desperate', 'desperate', 3, 'Below 26 HP, the duelist still has a chance to recover.'],
+] as const
 const portraitLayer = (animal: number) =>
   portrait(animal)
     .replace(/^<div /, '<span ')
@@ -93,13 +101,14 @@ export function atelier(
 
       <section class="atelier-portraits" aria-labelledby="atelier-portrait-title">
         <h2 id="atelier-portrait-title">Portrait study</h2>
+        <p class="study-note" aria-live="polite" aria-atomic="true">Choose a portrait to see how the duel changes its expression.</p>
         <div class="atelier-portrait-grid">
           ${names
             .map(
               (
                 name,
                 animal,
-              ) => `<button type="button" class="atelier-portrait" data-top="false" data-face-index="0"
+              ) => `<button type="button" class="atelier-portrait" data-top="false" data-face-index="0" data-temper="composed"
             aria-label="${name}, idle. Change expression">
             <span class="atelier-portrait-image" aria-hidden="true">${portraitLayer(animal)}${portraitLayer(animal)}${veil}</span>
             <span class="atelier-portrait-label">${name}<small>Idle</small></span>
@@ -237,11 +246,14 @@ export function atelier(
   }
 
   function changeFace(button: HTMLElement, animal: number) {
-    const next = (Number(button.dataset.faceIndex) + 1) % faces.length
-    expression(button, next)
+    const next = (Number(button.dataset.faceIndex) + 1) % studies.length
+    const [label, temper, face, note] = studies[next]
+    button.dataset.temper = temper
+    expression(button, face)
+    write(get('.study-note', root), names[animal] + ' · ' + note)
     button.dataset.faceIndex = String(next)
-    write(get('small', button), faces[next])
-    button.setAttribute('aria-label', `${names[animal]}, ${faces[next].toLowerCase()}. Change expression`)
+    write(get('small', button), label)
+    button.setAttribute('aria-label', `${names[animal]}, ${label.toLowerCase()}. Change expression`)
   }
 
   function exit() {

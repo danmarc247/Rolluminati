@@ -1,3 +1,4 @@
+import { capturePath } from '../scripts/portraits'
 import { expect, test } from '@playwright/test'
 import type { Locator } from '@playwright/test'
 
@@ -79,14 +80,19 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 1366, height: 850 
     const fox = atelier.locator('.atelier-portrait').first()
     await expect(fox).toHaveAccessibleName('Renard, idle. Change expression')
     await fox.press('Enter')
+    await expect(fox).toHaveAccessibleName('Renard, thoughtful. Change expression')
+    await fox.press('Enter')
+    await expect(fox).toHaveAccessibleName('Renard, smug. Change expression')
+    await fox.press('Enter')
     await expect(fox).toHaveAccessibleName('Renard, maniacal. Change expression')
     await expect.poll(() => fox.evaluate((node) =>
       node.getAnimations({ subtree: true }).some((animation) => animation.id === 'expression-change'),
     )).toBe(true)
     await fox.press('Enter')
     await fox.press('Enter')
+    await fox.press('Enter')
     await expect(fox.locator('.portrait[aria-hidden="false"]')).toHaveAttribute('data-face', '3')
-    await expect(fox).toHaveAccessibleName('Renard, defeated. Change expression')
+    await expect(fox).toHaveAccessibleName('Renard, desperate. Change expression')
 
     const roll = atelier.getByRole('button', { name: 'Roll sample dice' })
     await expect(atelier.locator('.atelier-die')).toHaveCount(5)
@@ -109,3 +115,38 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 1366, height: 850 
     await expect(page.locator('.cover')).toHaveClass(/\bday\b/)
   })
 }
+
+test('all four studies cycle through combat poses without moving the portrait grid',async ({page})=>{
+  await page.setViewportSize(process.env.DOC_SHOTS ? {width:390,height:844} : {width:320,height:568})
+  await page.goto('/#atelier')
+  const cards = page.locator('.atelier-portrait')
+  await expect(cards).toHaveCount(4)
+  for (const day of [false,true]) {
+    if (day) await page.locator('#folio-sky').press('Enter')
+    const grid = page.locator('.atelier-portrait-grid')
+    await grid.evaluate(el=>el.scrollIntoView({block:'center'}))
+    const offset = () => grid.evaluate(el=>(el as HTMLElement).offsetTop)
+    const start = await offset()
+    for (let i=0; i<4; i++) {
+      const card = cards.nth(i)
+      for (const mood of ['thoughtful','smug','frenzy','frustrated','composed','desperate','composed']) {
+        await card.press('Enter')
+        await expect(card).toHaveAttribute('data-temper',mood)
+        expect(await offset()).toBe(start)
+        expect(await card.locator('small').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+      }
+    }
+    await expect(cards.locator('small')).toHaveText(['Idle','Idle','Idle','Idle'])
+    if (process.env.DOC_SHOTS && test.info().project.name === 'firefox') {
+      for (const [i, steps] of [2,3,1,6].entries()) {
+        for (let n=0;n<steps;n++) await cards.nth(i).press('Enter')
+      }
+      await page.locator('.atelier-portraits').evaluate(el=>el.scrollIntoView({block:'center'}))
+      await page.screenshot({path:capturePath('docs/screens/study-'+(day?'day':'night')+'.png'),animations:'disabled'})
+      for (const [i, steps] of [5,4,6,1].entries()) {
+        for (let n=0;n<steps;n++) await cards.nth(i).press('Enter')
+      }
+    }
+    if (process.env.STUDY_PROOF) await page.screenshot({path:'.cache/study-'+day+'-'+test.info().project.name+'.png'})
+  }
+})

@@ -14,7 +14,7 @@ try {
   const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
   const before = guideStamp()
   const result = spawnSync(process.execPath, [cli, 'test', ...walkthroughs,
-    '--project=firefox', '--grep', '390|RI-|all previous control splits|compact day receipt|wait advice lights', '--workers=1'],
+    '--project=firefox', '--grep', 'all four studies cycle|390|RI-|all previous control splits|compact day receipt|wait advice lights', '--workers=1'],
     { stdio: 'inherit', env: { ...process.env, DOC_SHOTS: '1' } })
   if (result.error || result.status !== 0) throw result.error ?? new Error('Portrait walkthrough failed')
 

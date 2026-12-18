@@ -1,4 +1,5 @@
 import './portrait.css'
+import './temperament.css'
 import { sound } from './sound'
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')

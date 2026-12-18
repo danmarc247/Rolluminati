@@ -32,8 +32,8 @@ function sameList<T>(a: readonly T[], b: readonly T[]) {
 const seconds = (ms: number) => (ms / 1000).toFixed(1)
 const team = (mine: boolean) => (mine ? 'mine' : 'theirs')
 const player = (id: number, mine: boolean) => `<div class="fighter ${team(mine)}">
-  <div class="faces">${portrait(id)}${portrait(id)}${veil}<em></em><span class="gem-count" hidden></span></div>
-  <div class="caption">${mine ? 'You' : names[id]}</div><div class="hp"><i></i></div><b>100 HP</b>
+  <div class="faces">${portrait(id)}${portrait(id)}${veil}<em aria-hidden="true"></em><span class="gem-count" hidden></span></div>
+  <div class="caption">${mine ? 'You' : names[id]}</div><div class="hp" role="meter" aria-label="${mine ? 'Your health' : 'Rival health'}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div><b>100 HP</b>
 </div>`
 
 type Spot = {
@@ -395,7 +395,9 @@ export class Board {
         react(actor, 'claim')
         react(opponent, 'answer')
       }
-      if (e.kind === 'heal' || e.kind === 'prize') react(actor, 'heal')
+      const restored = e.kind === 'heal' || (e.kind === 'item' && e.item === 'potion')
+      if (restored || e.kind === 'prize') react(actor, 'heal')
+      if (restored && e.amount) this.showRecovery(actor, e.amount)
       if (e.kind === 'hit') {
         react(actor, 'claim')
         react(opponent, 'hit')
@@ -477,7 +479,7 @@ export class Board {
         this.reaction[index] = performance.now() + 820
         const hurt = this.portraitNodes[index]
         portraitImpact(get('.faces', hurt), amount)
-        const loss = get('em', hurt)
+        const loss = this.clearHealthCue(hurt)
         write(loss, '−' + e.amount)
         if (!motionReduced()) {
           scatter(loss, Math.min(11, 4 + Math.floor(amount / 4)))
@@ -503,6 +505,33 @@ export class Board {
       }
     }
   }
+  private clearHealthCue(fighter: HTMLElement) {
+    const number = get('em', fighter)
+    for (const effect of number.getAnimations()) effect.cancel()
+    for (const effect of get('.hp', fighter).getAnimations())
+      if (effect.id === 'health-light') effect.cancel()
+    number.classList.remove('recovery')
+    return number
+  }
+
+  private showRecovery(fighter: HTMLElement, amount: number) {
+    const number = this.clearHealthCue(fighter)
+    if (motionReduced() || document.hidden) return
+    number.classList.add('recovery')
+    write(number, '+' + amount)
+    number.animate([
+      { opacity: 0, translate: '0 4px' },
+      { opacity: 1, translate: '0 0', offset: .24 },
+      { opacity: 1, translate: '0 -2px', offset: .68 },
+      { opacity: 0, translate: '0 -10px' },
+    ], { id: 'health-gain', duration: 1420, easing: 'ease-in-out' })
+    get('.hp', fighter).animate([
+      { filter: 'drop-shadow(0 0 0 transparent)' },
+      { filter: 'drop-shadow(0 0 4px #a4ffdf) brightness(1.2)', offset: .38 },
+      { filter: 'drop-shadow(0 0 0 transparent)' },
+    ], { id: 'health-light', duration: 1200, easing: 'ease-in-out' })
+  }
+
   private face(i: number, hp: number, fierce: boolean) {
     const fighter = this.portraitNodes[i]
     const next = hp < 26 ? 3 : this.reaction[i] > performance.now() ? 2 : fierce ? 1 : hp < 55 ? 2 : 0
@@ -518,6 +547,7 @@ export class Board {
     const { label, bar } = this.health[i]
     if (label.textContent !== hp + ' HP') {
       inscribe(label, hp + ' HP')
+      bar.parentElement!.setAttribute('aria-valuenow', String(hp))
       bar.style.transform = 'scaleX(' + hp / 100 + ')'
     }
   }

@@ -448,3 +448,71 @@ test('two potions preview actual healing and update the surviving button in plac
   await expect(buttons).toHaveCount(0)
   await expect(page.locator('.fighter.mine')).toContainText('100 HP')
 })
+
+for (const reduced of [false, true]) {
+  test('a hit interrupts potion light and updates both health meters, reduced ' + reduced, async ({page}) => {
+    await page.emulateMedia({reducedMotion: reduced ? 'reduce' : 'no-preference'})
+    await page.setViewportSize({width:390,height:844})
+    const six = () => .99
+    const state = createGame([defaultTray, defaultTray], six, [['potion'],[]])
+    state.hp[0] = 92
+    state.gems[0].reward = 'damage'
+    act(state, 1, {type:'throw', slot:1}, six)
+    advance(state, 9100, six)
+    state.spent[1] = defaultTray.map((_, i) => i)
+    await resumeCounter(page, state)
+    if (process.env.HINT_CAPTURE) await page.waitForTimeout(2100)
+    const meter = page.getByRole('meter', {name:'Your health'})
+    const rival = page.getByRole('meter', {name:'Rival health'})
+    await expect(meter).toHaveAttribute('aria-valuenow','92')
+    await expect(rival).toHaveAttribute('aria-valuenow','100')
+    await page.locator('#items [data-item=potion]').press('Enter')
+    await page.clock.runFor(100)
+    await expect(meter).toHaveAttribute('aria-valuenow','100')
+    const gain = page.locator('.mine .faces em')
+    const effects = () => page.locator('.fighter.mine').evaluate(node =>
+      node.getAnimations({subtree:true}).filter(a => a.id.startsWith('health-')).map(a => a.id).sort())
+    if (!reduced) {
+      await expect(gain).toHaveText('+8')
+      await expect(gain).toHaveAttribute('aria-hidden','true')
+      expect(await effects()).toEqual(['health-gain','health-light'])
+      if (process.env.HINT_CAPTURE) {
+        await gain.evaluate(node => node.getAnimations().forEach(a => { a.pause(); a.currentTime = 600 }))
+        await page.screenshot({path:'.cache/gain-'+test.info().project.name+'.png'})
+      }
+    } else expect(await effects()).toEqual([])
+    await page.clock.runFor(1000)
+    await expect(meter).toHaveAttribute('aria-valuenow','77')
+    await expect(gain).toHaveText('−23')
+    await expect(gain).not.toHaveClass(/recovery/)
+    expect(await effects()).toEqual([])
+  })
+}
+
+test('a healing gem shows its capped gain on the rival while the player takes damage', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.setViewportSize({width:390,height:844})
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six)
+  state.hp[1] = 94
+  const heal = state.gems.findIndex(gem => gem.reward === 'heal')
+  ;[state.gems[0], state.gems[heal]] = [state.gems[heal], state.gems[0]]
+  act(state, 1, {type:'throw', slot:1}, six)
+  advance(state, 9100, six)
+  state.spent[1] = defaultTray.map((_, i) => i)
+  await resumeCounter(page, state)
+  await page.locator('#light').press('Enter')
+  if (process.env.HINT_CAPTURE) await page.waitForTimeout(3800)
+  await page.clock.runFor(950)
+  await expect(page.locator('.theirs .faces em')).toHaveText('+6')
+  await expect(page.locator('.mine .faces em')).toHaveText('−23')
+  await expect(page.getByRole('meter',{name:'Rival health'})).toHaveAttribute('aria-valuenow','100')
+  const clear = await page.locator('.faces em').evaluateAll(nodes => nodes.every(node =>
+    node.getBoundingClientRect().bottom <= node.parentElement!.querySelector('.gem-count')!.getBoundingClientRect().top))
+  expect(clear).toBe(true)
+  if (process.env.HINT_CAPTURE) {
+    await page.locator('.faces em').evaluateAll(nodes => nodes.forEach(node =>
+      node.getAnimations().forEach(a => { a.pause(); a.currentTime = 600 })))
+    await page.screenshot({path:'.cache/gem-gain-'+test.info().project.name+'.png'})
+  }
+})

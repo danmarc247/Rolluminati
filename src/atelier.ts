@@ -270,6 +270,7 @@ export function atelier(
 
   async function showCover(target: number, changeLight?: boolean) {
     requestedIndex = target
+    if (pendingCover) sound.cancelLightPreview()
     pendingCover?.remove()
     const cover = covers[target]
     const stem = cover.id === 'nocturne' ? 'opening' : cover.id
@@ -295,6 +296,7 @@ export function atelier(
       next.remove()
       light.disabled = !!coverFade
       showCaption()
+      sound.cancelLightPreview()
       notify('This cover could not be loaded.')
       return
     }

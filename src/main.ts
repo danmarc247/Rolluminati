@@ -203,6 +203,7 @@ export function home() {
     } catch {
       if (!switcher.isConnected) return
       switcher.disabled = false
+      sound.cancelLightPreview()
       notify('This light could not be loaded.')
     } finally {
       staged?.remove()

@@ -319,3 +319,45 @@ test('muting during daybreak shortens the departing piano even before the next t
   await expect.poll(async () => (await capture(page)).media.every(m => m.paused)).toBe(true)
   expect(select((await capture(page)).ramps.slice(before), 'vesper-waltz', 1)).toBeUndefined()
 })
+
+test('a failed first day switch releases the night score without a false bridge and allows retry', async ({page}) => {
+  await probe(page)
+  const sky = page.locator('#eclipse')
+  await page.locator('.day-print picture img').evaluate((image: HTMLImageElement) => {
+    const decode = image.decode.bind(image)
+    image.decode = async () => {
+      image.decode = decode
+      throw new DOMException('Interrupted daylight decode', 'EncodingError')
+    }
+  })
+  const ambience = page.waitForRequest(/\/audio\/ambience-night\.(ogg|mp3)$/, {timeout: 6000}).catch(() => undefined)
+  await sky.click()
+  await expect(page.getByText('This light could not be loaded.')).toBeVisible()
+  await expect(sky).toHaveAccessibleName('Switch to day')
+  await expect.poll(async () => !!select((await capture(page)).ramps, 'moonlight', 1)).toBe(true)
+  expect(await ambience).toBeTruthy()
+  const restored = await capture(page)
+  expect(restored.bridges).toEqual([])
+  expect(restored.media.find(item => byStem(item.file, 'vesper-waltz'))?.paused).toBe(true)
+  await handoff(page, 'daybreak', 'vesper-waltz', () => sky.click(), 'moonlight')
+})
+
+test('leaving a pending first switch starts the current cast score and ignores late daylight', async ({page}) => {
+  await probe(page)
+  const release = await page.locator('.day-print picture img').evaluateHandle((image: HTMLImageElement) => {
+    let finish!: () => void
+    const gate = new Promise<void>(resolve => { finish = resolve })
+    image.decode = () => gate
+    return finish
+  })
+  await page.locator('#eclipse').click()
+  await expect(page.locator('#eclipse')).toBeDisabled()
+  await page.locator('#solo').click()
+  await expect(page.locator('.casting')).toBeVisible()
+  await release.evaluate(finish => finish())
+  await expect.poll(async () => !!select((await capture(page)).ramps, 'nocturne2', 1)).toBe(true)
+  const state = await capture(page)
+  expect(select(state.ramps, 'vesper-waltz', 1)).toBeUndefined()
+  expect(state.bridges.filter(play => byStem(play.file, 'daybreak'))).toEqual([])
+  await expect(page.locator('#cast-sky')).toHaveAccessibleName('Switch to day')
+})

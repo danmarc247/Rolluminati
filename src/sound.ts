@@ -361,6 +361,9 @@ class Sound {
   prepareOutput(): void {
     if (this.context || this.primed || typeof AudioContext === 'undefined' || document.hidden) return
     try {
+      // Probe the codec once while the prelude is visible. WebKit may
+      // initialize its media stack synchronously on the first query.
+      this.chooseFormat()
       const idle = new AudioContext()
       this.primed = idle
       void idle.suspend().catch(() => {})
@@ -368,6 +371,10 @@ class Sound {
     } catch {
       // Some engines need a trusted gesture even to construct the context.
     }
+  }
+
+  private chooseFormat(): void {
+    this.format ??= new Audio().canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'mp3'
   }
 
   private warmSignals(context: AudioContext): Promise<AudioBuffer | undefined> {
@@ -409,7 +416,7 @@ class Sound {
       })
       this.unlocked = true
     }
-    this.format ??= new Audio().canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'mp3'
+    this.chooseFormat()
     if (!this.context && typeof AudioContext !== 'undefined') {
       try {
         this.context = this.primed && this.primed.state !== 'closed' ? this.primed : new AudioContext()
@@ -456,9 +463,22 @@ class Sound {
     this.selectScore(track, sceneScoreFade)
   }
 
+  // The first gesture can start a muted destination track before its
+  // illustration decodes. A failed or superseded print never calls setDay.
+  cancelLightPreview(): void {
+    if (this.coldTheme === undefined) return
+    this.coldTheme = undefined
+    const destination = this.players.get(this.track)
+    destination?.media.pause()
+    const current = this.scoreFor(this.theme())
+    if (current && current !== this.track) this.selectScore(current, sceneScoreFade)
+    else this.syncMusic()
+    this.syncAmbience()
+  }
+
   setDay(day: boolean): void {
     // Saving unrelated settings may reapply the current mode.
-    if (this.day === day && this.coldTheme === undefined) return
+    if (this.day === day) return
     this.coldTheme = undefined
     this.fadeWildlife()
     this.day = day

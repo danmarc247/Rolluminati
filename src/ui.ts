@@ -234,6 +234,7 @@ export function changeScene(draw: () => void) {
   const render = () => {
     if (committed) return
     committed = true
+    sound.cancelLightPreview()
     scenePending = false
     drawingScene = true
     try {

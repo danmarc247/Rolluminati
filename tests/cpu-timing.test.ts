@@ -127,3 +127,62 @@ test('Charm ties preserve slot order and never point at a different item', () =>
   createCpu('easy', six)(s, 950)
   assert.equal(s.charmSlot[1], 1)
 })
+
+test('Hard lets a healing gem land before spending a Potion that would overflow', () => {
+  const state = createGame([defaultTray, defaultTray], six, [[], ['potion']])
+  state.hp[1] = 80
+  const heal = state.gems.findIndex(gem => gem.reward === 'heal')
+  ;[state.gems[0], state.gems[heal]] = [state.gems[heal], state.gems[0]]
+  assert.ok(act(state, 1, {type:'throw', slot:0}, six))
+  advance(state, 9200, six)
+  const cpu = createCpu('hard', six)
+  cpu(state, 50)
+  assert.deepEqual(state.inventory[1], ['potion'])
+  advance(state, 800, six)
+  cpu(state, 50)
+  assert.equal(state.hp[1], 96)
+  assert.deepEqual(state.inventory[1], ['potion'])
+  // A later wound can now use all twenty points.
+  state.hp[1] = 76
+  cpu(state, 50)
+  assert.equal(state.hp[1], 96)
+  assert.deepEqual(state.inventory[1], [])
+})
+
+test('Hard still drinks when both heals fit, the heal is lost, or survival requires it', () => {
+  for (const [hp, lost] of [[64,false],[80,true],[1,false]] as const) {
+    const state = createGame([defaultTray, defaultTray], six, [[], ['potion']])
+    state.gems[0].reward = 'heal'
+    state.hp[1] = hp
+    if (lost) {
+      assert.ok(act(state, 0, {type:'throw', slot:0}, six))
+      advance(state, 7000, six)
+    }
+    createCpu('hard', six)(state, 50)
+    assert.equal(state.hp[1], hp + 20)
+    assert.deepEqual(state.inventory[1], [])
+  }
+})
+
+test('Hard preserves the value of a full Potion across final healing samples', () => {
+  // Nine samples are known. With no active dice the last sample is neutral.
+  // Check all possible splits including ties, losing gems and neutral time.
+  for (let player = 0; player <= 9; player++) {
+    for (let rival = 0; rival <= 9 - player; rival++) {
+      for (let hp = 64; hp <= 80; hp++) {
+        const s = createGame([defaultTray, defaultTray], six, [[], ['potion']])
+        s.hp[1] = hp
+        s.elapsed = 9990
+        s.gems[0].reward = 'heal'
+        s.gems[0].control = [player, rival]
+        const baseline = structuredClone(s)
+        advance(baseline, 10, six)
+        createCpu('hard', six)(s, 50)
+        advance(s, 10, six)
+        const reserve = s.inventory[1].includes('potion') ? 20 : 0
+        assert.equal(s.hp[1] + reserve, baseline.hp[1] + 20,
+          'HP ' + hp + ', control ' + player + '–' + rival)
+      }
+    }
+  }
+})

@@ -44,6 +44,20 @@ function wagerRollValue(wager: Wager, payout: number, stealCost: number, total: 
   return expected
 }
 
+// A healing gem pays before the next decision. Value the largest heal
+// still possible from public samples, without assuming the CPU will win.
+// Cache the eleven possible amounts rather than grading on every frame.
+const healBySeconds: number[] = []
+function potionWouldCrowdHeal(s: State) {
+  const gem = s.gems[s.segment]
+  if (gem.reward !== 'heal') return false
+  const left = Math.ceil(((s.segment + 1) * segmentDuration - s.elapsed) / 1000)
+  const best = gem.control[1] + left
+  if (best <= gem.control[0]) return false
+  const heal = healBySeconds[best] ??= gemHealing(gemGrade([0, best]))
+  return s.hp[1] + 20 + heal > 100
+}
+
 function playWager(s: State, difficulty: Difficulty, rng: () => number) {
   const wager = s.wager!
   const total = sum(wager.rolls)
@@ -337,7 +351,7 @@ export function createCpu(
     const potion = items.indexOf('potion')
     if (
       potion >= 0 &&
-      (s.hp[1] <= 23 || (s.hp[1] <= (hard || easy ? 80 : 50) && (hard || easy || gem.reward !== 'heal')))
+      (s.hp[1] <= 23 || (s.hp[1] <= (hard || easy ? 80 : 50) && (hard ? !potionWouldCrowdHeal(s) : easy || gem.reward !== 'heal')))
     ) {
       if (act(s, 1, { type: 'use', slot: potion })) return
     }

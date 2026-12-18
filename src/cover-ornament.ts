@@ -227,6 +227,8 @@ function animateDetail(
       !cover.classList.contains('custom-ready') && cover.dataset.restingPlate !== 'day'
   }
 
+  const obscured = () => cover.hasAttribute('data-motion-asleep') || cover.dataset.faintPlate === 'night'
+
   function halt() {
     clearTimeout(timer)
     cancelAnimationFrame(frame)
@@ -247,7 +249,7 @@ function animateDetail(
 
   function animate(now: number) {
     if (!available() || !draw) return park()
-    if (cover.hasAttribute('data-motion-asleep')) return refresh()
+    if (obscured()) return refresh()
     frame = 0
     for (const gesture of gestures) {
       if (now < gesture.next) continue
@@ -263,9 +265,10 @@ function animateDetail(
     }
     if (clock.step(now) !== undefined) {
       draw(first, second)
-      canvas.style.opacity = '1'
-      canvas.dataset.gesture = gestures.filter((_, index) => index ? second < 1 : first < 1)
-        .map(({ name }) => name).join(' ')
+      if (canvas.style.opacity !== '1') canvas.style.opacity = '1'
+      const pose = first === 1 ? gestures[1].name : second === 1 ? gestures[0].name
+        : gestures[0].name + ' ' + gestures[1].name
+      if (canvas.dataset.gesture !== pose) canvas.dataset.gesture = pose
     }
     frame = requestAnimationFrame(animate)
   }
@@ -300,7 +303,7 @@ function animateDetail(
     if (!available()) return park()
     // A translucent dialog leaves the painting visible. Hold its exact
     // pose and remaining idle delay rather than redrawing the flat plate.
-    if (cover.hasAttribute('data-motion-asleep')) {
+    if (obscured()) {
       if (frame || timer) {
         pausedAt = performance.now()
         halt()
@@ -330,6 +333,7 @@ function animateDetail(
   })
   observer.observe(canvas)
   const motion = new MutationObserver(refresh)
+  motion.observe(cover, { attributes: true, attributeFilter: ['data-faint-plate'] })
   motion.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   image.addEventListener('load', refresh)
   wide.addEventListener('change', refresh)

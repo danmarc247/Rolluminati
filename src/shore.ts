@@ -42,7 +42,7 @@ export function lakeVisitors(cover: HTMLElement, print: HTMLElement, wide: Media
   let timer = 0, frame = 0, elapsed = 0
   let bird = 0, duration = 0, remaining = 0, wake = 0
   const noise = () => crypto.getRandomValues(new Uint16Array(1))[0] / 65536
-  const still = () => !cover.isConnected || quiet() || panel.hasAttribute('open')
+  const still = () => !cover.isConnected || quiet() || panel.hasAttribute('open') || cover.dataset.faintPlate === 'day'
   const daylight = () => cover.dataset.restingPlate === 'day'
   function fit() {
     const v = views[Number(wide.matches)]
@@ -149,7 +149,7 @@ export function lakeVisitors(cover: HTMLElement, print: HTMLElement, wide: Media
   remaining = 4000 + noise()*5500
   const observer = new MutationObserver(sync)
   observer.observe(panel,{attributes:true,attributeFilter:['open']})
-  observer.observe(cover,{attributes:true,attributeFilter:['data-resting-plate','data-motion-asleep']})
+  observer.observe(cover,{attributes:true,attributeFilter:['data-resting-plate','data-motion-asleep','data-faint-plate']})
   observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']})
   const preference = matchMedia('(prefers-reduced-motion: reduce)')
   preference.addEventListener('change',sync)

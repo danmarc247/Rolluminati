@@ -35,6 +35,11 @@ test('shore visitors arrive only by day and respect reduced motion', async ({ pa
   await expect(visitors).toHaveCSS('opacity', '1')
 
   const paints = async () => Number(await visitors.getAttribute('data-birds'))
+  await cover.evaluate(node => node.setAttribute('data-faint-plate','day'))
+  const eclipsed = await paints()
+  await page.clock.runFor(500)
+  expect(await paints()).toBe(eclipsed)
+  await cover.evaluate(node => node.setAttribute('data-faint-plate','night'))
   const before = await paints()
   await page.clock.runFor(1000)
   const frames = await paints() - before

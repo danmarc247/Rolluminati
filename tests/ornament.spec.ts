@@ -181,6 +181,11 @@ test('opening Settings holds the bird mid-gesture and resumes from that pose', a
   await waitForGesture(page,bird,'head')
   const neck: [number,number,number,number] = [62,34,32,28]
   const pose = await swatch(bird,neck)
+  const cover = page.locator('.cover.paired')
+  await cover.evaluate(node => node.setAttribute('data-faint-plate','night'))
+  await page.clock.runFor(250)
+  expect(await swatch(bird,neck)).toBe(pose)
+  await cover.evaluate(node => node.setAttribute('data-faint-plate','day'))
   await page.locator('#settings').press('Enter')
   await expect(page.locator('.cover.paired')).toHaveAttribute('data-motion-asleep','')
   await page.clock.fastForward(30_000)

@@ -75,8 +75,26 @@ test('compact Settings keeps Done and the credits link in view in both palettes'
     await credits.press('Enter')
     await expect(panel.getByRole('heading', { name: 'The credits' })).toBeFocused()
     await panel.getByRole('button', { name: 'Settings', exact: true }).press('Enter')
-    await expect(panel.getByRole('heading', { name: 'Settings' })).toBeFocused()
+    await expect(credits).toBeFocused()
   }
   await done.press('Enter')
   await expect(panel).toBeHidden()
+})
+
+test('credits returns to the opener after a viewport shrink, Escape or close button', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/')
+  await page.locator('#settings').press('Enter')
+  const credits = page.locator('#credits')
+  for (const exit of ['Escape', 'close', 'return']) {
+    await credits.press('Enter')
+    await page.setViewportSize({width:320,height:420})
+    if (exit === 'Escape') await page.keyboard.press('Escape')
+    else await page.locator('#' + exit).press('Enter')
+    await expect(credits).toBeFocused()
+    await expect(credits).toBeInViewport({ratio:0.99})
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#done')).toBeFocused()
+  }
 })

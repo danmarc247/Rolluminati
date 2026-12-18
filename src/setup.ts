@@ -130,14 +130,32 @@ export function settings(back: () => void, gallery?: () => void, online = false)
     }
     updateLevel()
     updateTitle()
-    on('#settings-rules', () => {
+    function returnTo(selector: '#settings-rules' | '#credits') {
       const scroll = panel.scrollTop
-      rulebook(() => {
+      return () => {
         show()
         panel.scrollTop = scroll
-        get('#settings-rules', panel).focus({preventScroll:true})
-      }, 'settings')
-    }, panel)
+        const button = get(selector, panel)
+        button.focus({preventScroll:true})
+        // A rotating phone or a newly expanded toolbar may have reduced
+        // the available height while the reader was in the child panel.
+        const reveal = () => {
+          if (!panel.open || document.activeElement !== button) return observer.disconnect()
+          const bounds = panel.getBoundingClientRect()
+          const target = button.getBoundingClientRect()
+          if (target.bottom > bounds.bottom - 6) panel.scrollTop += target.bottom - bounds.bottom + 6
+          else if (target.top < bounds.top + 6) panel.scrollTop -= bounds.top + 6 - target.top
+        }
+        // Browser chrome and font loading can resize the panel independently.
+        const observer = new ResizeObserver(reveal)
+        observer.observe(panel)
+        observer.observe(button)
+        observer.observe(get('article', panel))
+        button.addEventListener('blur', () => observer.disconnect(), { once: true })
+        reveal()
+      }
+    }
+    on('#settings-rules', () => rulebook(returnTo('#settings-rules'), 'settings'), panel)
     on('#next-track', () => {
       if (!prefs.music) {
         prefs.music = true
@@ -164,6 +182,7 @@ export function settings(back: () => void, gallery?: () => void, online = false)
     if (gallery) {
       on('#gallery', () => leave(gallery))
       on('#credits', () => {
+        const restore = returnTo('#credits')
         popup(
           'The credits',
           `<section class="credits" aria-labelledby="heading">
@@ -185,9 +204,9 @@ export function settings(back: () => void, gallery?: () => void, online = false)
             <a class="libretto" href="${publicAsset('credits.txt')}" target="_blank" rel="noopener">All music, sources and licences</a>
             <button class="action minor-enamel" id="return">Settings</button>
           </section>`,
-          show,
+          restore,
         )
-        on('#return', show)
+        on('#return', restore)
       })
     }
   }

@@ -70,7 +70,7 @@ test('dialog replacement keeps native focus and closing releases the page', asyn
   await expect(dialog.getByRole('heading', { name: 'The credits' })).toBeFocused()
   await expect(page.getByRole('dialog')).toHaveCount(1)
   await page.locator('#return').press('Enter')
-  await expect(dialog.getByRole('heading', { name: 'Settings' })).toBeFocused()
+  await expect(dialog.locator('#credits')).toBeFocused()
   await page.locator('#done').press('Enter')
   await expect(dialog).not.toHaveAttribute('open', '')
   await page.locator('#learn').click()
@@ -185,7 +185,7 @@ for (const reduced of [false, true]) {
       expect(state.entering, step).toBe(!reduced && step !== 'close')
       expect(state.outgoing, step).toBe(!reduced && step !== 'enter')
       expect(state.copies, step).toBe(Number(state.outgoing))
-      if (step !== 'close') expect(state.focused).toBe('heading')
+      if (step !== 'close') expect(state.focused).toBe(step === 'back' ? 'credits' : 'heading')
     }
     await expect(page.locator('[data-panel-curtain]')).toHaveCount(0)
     await page.locator('#learn').click()

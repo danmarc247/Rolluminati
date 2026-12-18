@@ -42,7 +42,7 @@ export function usefulItem(s: State, side: Side): Item | undefined {
     // Don't advise throwing away a lead or clearing dice about to expire.
     const arrival = s.elapsed + (s.rolling?.remain ?? 0) + (s.queue.length + 1) * standardRollDuration
     const survivors = s.dice.filter((d) => d.expires > arrival)
-    const totals = scores({ ...s, dice: survivors })
+    const totals = scores({ dice: survivors })
     if (survivors.length >= 3 && totals[side] < totals[1 - side]) return 'void'
   }
   if (
@@ -56,9 +56,13 @@ export function usefulItem(s: State, side: Side): Item | undefined {
     return 'charm'
 }
 
-function fieldAtLanding(s: State, at: number): State | undefined {
+function fieldAtLanding(s: State, at: number): Pick<State, 'dice'> | undefined {
+  // A contact needs a surviving neighbour. Most throws do not cross an
+  // expiry, so reuse the read-only field unless there is a die to remove.
+  if (!s.dice.length) return
+  if (!s.dice.some(die => die.expires <= at)) return s.dice.length < boardLimit ? s : undefined
   const dice = s.dice.filter((die) => die.expires > at)
-  if (dice.length < boardLimit) return { ...s, dice }
+  if (dice.length && dice.length < boardLimit) return { dice }
 }
 
 export function flightContact(s: State) {
@@ -120,7 +124,7 @@ export function waitingAdvice(s: State, side: Side): 'expiry' | 'secure' | 'lost
 
   const nextSample = Math.floor(s.elapsed / 1000) * 1000 + 1000
   for (let at = nextSample; at <= Math.min(end, s.elapsed + standardRollDuration); at += 1000) {
-    const totals = scores({ ...s, dice: s.dice.filter((die) => die.expires >= at) })
+    const totals = scores({ dice: s.dice.filter((die) => die.expires >= at) })
     if (totals[side] > totals[rival]) return 'expiry'
   }
 }

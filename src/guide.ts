@@ -36,19 +36,25 @@ export class TableGuide {
   private recipient?: HTMLElement
   private note: HTMLElement
   private message = ''
-  constructor(private zone: HTMLElement) {
+  constructor(zone: HTMLElement, private spots: ReadonlyMap<number, { die: HTMLElement }>) {
     this.note = document.createElement('span')
     this.note.className = 'opening-note'
     this.note.id = 'opening-tip'
     this.note.setAttribute('role', 'status')
     zone.append(this.note)
   }
-  update(s: State, side: Side, live: boolean, dice: HTMLButtonElement[], items: HTMLElement) {
+  update(s: State, side: Side, live: boolean, dice: HTMLButtonElement[], items: HTMLElement, flightId: number) {
     const active = live && prefs.hints
     const item = active && s.inventory[side].length ? usefulItem(s, side) : undefined
-    const nextItem = item
-      ? (items.querySelector<HTMLButtonElement>(`button[data-item="${item}"]:enabled`) ?? undefined)
-      : undefined
+    let nextItem: HTMLButtonElement | undefined
+    if (item) {
+      for (const child of items.children) {
+        if (child instanceof HTMLButtonElement && child.dataset.item === item && !child.disabled) {
+          nextItem = child
+          break
+        }
+      }
+    }
     if (nextItem !== this.recommended) {
       this.recommended?.classList.remove('recommended')
       nextItem?.classList.add('recommended')
@@ -63,11 +69,7 @@ export class TableGuide {
         : dice.find((button) => !button.disabled && Number(button.dataset.slot) === index)
     const flight = active ? flightContact(s) : undefined
     const contact = flight?.target ?? (next ? counter?.target : undefined)
-    const recipient = contact
-      ? this.zone.querySelector<HTMLElement>(
-          contact.id === null ? '.in-air .landing' : `.landing[data-id="${contact.id}"]`,
-        ) ?? undefined
-      : undefined
+    const recipient = contact ? this.spots.get(contact.id ?? flightId)?.die : undefined
     if (this.recipient !== recipient) {
       this.recipient?.classList.remove('counter-recipient')
       this.recipient?.removeAttribute('aria-details')

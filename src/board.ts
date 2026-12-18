@@ -181,7 +181,7 @@ export class Board {
     </section>`
     this.root = get('.board', stage)
     this.surface = get('.zone', this.root)
-    this.guide = new TableGuide(this.surface)
+    this.guide = new TableGuide(this.surface, this.spots)
     const sort = get('#sort-hand', this.root)
     sort.onclick = () => {
       this.sorted = !this.sorted
@@ -914,7 +914,7 @@ export class Board {
       })
       while (this.items.childElementCount > inventory.length) this.items.lastElementChild!.remove()
     }
-    this.guide.update(s, mine, playing, this.slots, this.items)
+    this.guide.update(s, mine, playing, this.slots, this.items, flightId)
     this.wager(s, live)
     // The resolving roll may empty the wager in this very update. Keep
     // its face with the result, without holding inputs or delaying a steal.

@@ -282,3 +282,39 @@ test('a visible duplicate takes the counter arrow without a needless swipe', asy
     await expect(tray.locator('.suggestion')).toHaveCount(1)
   }
 })
+
+test('steady counter and item cues reuse the live board without selector scans', async ({page}) => {
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six, [['potion'], []])
+  state.hp[0] = 38
+  act(state, 1, { type: 'throw', slot: 2 }, six)
+  advance(state, 3000, six)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, state)
+  const target = page.locator('.lane.theirs .counter-recipient')
+  const potion = page.locator('#items .recommended')
+  await expect(target).toHaveCount(1)
+  await expect(potion).toHaveCount(1)
+  const reads = await page.evaluateHandle(() => {
+    let count = 0
+    for (const root of document.querySelectorAll('.zone, #items')) {
+      const query = root.querySelector.bind(root)
+      root.querySelector = ((selector: string) => {
+        if (selector.includes('landing') || selector.includes('data-item')) count++
+        return query(selector)
+      }) as typeof root.querySelector
+    }
+    return () => count
+  })
+  const before = await page.locator('.dial b').textContent()
+  await page.clock.runFor(600)
+  await expect(page.locator('.dial b')).not.toHaveText(before!)
+  await expect(target).toHaveCount(1)
+  await expect(potion).toHaveCount(1)
+  expect(await reads.evaluate(read => read())).toBe(0)
+  await reads.dispose()
+  await potion.press('Enter')
+  await page.clock.runFor(100)
+  await expect(potion).toHaveCount(0)
+  await expect(target).toHaveCount(1)
+})

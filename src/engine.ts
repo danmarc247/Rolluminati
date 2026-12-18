@@ -108,7 +108,7 @@ export function beats(element: Element, target: Element): boolean {
   return index >= 0 && elemental[(index + 1) % elemental.length] === target
 }
 
-export function scores(s: State): Pair<number> {
+export function scores(s: Pick<State, 'dice'>): Pair<number> {
   const totals: Pair<number> = [0, 0]
   for (const die of s.dice) totals[die.side] += die.value
   return totals
@@ -344,7 +344,7 @@ function revealRoll(s: State, rng: () => number) {
   }
 }
 
-export function counterTarget(s: State, side: Side, element: Element): Die | undefined {
+export function counterTarget(s: Pick<State, 'dice'>, side: Side, element: Element): Die | undefined {
   for (let index = s.dice.length - 1; index >= 0; index--) {
     const die = s.dice[index]
     if (die.side === side && die.element === element) continue

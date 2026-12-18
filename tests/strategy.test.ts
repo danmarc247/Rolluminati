@@ -283,3 +283,15 @@ test('Hard keeps Void if the final sample cannot be changed in time', () => {
   assert.equal(state.rolling, null)
   assert.deepEqual(state.inventory[1], ['void'])
 })
+
+test('Hard reconsiders the same target when a safe hit becomes lethal or a slot fills', () => {
+  for (const [hp, full, bet] of [[100, false, true], [2, false, false], [100, true, false], [100, false, true]] as const) {
+    const state = offer(1, [['charm', 'void'], full ? ['potion', 'void'] : []])
+    Object.assign(state.wager!, { target: 6, damage: 2, prize: 'potion' })
+    state.hp[0] = hp
+    const cpu = createCpu('hard', () => assert.fail('Evaluating the offer needs no random draw'))
+    thinkUntil(cpu, state, () => state.wager?.phase !== 'offer')
+    assert.equal(state.wager?.phase === 'winner-turn', bet)
+    assert.equal(state.hp[0], bet ? hp : hp - 2)
+  }
+})

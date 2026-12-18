@@ -1,3 +1,4 @@
+import { stealChance } from './steal-odds.ts'
 import {
   act,
   beats,
@@ -24,15 +25,6 @@ function available(s: State, side: 0 | 1): number[] {
 
 function sum(rolls: number[]) {
   return rolls.reduce((total, value) => total + value, 0)
-}
-
-function stealChance(target: number, bank: number, total = 0, rolls = 0): number {
-  if (total > target) return 0
-  if (bank === 0 ? total === target : total > bank) return 1
-  if (rolls === 3) return 0
-  let chance = 0
-  for (let die = 1; die <= 6; die++) chance += stealChance(target, bank, total + die, rolls + 1) / 6
-  return chance
 }
 
 function wagerValue(wager: Wager, payout: number, stealCost: number, total: number, count: number): number {

@@ -50,3 +50,15 @@
   border-bottom: 1px solid #b98f5447;
   color: #dec395;
 }
+
+.board .opponent-kit :is(.reserve-label, .reserve-empty) {
+  text-align: center;
+  line-height: 1.05;
+  margin-inline-end: 3px;
+}
+
+.board .opponent-kit :is(.reserve-label, .reserve-empty) b {
+  display: block;
+  margin: 0;
+  text-transform: none;
+}

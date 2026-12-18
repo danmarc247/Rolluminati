@@ -144,7 +144,7 @@ export class Board {
         <div class="zone" data-control="neutral">
           <div class="opponent-kit">
             ${online ? '' : `<div class="cpu-supply" role="img" hidden></div>
-            <div class="reserve-empty" role="img" aria-label="CPU reserve, 0 dice"><span aria-hidden="true">CPU <b>0</b></span></div>`}
+            <div class="reserve-empty" role="img" aria-label="CPU reserve, 0 dice"><span aria-hidden="true">CPU <b>0 left</b></span></div>`}
             <div class="carry theirs"></div>
           </div>
           <div class="lane theirs" role="group" aria-label="Opponent dice" data-owner="${online ? 'Rival' : 'CPU'}"></div>
@@ -703,7 +703,7 @@ export class Board {
       this.cpuSupply.ariaLabel = ready.length ? label : null
       this.cpuSupply.title = ready.length ? label : ''
       this.cpuSupply.innerHTML = ready.length
-        ? `<span class="reserve-label" aria-hidden="true">CPU <b>${ready.length}</b></span>${ready.map(tile).join('')}`
+        ? `<span class="reserve-label" aria-hidden="true">CPU <b>${ready.length} left</b></span>${ready.map(tile).join('')}`
         : ''
     }
     const redealt = this.localRound !== s.round || !sameList(this.localTray, s.trays[mine])

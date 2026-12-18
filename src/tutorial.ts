@@ -142,10 +142,17 @@ export function tutorial(back: () => void, play: () => void): void {
 
   function throwLesson() {
     render(`<p>Win by bringing your rival to zero HP. Control the zone longer to win gems and deal damage.</p>
+      <div class="practice-field">
+        <div class="practice-reserve" role="img" aria-label="CPU has eight dice left">
+          <span>CPU · 8 left</span>${game.trays[1].map(tile).join('')}
+        </div>
+        <div class="practice-lane rival"><b>CPU</b><span>No dice in play</span></div>
+        <div class="practice-lane local"><b>You</b><span class="practice-roll">No dice in play</span></div>
+      </div>
       <div class="tutorial-tray" role="group" aria-label="Practice tray">
         ${defaultTray.map((element, slot) => `<button type="button" data-slot="${slot}" aria-label="Throw ${element} die ${slot + 1}">${tile(element)}</button>`).join('')}
       </div>
-      <p class="tutorial-result" role="status">The zone starts neutral. Tap any die to take control.</p>
+      <p class="tutorial-result" role="status">The zone starts neutral. The top row shows what the CPU has left. Tap any die in your tray.</p>
       <div class="tutorial-actions"></div>`)
     for (const [slot, element] of defaultTray.entries()) {
       on(
@@ -154,7 +161,9 @@ export function tutorial(back: () => void, play: () => void): void {
           if (!throwPractice(0, slot, low)) return
           sound.cue('throw')
           const selected = get<HTMLButtonElement>(`button[data-slot="${slot}"]`, panel)
-          selected.innerHTML = die(element, scores(game)[0])
+          const roll = get('.practice-roll', panel)
+          roll.innerHTML = die(element, scores(game)[0]) + '<strong>You control the zone</strong>'
+          get('.practice-field', panel).classList.add('claimed')
           selected.setAttribute('aria-label', `${element} rolled ${scores(game)[0]}, slot spent`)
           selected.classList.add('spent')
           for (const option of panel.querySelectorAll<HTMLButtonElement>('button[data-slot]'))
@@ -164,6 +173,18 @@ export function tutorial(back: () => void, play: () => void): void {
             button('next', 'Next lesson'),
             'next',
           )
+          if (!motionReduced()) {
+            const from = selected.getBoundingClientRect()
+            const landed = get('.tutorial-die', roll)
+            const to = landed.getBoundingClientRect()
+            const dx = from.left + from.width / 2 - to.left - to.width / 2
+            const dy = from.top + from.height / 2 - to.top - to.height / 2
+            landed.animate([
+              { transform: `translate(${dx}px,${dy}px) rotate(-105deg) scale(.8)`, opacity: .35 },
+              { transform: `translate(${dx * .24}px,-6px) rotate(-16deg) scale(1.09)`, offset: .7 },
+              { transform: 'none', opacity: 1 },
+            ], { id: 'practice-throw', duration: 540, easing: 'cubic-bezier(.22,.63,.36,1)' })
+          }
           next()
         },
         panel,
@@ -312,7 +333,7 @@ export function tutorial(back: () => void, play: () => void): void {
 
   function gemLesson() {
     placeFirstGem('grant-generic')
-    render(`<p>Each second goes to the higher total. Ties earn nothing. After ten seconds the gem shows who won. A dash means nobody led.</p>
+    render(`<p>Each second goes to the higher total. Ties earn nothing. After ten seconds, look for You, CPU or Tie on the gem. A dash means nobody led.</p>
       <div class="tutorial-gem">
         <span class="tutorial-sigil">${icon('grant-generic')}</span>
         <span>Generic die</span>

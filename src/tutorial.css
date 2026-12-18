@@ -167,9 +167,59 @@ dialog:has(.tutorial) #heading:focus {
     inset 0 1px #0803006c;
 }
 
-.tutorial .spent .tutorial-die {
-  animation: lesson-settle 0.42s var(--out) both;
+.tutorial .spent .tile {
+  opacity: .13;
+  filter: grayscale(1);
 }
+
+.practice-field {
+  --felt: #806f5c2e;
+  background: radial-gradient(ellipse, var(--felt), transparent 72%);
+}
+
+.practice-reserve, .practice-lane, .practice-roll {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.practice-reserve {
+  justify-content: flex-end;
+  gap: 2px;
+  color: #ffdab1;
+  font: 700 13px/1.1 var(--body);
+  white-space: nowrap;
+}
+.practice-reserve span:first-child { margin-right: 4px }
+.practice-reserve .tile { width: clamp(16px, 5.2vw, 22px); flex-shrink: 1 }
+.practice-lane {
+  position: relative;
+  min-height: 38px;
+  justify-content: center;
+  font: 500 14px/1 var(--body);
+  color: var(--lesson-note);
+}
+.practice-lane b {
+  position: absolute;
+  left: 0;
+  color: #ffc499;
+  font-size: 13px;
+  text-transform: uppercase;
+}
+.practice-lane.local {
+  border-top: 1px solid;
+  border-image: linear-gradient(90deg, transparent, var(--lesson-rim), transparent) 1;
+  background: radial-gradient(ellipse, #15656488, transparent 72%);
+  background-size: 100% 0%;
+  background-position: center;
+  background-repeat: no-repeat;
+  transition: background-size .52s var(--out);
+}
+.claimed .practice-lane.local { background-size: 100% 125% }
+.practice-lane.local b, .practice-roll strong { color: #abeadf }
+.practice-roll .tutorial-die { z-index: 1 }
+.practice-roll strong { font: italic 600 clamp(14px, 4vw, 18px)/1 var(--serif) }
+
 
 @keyframes lesson-settle {
   from {

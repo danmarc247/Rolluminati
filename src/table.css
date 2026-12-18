@@ -620,7 +620,7 @@
     translate: 0 var(--lift, 10px);
   }
 }
-.board .slot .tile {
+.board .slot:where(:not([data-seated])) .tile {
   animation: seat-tile 0.89s calc(0.48s + var(--position, 0) * 75ms) var(--out) backwards;
 }
 .board.live .slot[data-granted] .tile {
@@ -644,7 +644,7 @@
     scale: 1;
   }
 }
-.board .slot small {
+.board .slot:where(:not([data-seated])) small {
   animation: caption-on 0.74s calc(0.66s + var(--position, 0) * 75ms) var(--out) backwards;
 }
 @keyframes caption-on {

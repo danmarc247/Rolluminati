@@ -617,8 +617,6 @@
   transition:
     filter 0.32s ease,
     transform 0.52s var(--out);
-  animation: deal 0.55s both var(--out);
-  animation-delay: calc(var(--position, 0) * 45ms);
 }
 .slot small {
   font-size: clamp(12px, 1.8dvh, 16px);

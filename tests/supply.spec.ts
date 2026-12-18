@@ -312,12 +312,46 @@ for (const reduced of [true, false]) {
     await page.setViewportSize({ width: 320, height: 568 })
     await openSaved(page, createGame([defaultTray, defaultTray], six))
     const result = await page.locator('#sort-hand').evaluate(button => {
+      if (!(button instanceof HTMLButtonElement)) throw new Error("Missing sort button")
       button.click()
       button.click()
       const slots = [...document.querySelectorAll('.tray .slot')]
       const count = (node: Element) => node.getAnimations().filter(a => a.id === 'hand-sort').length
-      return slots.map(slot => [count(slot), count(slot.querySelector('.tile')!)])
+      return slots.map(slot => {
+        const tile = slot.querySelector('.tile')!
+        const caption = slot.querySelector('small')!
+        return [count(slot), count(tile), Number(getComputedStyle(tile).opacity) > .5,
+          Number(getComputedStyle(caption).opacity) > .5]
+      })
     })
-    expect(result).toEqual(Array(8).fill([0, reduced ? 0 : 1]))
+    expect(result).toEqual(Array(8).fill([0, reduced ? 0 : 1, true, true]))
   })
 }
+
+test('sorting brings remaining dice into reach and a throw keeps the next tap stable', async ({page}) => {
+  await page.setViewportSize({width:320, height:568})
+  const state = createGame([defaultTray, defaultTray], six)
+  state.spent[0] = [0,1,2,3,4,5]
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  advance(state, 3000, six)
+  await openSaved(page, state)
+  const sort = page.locator('#sort-hand')
+  const dice = page.locator('.tray .slot')
+  const order = () => dice.evaluateAll(nodes => nodes.map(n => Number(n.getAttribute('data-slot'))))
+  await sort.press('Enter')
+  expect(await order()).toEqual([6,7,0,1,5,2,3,4])
+  await expect(dice.first()).toHaveAccessibleName('Throw water die 1')
+  await expect(dice.nth(1)).toBeInViewport({ratio: 1})
+  await page.keyboard.press('1')
+  await page.clock.runFor(100)
+  await expect(dice.first()).toBeDisabled()
+  await expect(dice.nth(1)).toBeEnabled()
+  expect(await order()).toEqual([6,7,0,1,5,2,3,4])
+  await sort.press('Enter')
+  expect(await order()).toEqual([0,1,2,3,4,5,6,7])
+  await sort.press('Enter')
+  await expect(dice.first()).toHaveAccessibleName('Throw grass die 1')
+  await expect(dice.first()).toBeInViewport({ratio: 1})
+  await expect(dice.first()).toBeEnabled()
+  if (process.env.HAND_SHOTS) await page.screenshot({path:'.cache/last153-'+test.info().project.name+'.png'})
+})

@@ -188,6 +188,9 @@ export class Board {
       sort.setAttribute('aria-pressed', String(this.sorted))
       sort.ariaLabel = this.sorted ? 'Original dice order' : 'Sort dice by element'
       sort.textContent = this.sorted ? 'Original' : 'Sort dice'
+      // Reparenting can restart the delayed entrance in WebKit. Only a
+      // newly dealt button should get the staggered face and caption.
+      for (const slot of this.slots) slot.dataset.seated = ''
       this.orderHand()
       this.tray.scrollLeft = 0
       trace()
@@ -784,7 +787,7 @@ export class Board {
       this.trayResize.disconnect()
       this.trayResize.observe(this.tray)
       this.slots = buttons
-      this.orderHand()
+      this.orderHand(s.spent[mine])
       this.cooldowns = this.slots.map((slot) => get('b', slot))
     }
     const reserve = !live && !this.online && s.phase === 'play' && s.elapsed === 0 && s.spent[mine].length < 3
@@ -944,10 +947,15 @@ export class Board {
     }
   }
   private sorted = false
-  private orderHand() {
+  private orderHand(spent = this.localSpent) {
     const order = [...this.slots]
     if (this.sorted) {
-      const rank = (button: HTMLElement) => elements.findIndex(e => button.classList.contains(e))
+      // Only regroup on a deliberate sort or a new deal. Spending a die
+      // must never move another button into the path of a second tap.
+      const rank = (button: HTMLButtonElement) => {
+        const slot = Number(button.dataset.slot)
+        return (spent.includes(slot) ? elements.length : 0) + elements.indexOf(this.localTray[slot])
+      }
       order.sort((a, b) => rank(a) - rank(b))
     }
     // Keep visual, keyboard and screen-reader order identical. The slot on

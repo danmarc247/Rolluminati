@@ -67,8 +67,15 @@ export function flightContact(s: State) {
   const at = s.elapsed + roll.remain
   if (at >= (s.segment + 1) * segmentDuration) return
   const field = fieldAtLanding(s, at)
-  const target = field && counterTarget(field, roll.side, roll.element)
-  if (target) return { roll, target }
+  if (!field) return
+  const target = counterTarget(field, roll.side, roll.element)
+  if (target) return { source: roll, target }
+  // An incoming weak die loses a pip to its immediate neighbour. Only the
+  // incoming attacker can reach back through a chain of matching dice.
+  const neighbor = field.dice.at(-1)
+  if (neighbor && neighbor.side !== roll.side && beats(neighbor.element, roll.element)) {
+    return { source: neighbor, target: { id: null, element: roll.element } }
+  }
 }
 
 // Recommend a contact only if the target and chain will still be live when

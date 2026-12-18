@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, act, advance } from '../src/engine'
-import { defaultTray } from '../src/types'
-import { counterAdvice, missesRound, openingDie, usefulItem, waitingAdvice } from '../src/hints'
+import { defaultTray, elements } from '../src/types'
+import { counterAdvice, flightContact, missesRound, openingDie, usefulItem, waitingAdvice } from '../src/hints'
 
 const six = () => 0.99
 const setup = () =>
@@ -114,4 +114,31 @@ test('Void advice accounts for the shared queue and the last millisecond before 
   assert.equal(missesRound(queued), false)
   assert.ok(act(queued, 1, {type:'throw', slot: 1}))
   assert.equal(missesRound(queued), true)
+})
+
+test('flight hints match actual pip loss for every ordered pair and either thrower', () => {
+  for (const side of [0,1] as const) {
+    for (let first = 0; first < elements.length; first++) {
+      for (let incoming = 0; incoming < elements.length; incoming++) {
+        const s = setup()
+        for (const tray of s.trays) tray[5] = 'generic'
+        assert.ok(act(s, side === 0 ? 1 : 0, {type:'throw', slot:first}, six))
+        advance(s, 2700, six)
+        assert.ok(act(s, side, {type:'throw', slot:incoming}, six))
+        assert.equal(flightContact(s), undefined)
+        advance(s, 550, six)
+        const snapshot = structuredClone(s)
+        const contact = flightContact(s)
+        assert.deepEqual(s, snapshot)
+        advance(s, 750, six)
+        assert.equal(s.dice.length, 2)
+        const damaged = s.dice.find(d => d.value === 5)
+        assert.equal(!!contact, !!damaged)
+        if (!contact || !damaged) continue
+        assert.equal(contact.target.element, damaged.element)
+        assert.equal(contact.target.id, damaged.side === side ? null : damaged.id)
+        assert.notEqual(contact.source.side, damaged.side)
+      }
+    }
+  }
 })

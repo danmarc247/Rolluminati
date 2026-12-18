@@ -60,7 +60,9 @@ export class TableGuide {
     const flight = active ? flightContact(s) : undefined
     const contact = flight?.target ?? (next ? counter?.target : undefined)
     const recipient = contact
-      ? this.zone.querySelector<HTMLElement>(`.landing[data-id="${contact.id}"]`) ?? undefined
+      ? this.zone.querySelector<HTMLElement>(
+          contact.id === null ? '.in-air .landing' : `.landing[data-id="${contact.id}"]`,
+        ) ?? undefined
       : undefined
     if (this.recipient !== recipient) {
       this.recipient?.classList.remove('counter-recipient')
@@ -69,13 +71,13 @@ export class TableGuide {
       recipient?.setAttribute('aria-details', this.note.id)
       this.recipient = recipient
     }
-    const face = flight?.roll.element ?? (index === undefined ? '' : s.trays[side][index])
+    const face = flight?.source.element ?? (index === undefined ? '' : s.trays[side][index])
     let message = advice ? waitMessages[advice] : ''
     if (contact) message = `${capitalize(face)} counters ${capitalize(contact.element)}.`
     else if (next) message = `Try ${capitalize(face)} to start.`
     if (flight && contact) {
-      const owner = flight.roll.side === side ? 'Your' : 'Their'
-      const other = flight.roll.side === side ? 'their' : 'your'
+      const owner = flight.source.side === side ? 'Your' : 'Their'
+      const other = flight.source.side === side ? 'their' : 'your'
       message = `${owner} ${capitalize(face)} → ${other} ${capitalize(contact.element)} −1`
     }
     const changed = this.message !== message

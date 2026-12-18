@@ -70,6 +70,8 @@ Each settled gem shows **You**, **CPU** (or **Rival**), **Tie**, or **–** for 
 
 A landing die makes contact with the die beside it. Opposing dice at any adjacent boundary can apply one pip of damage in the direction of the matchup. The die that lands can therefore take the hit. An incoming die can also attack the enemy at the far end of a contiguous friendly chain of the same element. A different friendly element or Generic breaks the chain. Generic neither deals nor receives elemental damage.
 
+**Reading the glow.** With hints on, the glow marks the die about to lose a pip. Read the arrow from attacker to target. “Their Fire → your Grass −1” means your Grass loses one pip, even if it is still in the air.
+
 **Dillon’s example.** With only Grass 1 in the zone, any opposing Fire roll removes it and takes control. Against Grass 2, Fire reduces it to 1. Fire 1 leaves the zone neutral, and Fire 2–6 takes it. Against Generic 2, Fire 1 loses the comparison and both dice retain their values. Void still clears Generic.
 
 Resolve the incoming die's contact and chain reach before checking older adjacent pairs from left to right. A die knocked down to zero cannot attack during the remaining checks. Each attacker can damage the same target once. A second attacker can still take another pip from that target. A die with zero pips leaves the board and is already spent. Newly exposed pairs can make contact on a subsequent landing.

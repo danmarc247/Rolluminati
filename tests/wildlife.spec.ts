@@ -7,6 +7,7 @@ declare global {
   interface Window {
     wildlifeTakes: WildlifeTake[]
     wildlifeRequests: string[]
+    wildlifeStops: { file: string; seconds: number }[]
   }
 }
 
@@ -16,6 +17,7 @@ async function probeWildlife(page: Page) {
   await page.addInitScript(() => {
     window.wildlifeTakes = []
     window.wildlifeRequests = []
+    window.wildlifeStops = []
     const encoded = new WeakMap<ArrayBuffer, string>()
     const decoded = new WeakMap<AudioBuffer, string>()
     const sinks = new WeakMap<AudioContext, GainNode>()
@@ -64,6 +66,12 @@ async function probeWildlife(page: Page) {
         if (file) decoded.set(sample, file)
         return sample
       })
+    }
+    const stop = AudioBufferSourceNode.prototype.stop
+    AudioBufferSourceNode.prototype.stop = function (when = 0) {
+      const file = this.buffer && decoded.get(this.buffer)
+      if (file) window.wildlifeStops.push({file, seconds: when - this.context.currentTime})
+      return stop.call(this, when)
     }
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
@@ -222,4 +230,69 @@ test('nine hare previews use distinct gentle recordings even with a repeated ran
   expect(new Set(recordings).size).toBe(9)
   expect(recordings).not.toContain(9)
   expect(recordings).not.toContain(17)
+})
+
+test('a selection fades an idle animal and its voice yields to the next scene', async ({page}) => {
+  await probeWildlife(page)
+  await openCast(page)
+  await page.evaluate(async url => {
+    const {sound}: typeof import('../src/sound') = await import(url)
+    sound.whisper(3)
+  }, '/src/sound.ts')
+  await expectTake(page,1,3)
+  await cards(page).nth(2).press('Enter')
+  await expectTake(page,2,2)
+  await page.evaluate(async url => {
+    const {sound}: typeof import('../src/sound') = await import(url)
+    sound.whisper(0)
+    sound.stage('table')
+  }, '/src/sound.ts')
+  const stops = await page.evaluate(() => window.wildlifeStops)
+  expect(stops).toHaveLength(2)
+  expect(stops[0].file).toMatch(/^animal-3/)
+  expect(stops[0].seconds).toBeCloseTo(.14,1)
+  expect(stops[1].file).toMatch(/^animal-2/)
+  expect(stops[1].seconds).toBeCloseTo(.26,1)
+  expect(await takes(page)).toHaveLength(2)
+})
+
+test('a pending idle gesture cannot speak over a deliberate selection', async ({page}) => {
+  await probeWildlife(page)
+  await openCast(page)
+  await page.clock.fastForward(10_000)
+  await page.evaluate(async url => {
+    const {sound}: typeof import('../src/sound') = await import(url)
+    sound.whisper(3, {accent:'quiet', peakMs:2400, active:() => {
+      document.body.dataset.pendingCall = 'ready'
+      return true
+    }})
+  }, '/src/sound.ts')
+  await expect(page.locator('body')).toHaveAttribute('data-pending-call','ready')
+  await cards(page).nth(1).press('Enter')
+  await expectTake(page,1,1)
+  await page.clock.runFor(2500)
+  expect(await takes(page)).toHaveLength(1)
+})
+
+test('theme changes and effects mute release active calls without suppressing a fresh tap', async ({page}) => {
+  await probeWildlife(page)
+  await openCast(page)
+  const fox = cards(page).first()
+  await fox.press('Enter')
+  await expectTake(page,1,0)
+  await page.locator('#cast-sky').press('Enter')
+  await expect(page.locator('#cast-sky')).toHaveAccessibleName('Switch to night')
+  await fox.press('Enter')
+  await expectTake(page,2,0)
+  await page.evaluate(async url => {
+    const {sound}: typeof import('../src/sound') = await import(url)
+    sound.setEffects(false)
+    sound.setEffects(true)
+  }, '/src/sound.ts')
+  const stops = await page.evaluate(() => window.wildlifeStops)
+  expect(stops).toHaveLength(2)
+  expect(stops[0].seconds).toBeCloseTo(.26,1)
+  expect(stops[1].seconds).toBeCloseTo(.08,1)
+  await fox.press('Enter')
+  await expectTake(page,3,0)
 })

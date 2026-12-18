@@ -331,7 +331,9 @@ class Sound {
   private lastWhisper = -Infinity
   private foregroundBusyUntil = 0
   private wildlifeRotation = new WildlifeRotation()
-  private animalPreview?: { id: number; at: number; voice?: AudioBufferSourceNode; gain?: GainNode }
+  private animalPreview?: { id: number; at: number }
+  private wildlifeVoice?: { voice: AudioBufferSourceNode; gain: GainNode }
+  private wildlifeRequest = 0
   private buffers = new Map<CueAsset, Promise<AudioBuffer | undefined>>()
   private readyBuffers = new Map<CueAsset, AudioBuffer>()
   private decodedCueBytes = 0
@@ -455,6 +457,7 @@ class Sound {
     // Saving unrelated settings may reapply the current mode.
     if (this.day === day && this.coldTheme === undefined) return
     this.coldTheme = undefined
+    this.fadeWildlife()
     this.day = day
     this.closeEffectRoom()
     this.generation++
@@ -532,6 +535,7 @@ class Sound {
 
   stage(scene: SceneStage): void {
     const before = this.scoreScene()
+    if (this.currentScene !== scene) this.fadeWildlife()
     this.currentScene = scene
     if (scene === 'table') this.prepareChamber()
     this.sceneStarted = performance.now()
@@ -650,14 +654,15 @@ class Sound {
     else void this.warmSignals(context).then(play)
   }
 
-  previewAnimal(id: number): void {
-    if (id !== 0 && id !== 1 && id !== 2 && id !== 3) return
-    const { context, effectsBus, generation } = this
-    if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
-    const at = performance.now()
-    const previous = this.animalPreview
-    if (previous?.id === id && at - previous.at < 850) return
-    if (previous?.voice && previous.gain) {
+  // Idle gestures and deliberate previews share the same space in the mix.
+  // Fade the dry signal first so the short room reflection can decay naturally.
+  private fadeWildlife(duration = 0.26) {
+    this.wildlifeRequest++
+    const previous = this.wildlifeVoice
+    const context = this.context
+    this.wildlifeVoice = undefined
+    this.animalPreview = undefined
+    if (previous && context) {
       const time = context.currentTime
       const envelope = previous.gain.gain
       if (typeof envelope.cancelAndHoldAtTime === 'function') envelope.cancelAndHoldAtTime(time)
@@ -666,9 +671,20 @@ class Sound {
         envelope.cancelScheduledValues(time)
         envelope.setValueAtTime(level, time)
       }
-      envelope.linearRampToValueAtTime(0, time + 0.14)
-      previous.voice.stop(time + 0.14)
+      envelope.linearRampToValueAtTime(0, time + duration)
+      previous.voice.stop(time + duration)
     }
+  }
+
+  previewAnimal(id: number): void {
+    if (id !== 0 && id !== 1 && id !== 2 && id !== 3) return
+    const { context, effectsBus, generation } = this
+    if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
+    const at = performance.now()
+    const previous = this.animalPreview
+    if (previous?.id === id && at - previous.at < 850) return
+    this.fadeWildlife(0.14)
+    this.lastWhisper = at
     const request: NonNullable<Sound['animalPreview']> = { id, at }
     this.animalPreview = request
     this.animal(id, 0.29)
@@ -694,7 +710,7 @@ class Sound {
           const offset = (take % 10) * 2
           const { balance } = takeShape(sample.getChannelData(0), sample.sampleRate, offset)
           this.wildlifeRotation.played(id, take)
-          this.playWildlife(sample, offset, context.currentTime, wildlifeLevel(0.46, balance, id, take), context, effectsBus, request)
+          this.playWildlife(sample, offset, context.currentTime, wildlifeLevel(0.46, balance, id, take), context, effectsBus)
       })
       .catch(() => {})
   }
@@ -725,9 +741,11 @@ class Sound {
     const take = pool[Math.floor(Math.random() * pool.length)]
     const file = files[Math.floor(take / 10)]
     this.lastWhisper = now
+    const request = ++this.wildlifeRequest
     const scene = this.currentScene
     const day = this.day
     const eligible = () =>
+      this.wildlifeRequest === request &&
       this.generation === generation &&
       this.currentScene === scene &&
       this.day === day &&
@@ -764,7 +782,6 @@ class Sound {
     level: number,
     context: AudioContext,
     effectsBus: GainNode,
-    preview?: NonNullable<Sound['animalPreview']>,
   ): void {
     const voice = context.createBufferSource()
     voice.buffer = sample
@@ -783,10 +800,7 @@ class Sound {
     voice.connect(filter).connect(gain).connect(effectsBus)
     gain.connect(reflection).connect(wet).connect(effectsBus)
     voice.onended = () => {
-      if (preview) {
-        preview.voice = undefined
-        preview.gain = undefined
-      }
+      if (this.wildlifeVoice?.voice === voice) this.wildlifeVoice = undefined
       voice.disconnect()
       filter.disconnect()
       gain.disconnect()
@@ -796,10 +810,7 @@ class Sound {
       }, 100)
     }
     voice.start(time, offset, 2)
-    if (preview) {
-      preview.voice = voice
-      preview.gain = gain
-    }
+    this.wildlifeVoice = { voice, gain }
   }
 
   intensity(value: number): void {
@@ -1450,7 +1461,10 @@ class Sound {
 
   private syncEffects(): void {
     this.generation++
-    if (!this.effectsEnabled || !this.audible()) this.closeEffectRoom()
+    if (!this.effectsEnabled || !this.audible()) {
+      this.fadeWildlife(0.08)
+      this.closeEffectRoom()
+    }
     if (this.uiBus && this.context) {
       this.uiBus.gain.setTargetAtTime(this.uiEnabled() ? 0.45 : 0, this.context.currentTime, 0.018)
       if (!this.uiEnabled()) this.latchRequest++

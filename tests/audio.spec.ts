@@ -720,3 +720,33 @@ test('a live throw leaves the sky transition clear of incidental hover sounds', 
   await hover()
   expect(await controls(page)).toHaveLength(before + 1)
 })
+
+for (const theme of ['night', 'day'] as const) {
+  test(theme + ' chamber attack leaves room for the instrument before hover resumes', async ({ page }) => {
+    await probeControls(page)
+    await warmSettings(page, 'night')
+    if (theme === 'day') {
+      await page.locator('#eclipse').press('Enter')
+      await page.clock.fastForward(3700)
+    }
+    await page.locator('#solo').press('Enter')
+    await ready(page, theme)
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+    await page.clock.fastForward(4000)
+    const perform = (action: 'lead' | 'hover') => page.evaluate(async ({ url, action }) => {
+      const { sound }: typeof import('../src/sound') = await import(url)
+      if (action === 'lead') sound.accent(action)
+      else sound.control(action)
+    }, { url: '/src/sound.ts', action })
+    await perform('lead')
+    await expect.poll(() => page.evaluate(theme =>
+      window.audioProbe.plays.some(p => p.file.startsWith('chamber-' + theme + '-1.')), theme)).toBe(true)
+    const before = (await controls(page)).length
+    await page.clock.fastForward(200)
+    await perform('hover')
+    expect(await controls(page)).toHaveLength(before)
+    await page.clock.fastForward(150)
+    await perform('hover')
+    expect(await controls(page)).toHaveLength(before + 1)
+  })
+}

@@ -1089,6 +1089,12 @@ class Sound {
     void this.buffer(theme === 'day' ? 'day-start' : 'start', this.context)
   }
 
+  // Reserve the attack only once a recording is ready to sound. Late or
+  // cancelled decodes must not suppress the next gesture or UI detail.
+  private reserveAttack(milliseconds: number) {
+    this.foregroundBusyUntil = Math.max(this.foregroundBusyUntil, performance.now() + milliseconds)
+  }
+
   accent(call: Call, strength = 1): void {
     const { context, effectsBus } = this
     if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
@@ -1120,6 +1126,7 @@ class Sound {
         pan.disconnect()
       }
       source.start(0, cue.offset, slotSeconds)
+      this.reserveAttack(call === 'lead' || call === 'rival' || call === 'tie' ? 320 : 530)
     })
   }
 
@@ -1248,8 +1255,7 @@ class Sound {
     const level = calibration * requested
     if (level === 0) return
     if (name === 'throw' || name === 'counter') this.makeForegroundSpace()
-    if (name !== 'click' && name !== 'tick')
-      this.foregroundBusyUntil = Math.max(this.foregroundBusyUntil, performance.now() + 530)
+    if (name !== 'click' && name !== 'tick') this.reserveAttack(530)
     const source = context.createBufferSource()
     source.buffer = sample
     const output = name === 'click' || name === 'tick' ? (this.sceneUi ?? effectsBus) : effectsBus

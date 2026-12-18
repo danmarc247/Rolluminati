@@ -230,35 +230,53 @@ export function loadout(back: () => void, accepted = back, previous = prefs.tray
     back,
     'Eight dice · Five elements',
   )
-  function render() {
-    get('.edit-grid').innerHTML = draft
-      .map(
-        (e, i) =>
-          `<button aria-label="Slot ${i + 1}, ${e}" aria-pressed="${i === selected}">${tile(e)}</button>`,
-      )
-      .join('')
-    many('.edit-grid button').forEach(
-      (b, i) =>
-        (b.onclick = () => {
-          selected = i
-          render()
-          many('.edit-grid button')[i].focus()
-        }),
-    )
-    showMatchup(get('.matchup'), draft[selected])
-    get('#slot-label').textContent = `Slot ${selected + 1} · ${draft[selected]}`
+  const guide = get('.matchup', panel)
+  const grid = get('.edit-grid', panel)
+  const label = get('#slot-label', panel)
+  const slots = draft.map((_, i) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.onclick = () => {
+      selected = i
+      render()
+      button.focus()
+    }
+    grid.append(button)
+    return button
+  })
+  function render(preview = draft[selected]) {
+    // Preserve the brass shimmer and focus on every unchanged slot.
+    slots.forEach((button, i) => {
+      const die = draft[i]
+      if (button.dataset.element !== die) {
+        button.dataset.element = die
+        button.setAttribute('aria-label', `Slot ${i + 1}, ${die}`)
+        button.innerHTML = tile(die)
+      }
+      button.setAttribute('aria-pressed', String(i === selected))
+    })
+    showMatchup(guide, preview)
+    label.textContent = `Slot ${selected + 1} · ${draft[selected]}`
   }
   render()
   elements.forEach((e) => {
-    const pick = get('[data-pick="' + e + '"]')
-    const preview = () => showMatchup(get('.matchup'), e)
+    const pick = get('[data-pick="' + e + '"]', panel)
+    const preview = () => showMatchup(guide, e)
     pick.onfocus = preview
-    pick.onpointerenter = preview
+    pick.onblur = () => showMatchup(guide, draft[selected])
+    pick.onpointerenter = event => {
+      if (event.pointerType !== 'touch') preview()
+    }
+    pick.onpointerleave = event => {
+      if (event.pointerType === 'touch') return
+      const activePick = document.activeElement?.getAttribute('data-pick')
+      const focused = elements.find(element => activePick === element)
+      showMatchup(guide, focused ?? draft[selected])
+    }
     pick.onclick = () => {
       draft[selected] = e
       selected = (selected + 1) % draft.length
-      render()
-      preview()
+      render(e)
     }
   })
   on('#reset', () => {

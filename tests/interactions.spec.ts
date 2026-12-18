@@ -73,7 +73,10 @@ test('the Atelier navigates five covers with arrow keys and exposes portrait exp
   const firstPosition = await counter.innerText()
   const visited = new Set([await plate.innerText()])
   for (let i = 0; i < 4; i++) {
+    const previous = await plate.innerText()
     await next.press('ArrowRight')
+    // The title belongs to the displayed print until its replacement decodes.
+    await expect(plate).not.toHaveText(previous)
     const title = await plate.innerText()
     expect(visited.has(title)).toBe(false)
     visited.add(title)

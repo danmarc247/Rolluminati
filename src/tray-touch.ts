@@ -8,7 +8,7 @@ export function guardTraySwipes(tray: HTMLElement) {
     if (!event.isPrimary) return
     suppressUntil = 0
     const mouse = event.pointerType === 'mouse' && event.button === 0 && tray.scrollWidth > tray.clientWidth
-    drag = mouse || event.pointerType === 'touch'
+    drag = mouse || event.pointerType === 'touch' || event.pointerType === 'pen'
       ? { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, mouse, start: mouse ? tray.scrollLeft : 0 }
       : undefined
   }, { passive: true })
@@ -24,7 +24,11 @@ export function guardTraySwipes(tray: HTMLElement) {
     }
     const dx = Math.abs(event.clientX - drag.x)
     const dy = Math.abs(event.clientY - drag.y)
-    if (!drag.moved && dx >= 12 && dx > dy) {
+    // With pan-x, an off-axis swipe may never receive pointercancel.
+    // Keep a circular tap tolerance even if the finger returns to the die.
+    // Mouse capture still belongs only to horizontal scrolling.
+    const dragged = drag.mouse ? dx >= 12 && dx > dy : dx * dx + dy * dy >= 12 * 12
+    if (!drag.moved && dragged) {
       drag.moved = true
       // Capture only after committing to a drag. A stationary click still
       // belongs to the original button, even when its art is the target.

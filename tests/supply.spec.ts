@@ -307,10 +307,19 @@ test('a short tray swipe cannot spend a die or swallow the next tap', async ({ p
   const finger = { pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: box.x + 12, clientY: box.y + 20 }
   // Deliberately deliver a compatibility click even after cancellation. A
   // normal browser pan may omit this event, which would mask a regression.
-  for (const end of ['pointerup', 'pointercancel']) {
-    await die.dispatchEvent('pointerdown', finger)
-    if (end === 'pointerup') await die.dispatchEvent('pointermove', { ...finger, clientX: finger.clientX + 18 })
-    await die.dispatchEvent(end, finger)
+  for (const [pointerType, dx, dy, end] of [
+    ['touch', 18, 0, 'pointerup'],
+    ['touch', 0, 0, 'pointercancel'],
+    ['touch', 0, 18, 'pointerup'],
+    ['touch', 9, 9, 'pointerup'],
+    ['pen', 18, 0, 'pointerup'],
+  ] as const) {
+    const start = {...finger, pointerType}
+    await die.dispatchEvent('pointerdown', start)
+    if (end === 'pointerup') await die.dispatchEvent('pointermove', {
+      ...start, clientX: start.clientX + dx, clientY: start.clientY + dy,
+    })
+    await die.dispatchEvent(end, start)
     await die.dispatchEvent('click', { detail: 1 })
     await expect(tray.locator('.away')).toHaveCount(0)
   }

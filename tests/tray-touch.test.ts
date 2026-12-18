@@ -42,3 +42,14 @@ test('only the active touch can mark a swipe, including movement on release', ()
   send('pointerup', 9, { pointerType: 'mouse', clientX: 10 })
   assert.ok(send('click', 10))
 })
+
+test('touch and pen drift use a circular tap tolerance, including release-only movement', () => {
+  for (const pointerType of ['touch', 'pen']) {
+    const send = gesture()
+    for (const [x, y, tap] of [[0,-12,false],[-9,9,false],[8,8,true],[0,11,true],[12,0,false],[0,0,true]] as const) {
+      send('pointerdown', 1, {pointerType})
+      assert.ok(send('pointerup', 2, {pointerType, clientX:40+x, clientY:40+y}))
+      assert.equal(send('click', 3), tap)
+    }
+  }
+})

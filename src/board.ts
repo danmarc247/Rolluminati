@@ -450,7 +450,11 @@ export class Board {
         if (e.contact && e.amount !== undefined) {
           const { from, to } = e.contact
           const title = (element: string) => element[0].toUpperCase() + element.slice(1)
-          say(`${local ? 'Your' : 'Their'} ${title(from)} → ${local ? 'their' : 'your'} ${title(to)}  ${e.amount + 1}→${e.amount}`)
+          const source = (local ? 'Your ' : 'Their ') + title(from)
+          const target = (local ? 'their ' : 'your ') + title(to)
+          say(e.amount === 0
+            ? `${source} removed ${target}`
+            : `${source} → ${target}  ${e.amount + 1}→${e.amount}`)
           this.flashes.classList.add('exchange')
         } else say((local ? 'Counter' : 'Countered') + ' · −1 pip')
         break

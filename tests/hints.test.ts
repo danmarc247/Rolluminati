@@ -214,3 +214,28 @@ test('a silver shield is explained only for a live, otherwise effective contact'
     assert.equal(flightShield(snapshot), undefined)
   }
 })
+
+test('one-pip removal forecasts match real landings for both sides and all elemental pairs', () => {
+  const one = () => 0.01
+  let removals = 0
+  for (const side of [0, 1] as const) {
+    for (let first = 0; first < 5; first++) {
+      for (let second = 0; second < 5; second++) {
+        const s = setup()
+        act(s, side === 0 ? 1 : 0, { type: 'throw', slot: first }, one)
+        advance(s, 2700, one)
+        act(s, side, { type: 'throw', slot: second }, one)
+        advance(s, 550, one)
+        const forecast = structuredClone(flightContact(s))
+        advance(s, 750, one)
+        assert.equal(forecast?.target.value === 1, s.dice.length === 1)
+        if (!forecast) continue
+        removals++
+        assert.equal(s.dice[0].side, forecast.source.side)
+        assert.equal(s.dice[0].element, forecast.source.element)
+        assert.equal(s.events.at(-1)?.contact?.to, forecast.target.element)
+      }
+    }
+  }
+  assert.equal(removals, 20)
+})

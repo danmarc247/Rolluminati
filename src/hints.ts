@@ -78,7 +78,7 @@ export function flightContact(s: State) {
   // incoming attacker can reach back through a chain of matching dice.
   const neighbor = field.dice.at(-1)
   if (neighbor && neighbor.side !== roll.side && beats(neighbor.element, roll.element)) {
-    return { source: neighbor, target: { id: null, element: roll.element } }
+    return { source: neighbor, target: { id: null, element: roll.element, value: roll.rolled } }
   }
 }
 

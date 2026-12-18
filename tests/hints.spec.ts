@@ -554,3 +554,26 @@ test('a healing gem shows its capped gain on the rival while the player takes da
   await expect(lead).toHaveCSS('opacity', '1')
 
 })
+
+for (const incoming of [false, true]) {
+  test(`last pip explains removal of ${incoming ? 'incoming' : 'settled'} Grass on a narrow phone`, async ({page}) => {
+    await page.setViewportSize({width:320, height:568})
+    const one = () => 0.01
+    const state = createGame([defaultTray, defaultTray], one)
+    act(state, incoming ? 1 : 0, {type:'throw', slot:incoming ? 1 : 2}, one)
+    advance(state, 2700, one)
+    act(state, incoming ? 0 : 1, {type:'throw', slot:incoming ? 2 : 1}, one)
+    advance(state, 550, one)
+    state.spent[1] = defaultTray.map((_, i) => i)
+    await resumeCounter(page, state)
+    await page.clock.runFor(100)
+    await expect(page.locator('#opening-tip')).toHaveText('Their Fire removes your Grass')
+    await expect(page.locator('.mine .counter-recipient')).toHaveCount(1)
+    await page.clock.runFor(800)
+    await expect(page.locator('.mine .landing')).toHaveCount(0)
+    const result = page.locator('#flash')
+    await expect(result).toHaveText('Their Fire removed your Grass')
+    expect(await result.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+    if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/last-pip-'+test.info().project.name+'.png'})
+  })
+}

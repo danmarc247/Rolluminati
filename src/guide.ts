@@ -83,12 +83,14 @@ export class TableGuide {
     }
     const face = flight?.source.element ?? (index === undefined ? '' : s.trays[side][index])
     let message = advice ? waitMessages[advice] : ''
-    if (contact) message = `${capitalize(face)} counters ${capitalize(contact.element)}.`
+    if (contact) message = `${capitalize(face)} ${contact.value === 1 ? 'removes' : 'counters'} ${capitalize(contact.element)}.`
     else if (next) message = `Try ${capitalize(face)} to start.`
     if (flight && contact) {
       const owner = flight.source.side === side ? 'Your' : 'Their'
       const other = flight.source.side === side ? 'their' : 'your'
-      message = `${owner} ${capitalize(face)} → ${other} ${capitalize(contact.element)} −1`
+      const source = owner + ' ' + capitalize(face)
+      const target = other + ' ' + capitalize(contact.element)
+      message = contact.value === 1 ? `${source} removes ${target}` : `${source} → ${target} −1`
     }
     // Keep the explanation readable after the glow ends. Use duel time so
     // pauses freeze the hold, and a new hint or throw takes priority.

@@ -24,7 +24,7 @@ const heading = panel + ' #heading'
 const actions = panel + ' .action, ' + panel + ' .text-btn'
 const modalCopy = [heading, panel + ' .eyebrow', panel + ' p', actions].join(', ')
 const liveCopy =
-  '#round, #clock, #gem-label, #reward, .fighter .caption, .fighter > b, .total small, .total span, .total b, .dial b, #lead, #items strong, #items small, .tray .slot small, .carry sup'
+  '#round, #clock, #gem-label, #reward, .fighter .caption, .fighter > b, .total small, .total span, .total b, .dial b, #lead, #items strong, #items small, .carry sup'
 const wagerCopy =
   '.stake h2, .stake .eyebrow, .stake .vitals span, .bet-total, .bet-rolls span, .stake p, .stake small, .stake .choices button'
 
@@ -291,6 +291,32 @@ for (const viewport of [
       await page.clock.fastForward(2100)
       await expect(page.locator('.board')).toHaveClass(/\blive\b/)
       await measure('duel', liveCopy)
+      // A portrait hand can scroll. Probe each label in a position where
+      // its whole slot fits, and require coverage of every original index.
+      const tray = page.locator('.tray')
+      const count = await tray.locator('.slot').count()
+      expect(count).toBeGreaterThanOrEqual(8)
+      const checked = new Set<number>()
+      for (const end of [false, true]) {
+        const visible = await tray.evaluate((node, atEnd) => {
+          node.scrollLeft = atEnd ? node.scrollWidth : 0
+          const bounds = node.getBoundingClientRect()
+          return [...node.querySelectorAll('.slot')].flatMap((slot, index) => {
+            const rect = slot.getBoundingClientRect()
+            return rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1 ? [index] : []
+          })
+        }, end)
+        const indices = visible.filter(index => !checked.has(index))
+        if (indices.length) {
+          const label = end ? 'tray-end' : 'tray-start'
+          await measure(label, indices.map(i => `.tray .slot:nth-child(${i + 1}) small`).join(','))
+          expect(readings[label]).toHaveLength(indices.length)
+          indices.forEach(i => checked.add(i))
+        }
+        if (checked.size === count) break
+      }
+      expect(checked.size).toBe(count)
+      await tray.evaluate(node => { node.scrollLeft = 0 })
       await activate(page, '#table-menu')
       await expect(page.locator(heading)).toHaveText('Duel paused')
       await measure('pause', modalCopy)

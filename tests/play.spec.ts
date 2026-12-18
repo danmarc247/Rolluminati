@@ -271,3 +271,35 @@ test('a quick CPU safe strike stays readable until the player continues', async 
   await page.clock.fastForward(1100)
   await expect(page.locator('#clock')).toHaveText('0:49')
 })
+
+for (const steal of [false, true]) {
+  test('full inventory explains the missing prize before a ' + (steal ? 'steal' : 'stake'), async ({page}) => {
+    await page.setViewportSize({width:320,height:568})
+    const game = heldGem('wager', steal ? 1 : 0)
+    game.inventory[0] = ['void','charm']
+    advance(game, 200, low)
+    const damage = game.wager!.damage
+    if (steal) {
+      act(game, 1, {type:'wager'})
+      act(game, 1, {type:'roll'}, low)
+      act(game, 1, {type:'hold'})
+    }
+    await load(page,game)
+    const stake = page.locator('.stake')
+    await expect(stake).toContainText('Your inventory is full. You can’t keep the Healing Potion.')
+    await expect(stake).toBeInViewport({ratio:.99})
+    if (process.env.WAGER_CAPTURE) await page.screenshot({path:'.cache/full-'+steal+'-'+test.info().project.name+'.png'})
+    if (!steal) {
+      await expect(stake).toContainText(`Safe Strike guarantees ${damage} damage.`)
+      await expect(page.locator('#accept')).toHaveAccessibleDescription(/inventory is full/)
+      await tap(page,'r')
+    }
+    await expect(page.locator('#roll')).toHaveAccessibleDescription(/inventory is full/)
+    await tap(page,'r')
+    await expect(page.locator('#panel')).toContainText('Inventory full. The item was left behind.')
+    await page.locator('#wager-continue').press('Enter')
+    const saved = await snapshot(page)
+    expect(saved.inventory[0]).toEqual(['void','charm'])
+    expect(saved.hp).toEqual([100, steal ? 100 : 100 - damage])
+  })
+}

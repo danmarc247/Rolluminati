@@ -1112,20 +1112,28 @@ export class Board {
         : this.remoteName + ' decides'
       : mine
         ? steal
-          ? 'Steal the item'
+          ? full ? 'Your turn' : 'Steal the item'
           : 'Your roll'
         : this.remoteName + ' rolls'
+    const goal = full ? 'win the steal' : 'steal the item'
     const guide = offer
-      ? 'Match the target in up to three rolls to win the item and land the hit.'
+      ? full
+        ? `Match ${w.target} in up to three rolls for ${w.damage} damage. Miss and your rival can steal.`
+        : 'Match the target in up to three rolls to win the item and land the hit.'
       : afterBust
         ? mine
-          ? `${this.remoteName} went over. Match ${w.target} in up to three rolls to steal the item.`
-          : `You went over. ${this.remoteName} must match ${w.target} to steal the item.`
+          ? `${this.remoteName} went over. Match ${w.target} in up to three rolls to ${goal}.`
+          : `You went over. ${this.remoteName} must match ${w.target} to ${goal}.`
         : steal
           ? mine
-            ? `Beat ${w.bank} without going over ${w.target} to steal the item. You have up to three rolls.`
-            : `${this.remoteName} must beat ${w.bank} without going over ${w.target} to steal the item.`
-          : 'Match the target to win. Holding early, falling short, or going over gives your rival a chance to steal.'
+            ? `Beat ${w.bank} without going over ${w.target} to ${goal}. You have up to three rolls.`
+            : `${this.remoteName} must beat ${w.bank} without going over ${w.target} to ${goal}.`
+          : mine
+            ? 'Match the target to win. Holding early, falling short, or going over gives your rival a chance to steal.'
+            : `${this.remoteName} must match ${w.target}. If they hold or miss, you get a chance to steal.`
+    const prize = full
+      ? `${mine ? 'Your' : this.remoteName + '’s'} inventory is full. ${mine ? 'You' : 'They'} can’t keep the ${items[w.prize]}.`
+      : 'Prize · ' + items[w.prize]
     box.innerHTML = `<article class="stake" role="region" aria-label="Wager">
       <div class="vitals"><span>You · ${s.hp[this.me]} HP</span><span>${this.remoteName} · ${s.hp[this.enemy]} HP</span></div>
       <div class="eyebrow">${steal ? 'Steal attempt' : 'Item wager'}</div>
@@ -1133,17 +1141,17 @@ export class Board {
       <div class="bet-total">${offer ? '<span>Target</span> ' + w.target : total + ' <span>/ ' + w.target + '</span>'}</div>
       <div class="bet-rolls">${[0, 1, 2].map((i) => `<span class="${i === w.rolls.length - 1 ? 'fresh' : ''}">${w.rolls[i] || '·'}</span>`).join('')}</div>
       <p>${guide}</p>
-      <small>Prize · ${items[w.prize]}${full ? ' · ' + (mine ? 'Your' : this.remoteName + '’s') + ' inventory is full' : ''}</small>
+      <small id="wager-prize">${prize}</small>
       ${
         mine
           ? `<div class="choices">${
               offer
-                ? '<button id="accept" class="action primary">Wager</button><button id="cash" class="action">Safe Strike</button>'
-                : '<button id="roll" class="action primary">Roll</button>' +
+                ? '<button id="accept" aria-describedby="wager-prize" class="action primary">Wager</button><button id="cash" class="action">Safe Strike</button>'
+                : '<button id="roll" aria-describedby="wager-prize" class="action primary">Roll</button>' +
                   (steal
                     ? ''
                     : '<button id="hold" class="action" ' + (!total ? 'disabled' : '') + '>Hold</button>')
-            }</div><small>${offer ? 'Safe Strike deals ' + w.damage + ' HP damage without a prize.' : steal ? 'Neither duelist takes damage during the steal.' : 'A bust costs no HP.'}</small>`
+            }</div><small>${offer ? full ? `Safe Strike guarantees ${w.damage} damage.` : 'Safe Strike deals ' + w.damage + ' HP damage without a prize.' : steal ? 'Neither duelist takes damage during the steal.' : 'A bust costs no HP.'}</small>`
           : '<p>Waiting for your rival…</p>'
       }
     </article>`

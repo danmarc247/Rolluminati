@@ -139,3 +139,15 @@
   #panel .item-list .row { padding-block: 4px; min-height: 48px }
   #panel article:has(.item-list) #random-items { margin-block: 6px }
 }
+
+@media (orientation: portrait) {
+  .board .stake .choices:has(#cash) .action {
+    font-size: clamp(16px, 5vw, 23px);
+    padding-block: .21em 0;
+  }
+  .board .stake #wager-prize {
+    display: block;
+    margin-top: 5px;
+    text-wrap: balance;
+  }
+}

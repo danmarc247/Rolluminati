@@ -128,7 +128,10 @@ async function smoke(target) {
 
     await expect(page.locator('#mode')).toHaveAccessibleName('Game mode · Campaign')
     await page.locator('#edit-items').click()
-    await expect(page.locator('.stage-guide li')).toHaveCount(4)
+    const stageGuide = page.getByRole('dialog', { name: 'Stage items' })
+    await expect(stageGuide).toContainText('Start with a Lucky Charm.')
+    await expect(stageGuide).toContainText('Charm charges carry across rounds and challengers.')
+    await expect(stageGuide).toContainText('Equip up to two items')
     await page.locator('#done').click()
     await page.locator('#mode').click()
     await page.locator('#exhibition').click()

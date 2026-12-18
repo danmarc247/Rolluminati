@@ -19,6 +19,8 @@ Read [README.md](README.md) for run commands and [docs/ARCHITECTURE.md](docs/ARC
 
 ## Preview builds
 
+- Update AGENT_HANDOVER.md for every build. Start the newest note with a second-level heading matching the build number, for example `## Build 259`. Review the other three guides and run `npm run build:docs` before committing.
+
 - Advance `buildNumber` in `src/build.ts` before every release, including each push to `main`. The Pages workflow checks that the build number increased. Keep the saved-game format independent of this number. Verify the number in Settings on both the cover and the table before sharing the build. For each requested release, test the server and Pages editions, commit, push to `main`, watch the workflow and run `node scripts/check-pages.mjs` on the live site. See [Pages deployment](docs/SHARING.md#github-pages).
 
 ## Check the changed behavior

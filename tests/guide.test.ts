@@ -65,3 +65,11 @@ test('two scenarios cannot silently publish different pictures to the same path'
   process.env.PORTRAIT_STAGE = '.'
   assert.throws(() => capturePath('docs/screens/wait.png'), /Duplicate portrait capture/)
 })
+
+test('the handover has a current build note and links the three reference documents', () => {
+  const handover = readFileSync('AGENT_HANDOVER.md', 'utf8')
+  assert.ok(guides.includes('AGENT_HANDOVER.md'))
+  assert.equal(handover.match(/^## Build (\d+)$/m)?.[1], String(buildNumber),
+    'Update AGENT_HANDOVER.md with a note for the new build before refreshing the portraits.')
+  for (const path of ['README.md', 'RULES.md', 'RULE_ISSUES.md']) assert.ok(handover.includes('](' + path + ')'))
+})

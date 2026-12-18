@@ -1,8 +1,8 @@
 # Rolluminati
 
-*Portraits from build 258 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 259 · Firefox · 390 × 844* <!-- portraits -->
 
-**[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
+**[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Agent handover](AGENT_HANDOVER.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
 Rolluminati is a real-time elemental dice duel set in a Parisian salon. Begin a four-duel Campaign, pick a rival for a single Exhibition, or share a room code with a friend. The rebuild is designed for portrait phones first, with Firefox as the primary browser target and landscape and desktop layouts also supported.
 
@@ -269,7 +269,7 @@ npm run build:docs
 
 This builds the game, plays the [tutorial and setup](tests/illustrations.spec.ts), [live counter](tests/hints.spec.ts), [round recaps](tests/rounds.spec.ts) and [designer examples](tests/rule-issues.spec.ts) in Firefox, then runs the unit suite. The capture server uses port 5183. The command stays local and uses the current number in [build.ts](src/build.ts).
 
-For a capture-only pass use `npm run docs:shots`. Each pass starts in an empty staging directory. The [capture script](scripts/stamp-portraits.ts) checks the combined image links in this README, [RULES.md](RULES.md) and [RULE_ISSUES.md](RULE_ISSUES.md) against the fresh 390 × 844 PNGs before replacing the published pictures. It updates the three build captions and the guide fingerprint. Identical images can produce no Git diff.
+For a capture-only pass use `npm run docs:shots`. Each pass starts in an empty staging directory. The [capture script](scripts/stamp-portraits.ts) checks the combined image links in this README, [RULES.md](RULES.md) and [RULE_ISSUES.md](RULE_ISSUES.md) against the fresh 390 × 844 PNGs before replacing the published pictures. It also checks [AGENT_HANDOVER.md](AGENT_HANDOVER.md), updates all four build captions and writes the guide fingerprint. Add a new build note to the handover before running the build. Identical images can produce no Git diff.
 
 After capture, run `git diff --stat -- README.md RULES.md RULE_ISSUES.md docs/screens docs/issues` to review the whole set together. The build also tracks changes to the screenshot scripts themselves.
 
@@ -418,7 +418,7 @@ For a human playtest, exhaust one hand early. Watch whether the opponent spaces 
 
 The Playwright server runs in Vite test mode. Its final audio outputs are silent while the decoding, scheduling and gain controls still run. Use the ordinary development server for listening tests.
 
-### CPU playtest notebook · Build 256
+### CPU playtest notebook · Build 259
 
 Dillon reported rolling three ones, spending more dice to save the position and eventually running out. The CPU then let each die work almost to expiry. That quiet stretch was rewarding for the player in control. The open design question is whether the rival can read the resource trap early enough to avoid it.
 

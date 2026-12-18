@@ -17,7 +17,7 @@ import {
 import type { Difficulty, GameEvent, Gem, Item, Pair, Side, State } from './types'
 
 // Only presentation metadata. Never use these indexes to decide ownership.
-export type HandLayout = { slots: number[]; sortedOrder?: number[] }
+export type HandLayout = { slots: number[]; sortedOrder?: number[]; scrollFraction?: number }
 export type Snapshot = { state: State; hand?: HandLayout; cast: Pair<number>; level: Difficulty; campaign?: CampaignRun }
 
 const version = 4
@@ -405,10 +405,12 @@ function readHand(value: unknown, state: State): HandLayout | undefined {
     if (slot >= traySize && i < traySize && !state.spent[0].includes(i)) return
   }
   for (let bonus = traySize; bonus < size; bonus++) if (!slots.includes(bonus)) return
-  if (sortedOrder === undefined) return { slots }
+  const layout: HandLayout = { slots }
+  if (between(value.scrollFraction, 0, 1)) layout.scrollFraction = value.scrollFraction
+  if (sortedOrder === undefined) return layout
   if (!Array.isArray(sortedOrder) || sortedOrder.length !== slots.length ||
       new Set(sortedOrder).size !== slots.length || !sortedOrder.every(slot => slots.includes(slot))) return
-  return { slots, sortedOrder }
+  return { ...layout, sortedOrder }
 }
 
 export function parseSoloSnapshot(serialized: string | null, castSize: number): Snapshot | null {

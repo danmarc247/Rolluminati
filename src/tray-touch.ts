@@ -70,16 +70,20 @@ export function guardTraySwipes(tray: HTMLElement) {
 }
 
 // Keep practice and combat on the same brass position scale.
-export function trayTrack(tray: HTMLElement, track: HTMLElement, align?: () => void) {
+export function trayTrack(tray: HTMLElement, track: HTMLElement, align?: (fraction: number) => void) {
   const thumb = track.querySelector('i')!
   return () => {
     const { scrollLeft, scrollWidth, clientWidth } = tray
-    align?.()
+    // Use the same clamped position for the brass thumb and solo saves,
+    // including elastic overscroll on iOS.
+    const range = scrollWidth - clientWidth
+    const position = Math.max(0, Math.min(range, scrollLeft))
+    align?.(range > 0 ? position / range : 0)
     track.hidden = scrollWidth <= clientWidth
     if (track.hidden) return
     track.classList.toggle('more-left', scrollLeft > 1)
     track.classList.toggle('more-right', scrollWidth - clientWidth - scrollLeft > 1)
     thumb.style.width = 100 * clientWidth / scrollWidth + '%'
-    thumb.style.transform = 'translateX(' + 100 * Math.max(0, Math.min(scrollWidth - clientWidth, scrollLeft)) / clientWidth + '%)'
+    thumb.style.transform = 'translateX(' + 100 * position / clientWidth + '%)'
   }
 }

@@ -69,6 +69,7 @@ export class Board {
   private glowStrength = -1
   private surface: HTMLElement
   private traceBonuses: () => void
+  private scrollFraction = 0
   private trayResize: ResizeObserver
   private tray: HTMLElement
   private clock: HTMLElement
@@ -261,7 +262,8 @@ export class Board {
       track.classList.toggle('bonus-left', left)
       track.classList.toggle('bonus-right', right)
     }
-    const trace = trayTrack(this.tray, track, () => {
+    const trace = trayTrack(this.tray, track, fraction => {
+      this.scrollFraction = fraction
       this.traceBonuses()
       this.guide.alignHint()
     })
@@ -897,6 +899,10 @@ export class Board {
         this.tray.append(...order)
         this.numberHand(order)
       } else this.orderHand(s.spent[mine])
+      if (restored?.scrollFraction) {
+        this.scrollFraction = restored.scrollFraction
+        this.tray.scrollLeft = this.scrollFraction * (this.tray.scrollWidth - this.tray.clientWidth)
+      }
       this.cooldowns = this.slots.map((slot) => get('b', slot))
     }
     const reserve = !live && !this.online && s.phase === 'play' && s.elapsed === 0 && s.spent[mine].length < 3
@@ -1107,10 +1113,11 @@ export class Board {
   }
 
   handLayout(round: number): HandLayout | undefined {
-    if (round !== this.localRound || (!this.sorted && this.localTray.length === traySize)) return
-    const slots = this.traySlots.slice()
-    if (!this.sorted) return { slots }
-    return { slots, sortedOrder: Array.from(this.tray.children, button => Number(button.getAttribute('data-slot'))) }
+    if (round !== this.localRound || (!this.sorted && !this.scrollFraction && this.localTray.length === traySize)) return
+    const layout: HandLayout = { slots: this.traySlots.slice() }
+    if (this.scrollFraction) layout.scrollFraction = this.scrollFraction
+    if (this.sorted) layout.sortedOrder = Array.from(this.tray.children, button => Number(button.getAttribute('data-slot')))
+    return layout
   }
 
   private sorted = false

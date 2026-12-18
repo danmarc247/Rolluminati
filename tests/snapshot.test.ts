@@ -349,7 +349,10 @@ test('solo hand layout is optional and cannot hide, duplicate or manufacture dic
   assert.equal(legacy.hand,undefined)
   const slots = [0,1,2,3,4,5,6,8]
   const sortedOrder = slots.slice().reverse()
-  for (const hand of [{slots},{slots,sortedOrder}]) {
+  for (const scrollFraction of [-0.01,1.1,'1',null]) {
+    assert.deepEqual(parse({...saved,hand:{slots,sortedOrder,scrollFraction}})?.hand,{slots,sortedOrder})
+  }
+  for (const hand of [{slots},{slots,sortedOrder},{slots,scrollFraction:.45},{slots,sortedOrder,scrollFraction:1}]) {
     assert.deepEqual(parse({...saved,hand})?.hand,hand)
   }
   for (const hand of [

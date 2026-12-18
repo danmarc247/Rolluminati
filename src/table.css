@@ -790,6 +790,8 @@
   z-index: 3;
 }
 .board .lane.full .spot:before {
+  left: 0;
+  top: -2px;
   font-size: 10px;
 }
 .board .spot.latest .life {

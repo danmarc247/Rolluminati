@@ -181,6 +181,25 @@ for (const count of [4, 8]) for (const side of [0,1] as const) {
       await page.clock.runFor(48)
       if (process.env.LIFE_CAPTURE) await page.screenshot({path:`.cache/crowd-${count}-${side}-${width}-${test.info().project.name}.png`})
       await expect(lane.locator(".contact-loss")).toHaveCount(count)
+      // Numbers are pseudo-elements. Include their one-pixel brass rim.
+      const crowded = await lane.evaluate(row => {
+        const labels = Array.from(row.querySelectorAll('.life-seconds,.contact-loss,.element-tag'))
+        return Array.from(row.querySelectorAll('.spot')).flatMap(spot => {
+          const style = getComputedStyle(spot, '::before')
+          const rect = spot.getBoundingClientRect()
+          const x = rect.left + parseFloat(style.left)
+          const y = rect.top + parseFloat(style.top)
+          const w = parseFloat(style.width)
+          const h = parseFloat(style.height)
+          if (!Number.isFinite(w+h+x+y)) return ['missing roll number']
+          return labels.flatMap(label => {
+            const b = label.getBoundingClientRect()
+            return x-1 < b.right && x+w+1 > b.left && y-1 < b.bottom && y+h+1 > b.top
+              ? [spot.getAttribute('data-order') + ' touches ' + label.className] : []
+          })
+        })
+      })
+      expect.soft(crowded, String(width)).toEqual([])
       const clashes = await lane.evaluate(row => {
         const badges = Array.from(row.querySelectorAll('.life-seconds, .contact-loss'))
         const others = Array.from(document.querySelectorAll('.landing, .element-tag, .round-dial, .opponent-kit, .opening-note:not(:empty), .life-seconds, .contact-loss'))

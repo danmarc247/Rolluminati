@@ -1,3 +1,4 @@
+import { atlasColumns, atlasRows, dieLayout, faceSize } from './die-layout'
 import {
   CanvasTexture,
   DirectionalLight,
@@ -39,9 +40,6 @@ const enamel: Record<Element, string> = {
   generic: '#ffffff',
 }
 const pips = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]]
-const faceSize = 192
-const atlasColumns = 4
-const atlasRows = 2
 function carveFace(p: CanvasRenderingContext2D, element: Element, value: number) {
   p.fillStyle = enamel[element]
   p.fillRect(0, 0, faceSize, faceSize)
@@ -357,25 +355,7 @@ export function mountDice(host: HTMLElement) {
     const key = die.value || -die.rolled
     const existing = layouts.get(key)
     if (existing) return existing
-    const front = die.value || die.rolled
-    const side = front === 1 || front === 6 ? 2 : 1
-    const top = front === 3 || front === 4 ? 2 : 3
-    const faces = [side, 7 - side, top, 7 - top, die.value, 7 - front]
-    // Every die uses one atlas material, so all six sides render in one draw.
-    const layout = shape.clone()
-    const uv = layout.getAttribute('uv')
-    const inset = 0.5 / faceSize
-    for (const [index, group] of layout.groups.entries()) {
-      const tile = faces[index]
-      const column = tile % atlasColumns
-      const row = atlasRows - 1 - Math.floor(tile / atlasColumns)
-      for (let vertex = group.start; vertex < group.start + group.count; vertex++) {
-        const x = inset + uv.getX(vertex) * (1 - 2 * inset)
-        const y = inset + uv.getY(vertex) * (1 - 2 * inset)
-        uv.setXY(vertex, (column + x) / atlasColumns, (row + y) / atlasRows)
-      }
-    }
-    layout.clearGroups()
+    const layout = dieLayout(shape, die.value || die.rolled, die.value === 0)
     layouts.set(key, layout)
     return layout
   }

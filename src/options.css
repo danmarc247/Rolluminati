@@ -62,3 +62,11 @@
     gap: 0;
   }
 }
+
+/* Keep the keyboard ring inside the narrow margin around each brass mount. */
+:is(#panel-sky, #folio-sky, #close):focus-visible {
+  border-radius: 50%;
+  outline: 2px solid #ffda92;
+  outline-offset: 0;
+}
+#panel .options .playlist #track { display: inline-block }

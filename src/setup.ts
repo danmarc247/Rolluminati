@@ -79,9 +79,22 @@ function characterPreviews(cards: HTMLElement[], select: (id: number) => void): 
 function updateTitle() {
   const label = document.getElementById('track')
   if (!label) return
-  label.title = sound.title()
-  label.setAttribute('aria-label', label.title)
+  const control = get<HTMLButtonElement>('#next-track', panel)
+  const caption = get('small', control)
+  const title = sound.title()
+  const changed = label.title && label.title !== title
+  caption.textContent = prefs.music ? 'Now playing' : 'Music off · Play next'
+  control.ariaLabel = prefs.music ? 'Next track' : 'Turn music on and play next track'
+  control.setAttribute('aria-description', (prefs.music ? 'Now playing. ' : 'Selected. ') + title)
+  if (label.title === title) return
+  label.title = title
+  label.setAttribute('aria-label', title)
   label.textContent = sound.title(true)
+  if (changed && !motionReduced()) {
+    for (const effect of label.getAnimations()) if (effect.id === 'score-title') effect.cancel()
+    label.animate([{ opacity: .48, translate: '0 2px' }, { opacity: 1, translate: '0 0' }],
+      { id: 'score-title', duration: 450, easing: 'ease-out' })
+  }
 }
 window.addEventListener('rolluminati-track', updateTitle)
 
@@ -173,6 +186,7 @@ export function settings(back: () => void, gallery?: () => void, online = false)
         () => {
           prefs[key] = !prefs[key]
           save()
+          if (key === 'music') updateTitle()
           get(key === 'music' ? '#music-switch' : '#' + key, panel).setAttribute(
             'aria-checked',
             String(prefs[key]),

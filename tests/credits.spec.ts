@@ -98,3 +98,46 @@ test('credits returns to the opener after a viewport shrink, Escape or close but
     await expect(page.locator('#done')).toBeFocused()
   }
 })
+
+test('muted score discloses the next-track action and keeps its title through credits', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  await page.goto('/')
+  const track = page.locator('#track')
+  const next = page.locator('#next-track')
+  const music = page.locator('#music-switch')
+  await page.locator('#settings').press('Enter')
+  for (const day of [false,true]) {
+    if (day) await page.locator('#panel-sky').press('Enter')
+    await expect(next).toHaveAccessibleName('Next track')
+    const original = await track.getAttribute('title')
+    await expect(next).toHaveAccessibleDescription('Now playing. ' + original)
+    await music.press('Enter')
+    await expect(next).toHaveAccessibleName('Turn music on and play next track')
+    await expect(next.locator('small')).toHaveText('Music off · Play next')
+    await expect(next).toHaveAccessibleDescription('Selected. ' + original)
+    await page.locator('#credits').press('Enter')
+    await page.locator('#return').press('Enter')
+    await expect(next).toHaveAccessibleDescription('Selected. ' + original)
+    await expect(music).toHaveAttribute('aria-checked','false')
+    await next.press('Enter')
+    await expect(music).toHaveAttribute('aria-checked','true')
+    await expect(track).not.toHaveAttribute('title',original!)
+    await expect(next).toHaveAccessibleDescription('Now playing. ' + await track.getAttribute('title'))
+    await expect(next).toBeFocused()
+    await expect(page.locator('#done')).toBeInViewport({ratio:.99})
+  }
+})
+
+test('keyboard focus follows the round controls at the narrowest width', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  await page.goto('/')
+  await page.locator('#settings').press('Enter')
+  await page.locator('#credits').press('Enter')
+  for (const id of ['panel-sky','close']) {
+    const control = page.locator('#'+id)
+    await control.focus()
+    await expect(control).toHaveCSS('border-radius','50%')
+    await expect(control).toHaveCSS('outline-width','2px')
+    await expect(control).toBeInViewport({ratio:1})
+  }
+})

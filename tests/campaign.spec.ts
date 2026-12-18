@@ -239,7 +239,7 @@ test('the next Campaign round renews the stage item and preserves both fightersâ
 
 test('the mirror win unlocks Endless and a loss can save an escaped leaderboard name', async ({ page }) => {
   const run = stage(3)
-  const mirror = nextDamage(0, [['void'], []])
+  const mirror = nextDamage(0, [['void'], ['charm']])
   mirror.hp[0] = 41
   await setupPage(page, snapshot(run, mirror))
   await resume(page)
@@ -248,6 +248,20 @@ test('the mirror win unlocks Endless and a loss can save an escaped leaderboard 
   await expect(page.locator('#again')).toHaveText('Begin Endless')
   await press(page, '#again')
   await expect(dialog(page).locator('#heading')).toHaveText('Endless items')
+  // The finished mirror still displays its Void. The new draft starts empty.
+  const oldVoid = page.locator('#items [data-item="void"]')
+  const newVoid = dialog(page).locator('.item-list [data-item="void"]')
+  await expect(oldVoid).toHaveCount(1)
+  await expect(page.locator('.carry [data-item="charm"]')).toHaveCount(1)
+  await expect(newVoid).toHaveAttribute('aria-pressed', 'false')
+  await newVoid.press('Enter')
+  await expect(newVoid).toHaveAttribute('aria-pressed', 'true')
+  await press(page, '#panel [data-item="charm"]')
+  await expect(dialog(page).locator('[data-item="potion"]')).toBeDisabled()
+  await expect(oldVoid).not.toHaveAttribute('aria-pressed')
+  await newVoid.press('Enter')
+  await press(page, '#panel [data-item="charm"]')
+  await expect(dialog(page).locator('[data-item="potion"]')).toBeEnabled()
   await press(page, '#panel [data-item="potion"]')
   await press(page, '#panel #save')
   const endless = await save(page)

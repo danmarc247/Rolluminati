@@ -320,23 +320,29 @@ export function itemSelection(
   <button class="action primary" id="save">Save items</button>`,
     back,
   )
-  function render() {
-    items.forEach((item) => {
-      const b = get<HTMLButtonElement>('[data-item="' + item + '"]')
-      b.disabled = draft.length >= 2 && !draft.includes(item)
-      b.ariaPressed = String(draft.includes(item))
-      b.onclick = () => {
-        const index = draft.indexOf(item)
-        if (index >= 0) {
-          draft.splice(index, 1)
-          slots.splice(index, 1)
-        } else {
-          draft.push(item)
-          slots.push(null)
-        }
-        render()
+  // The completed board can still show either duelist’s items behind
+  // Endless setup. Only the buttons inside this editor own the draft.
+  const choices = items.map(item => {
+    const button = get<HTMLButtonElement>(`.item-list button[data-item="${item}"]`, panel)
+    button.onclick = () => {
+      const index = draft.indexOf(item)
+      if (index >= 0) {
+        draft.splice(index, 1)
+        slots.splice(index, 1)
+      } else {
+        draft.push(item)
+        slots.push(null)
       }
-    })
+      render()
+    }
+    return { item, button }
+  })
+  function render() {
+    for (const { item, button } of choices) {
+      const selected = draft.includes(item)
+      button.disabled = draft.length >= 2 && !selected
+      button.ariaPressed = String(selected)
+    }
   }
   render()
   on('#random-items', () => {
@@ -344,8 +350,8 @@ export function itemSelection(
     draft.splice(0, draft.length, ...random)
     slots.splice(0, slots.length, ...random.map(() => null))
     render()
-  })
-  on('#save', () => apply(draft, slots))
+  }, panel)
+  on('#save', () => apply(draft, slots), panel)
 }
 
 export function setup(online: boolean, home: () => void, replacing = false, initialCampaign = true) {

@@ -5,6 +5,7 @@ import { WebSocket, WebSocketServer } from 'ws'
 import { act, advance, createGame } from '../src/engine.ts'
 import { elements, items, trayLimit, traySize } from '../src/types.ts'
 import type { Action, Element, Item, Pair, Side, State } from '../src/types.ts'
+import type { RoomMessage } from '../src/room-protocol.ts'
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const codeLength = 6
@@ -35,6 +36,8 @@ type Room = {
   expires: number
   startsAt?: number
   lastTick: number
+  match: number
+  rematch: Pair<boolean>
   inventories: Pair<{ key: string, revision: number }>
   state?: State
 }
@@ -72,7 +75,7 @@ function wagerIdentity(state: State) {
   return wager ? [round, segment, wager.phase, wager.turn, wager.rolls.length].join(':') : null
 }
 
-function send(ws: WebSocket, message: object) {
+function send(ws: WebSocket, message: RoomMessage) {
   if (ws.readyState !== WebSocket.OPEN) return
   if (ws.bufferedAmount > 128 * 1024) {
     ws.terminate()
@@ -97,10 +100,12 @@ export function attachRooms(server: Server) {
   function publish(room: Room) {
     if (!room.state || !room.guest) return
     refreshInventories(room)
-    const update = {
+    const update: RoomMessage = {
       type: 'state', state: room.state,
       guards: {
-        items: room.inventories.map(inventory => inventory.revision),
+        match: room.match,
+        round: room.state.round,
+        items: [room.inventories[0].revision, room.inventories[1].revision],
         wager: wagerIdentity(room.state),
       },
     }
@@ -108,11 +113,28 @@ export function attachRooms(server: Server) {
     send(room.guest.ws, update)
   }
 
+  function setResultExpiry(room: Room, now: number) {
+    if (room.state?.phase !== 'over') return false
+    room.expires = now + resultLifetime
+    return true
+  }
+
   function updateClock(room: Room, now: number) {
-    if (!room.state || room.state.phase === 'over') return
+    if (!room.state) return false
     advance(room.state, now - room.lastTick)
     room.lastTick = now
-    if (room.state.winner !== null) room.expires = now + resultLifetime
+    return setResultExpiry(room, now)
+  }
+
+  function startMatch(room: Room, guest: Peer, now: number) {
+    room.match++
+    room.rematch = [false, false]
+    room.state = undefined
+    room.startsAt = now + countdown
+    room.expires = now + matchLifetime
+    const cast: Pair<number> = [room.host.animal, guest.animal]
+    send(room.host.ws, { type: 'start', cast })
+    send(guest.ws, { type: 'start', cast })
   }
 
   server.on('upgrade', (request, socket, head) => {
@@ -180,6 +202,7 @@ export function attachRooms(server: Server) {
           } while (rooms.has(code))
           const room: Room = {
             code, host: peer, expires: now + lobbyLifetime, lastTick: now,
+            match: 0, rematch: [false, false],
             inventories: [{ key: '', revision: 0 }, { key: '', revision: 0 }],
           }
           peer.room = room
@@ -196,22 +219,28 @@ export function attachRooms(server: Server) {
         peer.side = 1
         peer.animal = animal ?? 1
         peer.room = room
-        room.startsAt = now + countdown
-        room.expires = now + matchLifetime
         send(ws, { type: 'room', code, side: 1 })
-        const cast: Pair<number> = [room.host.animal, peer.animal]
-        send(room.host.ws, { type: 'start', cast })
-        send(ws, { type: 'start', cast })
+        startMatch(room, peer, now)
         return
       }
 
-      if (message.type !== 'action') return
       const room = peer.room
       if (room.expires <= now) return end(room, 'This room has expired.')
+      if (message.type === 'rematch') {
+        if (message.match !== room.match || room.state?.phase !== 'over' || room.state.winner !== null ||
+            !room.guest || room.host.ws.readyState !== WebSocket.OPEN || room.guest.ws.readyState !== WebSocket.OPEN) return
+        room.rematch[peer.side] = true
+        if (room.rematch[0] && room.rematch[1]) startMatch(room, room.guest, now)
+        return
+      }
+      if (message.type !== 'action') return
       const action = readAction(message.action)
       if (!room.state || room.state.phase === 'over' || !action) return
-      updateClock(room, now)
-      if (message.ifCurrent !== undefined && action.type !== 'throw') {
+      if (updateClock(room, now) || message.match !== room.match || message.round !== room.state.round) {
+        publish(room)
+        return
+      }
+      if (action.type !== 'throw') {
         refreshInventories(room)
         const guard = action.type === 'use' ? room.inventories[peer.side].revision : wagerIdentity(room.state)
         if (message.ifCurrent !== guard) {
@@ -219,9 +248,10 @@ export function attachRooms(server: Server) {
           return
         }
       }
-      const accepted = act(room.state, peer.side, action)
-      if (room.state.winner !== null) room.expires = now + resultLifetime
-      if (accepted || room.state.winner !== null) publish(room)
+      if (act(room.state, peer.side, action)) {
+        setResultExpiry(room, now)
+        publish(room)
+      }
     })
   })
 
@@ -233,6 +263,7 @@ export function attachRooms(server: Server) {
       } else if (room.guest && room.startsAt !== undefined && now >= room.startsAt) {
         if (!room.state) {
           room.state = createGame([room.host.tray, room.guest.tray], undefined, [room.host.inventory, room.guest.inventory])
+          room.state.privateDuel = true
           room.lastTick = now
         } else {
           if (room.state.phase === 'over') continue

@@ -113,7 +113,10 @@ function flightContinues(s: State, at: number) {
     if (die.expires >= end) lead += die.side === 0 ? die.value : -die.value
   }
   const grade = gemGrade([a + Number(lead > 0), b + Number(lead < 0)])
-  if (grade.winner !== null && gem.reward === 'wager') return false
+  if (grade.winner !== null) {
+    if (gem.reward === 'wager') return false
+    if (gem.reward === 'heal') return true
+  }
   const damage = gemDamage(grade)
   return s.hp.every((hp, side) =>
     side === grade.winner || hp > damage || s.inventory[side as Side].includes('feather'))

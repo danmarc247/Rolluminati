@@ -32,6 +32,8 @@ const elemental = elements.filter((element) => element !== 'generic')
 const opponent = (side: Side): Side => (side === 0 ? 1 : 0)
 const pick = <T>(options: readonly T[], rng: () => number): T => options[Math.floor(rng() * options.length)]
 const roll = (rng: () => number) => 1 + Math.floor(rng() * 6)
+const featherRevival = 10
+const healGemRevival = 2
 const gradeWeight: Record<Grade, number> = {
   unrevealed: 0,
   contested: 0,
@@ -61,6 +63,17 @@ function newGems(rng: () => number): Gem[] {
     const reward = order[index]
     order[index] = order[other]
     order[other] = reward
+  }
+  // Pair each grant with a distinct legal closer. Every legal timeline
+  // has exactly two source permutations, preserving equal odds and the
+  // existing five RNG draws. Previously saved timelines stay untouched.
+  const partner = { 'grant-generic': 'damage', 'grant-random': 'heal', 'grant-counter': 'wager' } as const
+  const last = order.length - 1
+  const final = order[last]
+  if (final in partner) {
+    const swap = order.indexOf(partner[final as keyof typeof partner])
+    order[last] = order[swap]
+    order[swap] = final
   }
   return order.map((reward) => ({
     reward,
@@ -126,6 +139,9 @@ function hurt(s: State, target: Side, amount: number): number {
 function consumeItem(s: State, side: Side, slot: number) {
   s.inventory[side].splice(slot, 1)
   s.charmReserve?.[side].splice(slot, 1)
+  for (const entry of s.rolling ? [s.rolling, ...s.queue] : s.queue) {
+    if (entry.side === side && entry.itemSlot !== undefined && entry.itemSlot > slot) entry.itemSlot--
+  }
   const armed = s.charmSlot[side]
   if (armed === null) return
   if (armed === slot) {
@@ -134,17 +150,24 @@ function consumeItem(s: State, side: Side, slot: number) {
   } else if (armed > slot) s.charmSlot[side] = armed - 1
 }
 
-function resolveKnockouts(s: State) {
+export function healGemNetDamage(hp: number, damage: number, inventory: Item[]): number {
+  if (hp > damage) return damage
+  const restored = inventory.includes('feather') ? featherRevival : healGemRevival
+  return hp - restored
+}
+
+function resolveKnockouts(s: State, healTarget?: Side) {
   for (const side of [0, 1] as const) {
     if (s.hp[side] > 0) continue
     const feather = s.inventory[side].indexOf('feather')
-    if (feather < 0) continue
-    consumeItem(s, side, feather)
-    s.hp[side] = 10
-    record(s, 'item', side, 10, 'feather')
+    if (feather >= 0) {
+      consumeItem(s, side, feather)
+      s.hp[side] = featherRevival
+      record(s, 'item', side, featherRevival, 'feather')
+    } else if (side === healTarget) heal(s, side, healGemRevival)
   }
   if (s.hp[0] > 0 && s.hp[1] > 0) return
-  s.winner = s.hp[0] === 0 ? 1 : 0
+  s.winner = s.privateDuel && s.hp[0] === 0 && s.hp[1] === 0 ? null : s.hp[0] === 0 ? 1 : 0
   s.phase = 'over'
   s.queue = []
   s.rolling = null
@@ -244,10 +267,12 @@ function resolveGem(s: State, rng: () => number) {
       record(s, 'wager', side, target)
       return
     }
-    if (gem.reward === 'heal') heal(s, side, gemHealing(gem))
-    gem.damage = hurt(s, opponent(side), amount)
+    const healing = gem.reward === 'heal'
+    if (healing) heal(s, side, gemHealing(gem))
+    const target = opponent(side)
+    gem.damage = hurt(s, target, amount)
     grant(s, gem, side, rng)
-    resolveKnockouts(s)
+    resolveKnockouts(s, healing ? target : undefined)
   }
   nextGem(s, rng)
 }
@@ -308,6 +333,7 @@ function wagerAction(s: State, side: Side, action: Action, rng: () => number): b
   function openSteal(bank: number) {
     const game = s.wager!
     game.bank = bank
+    game.ownerRolls = game.rolls
     game.rolls = []
     game.phase = 'steal-turn'
     game.turn = opponent(side)
@@ -411,7 +437,11 @@ function placeDie(s: State, active: QueueEntry, value: number) {
 function landRoll(s: State) {
   const active = s.rolling!
   s.rolling = null
-  placeDie(s, active, active.rolled!)
+  const { side, itemSlot } = active
+  if (itemSlot === undefined || s.inventory[side][itemSlot] === 'void') {
+    if (itemSlot !== undefined) consumeItem(s, side, itemSlot)
+    placeDie(s, active, active.rolled!)
+  }
   startRoll(s)
 }
 
@@ -476,6 +506,11 @@ export function potionHealing(hp: number) {
   return Math.min(20, 100 - hp)
 }
 
+export function voidQueued(s: Pick<State, 'queue' | 'rolling'>, side: Side, slot: number) {
+  const matches = (entry: QueueEntry) => entry.side === side && entry.itemSlot === slot
+  return (s.rolling !== null && matches(s.rolling)) || s.queue.some(matches)
+}
+
 function useItem(s: State, side: Side, slot: number) {
   const item = s.inventory[side][slot]
   if (!item || item === 'feather') return false
@@ -493,8 +528,9 @@ function useItem(s: State, side: Side, slot: number) {
     record(s, 'item', side, s.charm[side], item)
     return true
   } else {
-    if (queueFull(s)) return false
-    enqueue(s, { side, slot: -1, element: 'void' })
+    if (queueFull(s) || voidQueued(s, side, slot)) return false
+    enqueue(s, { side, slot: -1, element: 'void', itemSlot: slot })
+    return true
   }
   consumeItem(s, side, slot)
   return true

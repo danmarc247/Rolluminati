@@ -126,6 +126,8 @@ test('potion, charm, queued Void Die and feather retain bounded effects', () => 
   advance(s, 4150, six)
   assert.deepEqual(s.hp, [100, 10])
   assert.deepEqual(s.inventory[1], [])
+  // A second lethal strike must be ordinary damage, since Heal has its own rescue.
+  ;[s.gems[1],s.gems[2]] = [s.gems[2],s.gems[1]]
   s.hp[1] = 1
   advance(s, 10_000, six)
   assert.equal(s.phase, 'over')
@@ -134,4 +136,24 @@ test('potion, charm, queued Void Die and feather retain bounded effects', () => 
   assert.equal(act(s, 1, { type: 'throw', slot: 0 }), false)
   advance(s, 60_000, six)
   assert.deepEqual(s, frozen)
+})
+
+test('all 720 shuffles yield 360 equally likely timelines with a usable sixth gem', () => {
+  const layouts = new Map<string, number>()
+  for (let n = 0; n < 720; n++) {
+    let code = n, size = 6
+    const s = createGame([defaultTray, defaultTray], () => {
+      const index = code % size
+      code = Math.floor(code / size)
+      return (index + .5) / size--
+    })
+    assert.equal(size, 1)
+    const order = s.gems.map(g => g.reward)
+    assert.ok(['damage','wager','heal'].includes(order[5]))
+    assert.deepEqual([...order].sort(), [...rewards].sort())
+    const key = order.join()
+    layouts.set(key, (layouts.get(key) ?? 0) + 1)
+  }
+  assert.equal(layouts.size, 360)
+  assert.ok([...layouts.values()].every(count => count === 2))
 })

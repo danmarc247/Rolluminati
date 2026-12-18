@@ -1,4 +1,5 @@
-import type { Action, Element, Item, Pair, Side, State } from './types'
+import type { Action, Element, Item, Side, State } from './types'
+import type { RoomGuards, RoomMessage } from './room-protocol'
 
 type RoomOptions = {
   code?: string
@@ -11,20 +12,13 @@ type RoomOptions = {
   onClose: (message: string) => void
 }
 
-type ActionGuards = { items: Pair<number>; wager: string | null }
-
-type ServerMessage =
-  | { type: 'room'; code: string; side: Side }
-  | { type: 'start'; cast?: [number, number] }
-  | { type: 'state'; state: State; guards?: ActionGuards }
-
 export function connectRoom(options: RoomOptions) {
   const url = new URL('/rolluminati-room', window.location.href)
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
   const ws = new WebSocket(url)
   let leaving = false
   let side: Side = 0
-  let guards: ActionGuards | undefined
+  let guards: RoomGuards | undefined
 
   ws.addEventListener('open', () => {
     if (!leaving)
@@ -40,12 +34,15 @@ export function connectRoom(options: RoomOptions) {
   })
   ws.addEventListener('message', (event) => {
     if (leaving || typeof event.data !== 'string') return
-    const message = JSON.parse(event.data) as ServerMessage
+    const message = JSON.parse(event.data) as RoomMessage
     if (message.type === 'room') {
       side = message.side
       options.onRoom(message.code, side)
     }
-    if (message.type === 'start') options.onStart(message.cast ?? [0, 1])
+    if (message.type === 'start') {
+      guards = undefined
+      options.onStart(message.cast)
+    }
     if (message.type === 'state') {
       guards = message.guards
       options.onState(message.state)
@@ -57,11 +54,17 @@ export function connectRoom(options: RoomOptions) {
 
   return {
     send(action: Action) {
-      if (!leaving && ws.readyState === WebSocket.OPEN) {
+      if (!leaving && ws.readyState === WebSocket.OPEN && guards) {
+        const { match, round } = guards
         const ifCurrent =
-          action.type === 'throw' ? undefined : action.type === 'use' ? guards?.items[side] : guards?.wager
-        ws.send(JSON.stringify({ type: 'action', action, ifCurrent }))
+          action.type === 'throw' ? undefined : action.type === 'use' ? guards.items[side] : guards.wager
+        ws.send(JSON.stringify({ type: 'action', action, match, round, ifCurrent }))
       }
+    },
+    rematch() {
+      if (leaving || ws.readyState !== WebSocket.OPEN || !guards) return false
+      ws.send(JSON.stringify({ type: 'rematch', match: guards.match }))
+      return true
     },
     close() {
       leaving = true

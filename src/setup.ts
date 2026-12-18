@@ -11,6 +11,7 @@ import { changeScene, closePanel, get, many, on, panel, popup, stage } from './u
 import { joinTable, startSolo } from './match'
 
 import { randomItems, readLeaderboard } from './campaign'
+import type { CampaignItem } from './campaign'
 import { sound } from './sound'
 import './cast.css'
 import './credits.css'
@@ -28,8 +29,8 @@ const itemNames: Record<Item, string> = {
 }
 const itemsText: Record<Item, string> = {
   potion: 'Restore up to 20 HP.',
-  charm: 'Your next three throws roll at least 3.',
-  void: 'Clear all active dice from both sides.',
+  charm: 'Raise the next three ordinary rolls to at least 3.',
+  void: 'Spend Void on landing to clear both sides’ dice.',
   feather: 'Automatically revive with 10 HP.',
 }
 const bios = [
@@ -322,16 +323,14 @@ export function loadout(back: () => void, accepted = back, previous = prefs.tray
 export function itemSelection(
   back: () => void,
   initial = prefs.inventory,
-  apply: (values: Item[], slots: Array<number | null>) => void = (values) => {
+  apply: (values: Item[]) => void = (values) => {
     prefs.inventory = values
     save()
     back()
   },
   title = 'Your items',
-  carriedCharges: readonly number[] = [],
 ) {
   const draft = [...initial]
-  const slots: Array<number | null> = initial.map((_, slot) => slot)
   popup(
     title,
     `<p>Tap again to remove an item. A wager prize needs a free slot.</p><div class="stack item-list">
@@ -340,19 +339,12 @@ export function itemSelection(
   <button class="action primary" id="save">Save items</button>`,
     back,
   )
-  // The completed board can still show either duelist’s items behind
-  // Endless setup. Only the buttons inside this editor own the draft.
   const choices = items.map(item => {
     const button = get<HTMLButtonElement>(`.item-list button[data-item="${item}"]`, panel)
     button.onclick = () => {
       const index = draft.indexOf(item)
-      if (index >= 0) {
-        draft.splice(index, 1)
-        slots.splice(index, 1)
-      } else {
-        draft.push(item)
-        slots.push(null)
-      }
+      if (index >= 0) draft.splice(index, 1)
+      else draft.push(item)
       render()
     }
     return { item, button }
@@ -362,32 +354,55 @@ export function itemSelection(
       const index = draft.indexOf(item)
       const selected = index >= 0
       const duplicate = selected && draft.lastIndexOf(item) !== index
-      const remaining = (position: number) => {
-        const original = slots[position]
-        return original == null ? 3 : carriedCharges[original] ?? 3
-      }
-      const detail = get('small', button)
-      if (duplicate) {
-        detail.textContent = item === 'charm'
-          ? `Two Charms · ${remaining(0)} and ${remaining(1)} charges. Tap to remove the first.`
-          : 'Two copies. Tap to remove one.'
-      } else if (item === 'charm' && selected && remaining(index) < 3) {
-        detail.textContent = remaining(index) === 1
-          ? 'Arm for one throw of at least 3.'
-          : 'Arm for two throws of at least 3.'
-      } else detail.textContent = itemsText[item]
+      get('small', button).textContent = duplicate ? 'Two copies. Tap to remove one.' : itemsText[item]
       button.disabled = draft.length >= 2 && !selected
       button.ariaPressed = String(selected)
     }
   }
   render()
   on('#random-items', () => {
-    const random = randomItems()
-    draft.splice(0, draft.length, ...random)
-    slots.splice(0, slots.length, ...random.map(() => null))
+    draft.splice(0, draft.length, ...randomItems())
     render()
   }, panel)
-  on('#save', () => apply(draft, slots), panel)
+  on('#save', () => apply(draft), panel)
+}
+
+export function campaignItemSelection(
+  back: () => void,
+  owned: readonly CampaignItem[],
+  carried: number,
+  apply: (slots: number[]) => void,
+  title: string,
+) {
+  const selected = new Set(owned.slice(0, carried).map((_, slot) => slot))
+  const scroll = owned.length > 3 ? ' campaign-item-scroll' : ''
+  popup(
+    title,
+    `${owned.length ? `<p>Equip up to two items. Unequipped items stay in reserve.</p>
+      <div class="stack item-list${scroll}">
+        ${owned.map(({ item, charges }, slot) => `<button class="row" data-item="${item}" data-slot="${slot}">
+          <i class="token" aria-hidden="true"></i><span><strong>${itemNames[item]}</strong>
+          <small>${charges ? `${charges} ${charges === 1 ? 'charge' : 'charges'} left` : itemsText[item]}</small></span></button>`).join('')}
+      </div>` : '<p>Your inventory is empty. Win a wager to earn an item.</p>'}
+      <button class="action primary" id="save">Save items</button>`,
+    back,
+  )
+  const choices = panel.querySelectorAll<HTMLButtonElement>('.item-list button[data-slot]')
+  function render() {
+    choices.forEach((button, slot) => {
+      button.ariaPressed = String(selected.has(slot))
+      button.disabled = selected.size >= 2 && !selected.has(slot)
+    })
+  }
+  choices.forEach((button, slot) => {
+    button.onclick = () => {
+      if (selected.has(slot)) selected.delete(slot)
+      else if (selected.size < 2) selected.add(slot)
+      render()
+    }
+  })
+  render()
+  on('#save', () => apply([...selected]), panel)
 }
 
 export function setup(online: boolean, home: () => void, replacing = false, initialCampaign = true) {
@@ -490,10 +505,8 @@ export function setup(online: boolean, home: () => void, replacing = false, init
     if (!campaign) return itemSelection(refreshKit)
     popup(
       'Stage items',
-      `<div class="stage-guide"><p>First a Lucky Charm, then a new gift for each challenger. Your stage item returns every round.</p>
-        <ol>${(['charm','potion','feather','void'] as const).map(item =>
-          `<li data-item="${item}"><strong>${itemNames[item]}</strong> ${itemsText[item]}</li>`).join('')}</ol>
-        <p>Tap an item above the dice tray to use it. The feather works on its own. Win a wager to fill your spare slot.</p>
+      `<div class="stage-guide"><p>Start with a Lucky Charm. Win wagers to earn more items.</p>
+        <p>Unspent items and Charm charges carry across rounds and challengers. Equip up to two items before the next duel and keep the rest in reserve.</p>
         <button class="action" id="done">Done</button></div>`,
       refreshKit,
     )

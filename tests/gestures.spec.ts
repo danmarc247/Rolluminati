@@ -152,6 +152,7 @@ test('the real duel maps a lead and HP thresholds onto the four combat mood laye
   opening.hp = [100, 18]
   const lead = createGame([defaultTray, defaultTray], () => 0)
   lead.hp = [90, 43]
+  lead.spent[1] = defaultTray.map((_, slot) => slot)
   act(lead, 0, { type: 'throw', slot: 0 }, () => 0.9)
   advance(lead, 6300, () => 0)
   expect(lead.gems[0].control[0]).toBe(6)

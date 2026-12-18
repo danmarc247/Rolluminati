@@ -1,63 +1,52 @@
 # Questions for Dillon
 
-*Portraits from build 237 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 238 · Firefox · 390 × 844* <!-- portraits -->
 
 [Current rules](RULES.md) · [Player guide](README.md#player-rulebook) · [Prototype comparison](docs/PARITY.md)
 
-Initial review at build 112. Question 9 rechecked at build 117. **No proposed change below is active.** The current answers describe the implementation. Only a designer ruling changes the intended behavior. To reply, give the question number and yes or no. Questions 4 and 5 need a reproduction if the answer is yes.
+Initial review at build 112. The latest rulings shown below govern the rebuild. Where an original prototype behavior remains unverified, the notes specify what a reproduction would need to show.
 
-**Review the end of a round.** Start with the [round recap](RULES.md#between-rounds). Compare the [bonus die](#ri-001) and [Campaign item](#ri-002) examples to see what carries over. For a saved game, compare the [unread result and resumed table](#ri-012).
+**Review the end of a round.** Start with the [round recap](RULES.md#between-rounds). Compare the [last Damage gem](#ri-014) and [Campaign item](#ri-002) examples to see what carries over. For a saved game, compare the [unread result and resumed table](#ri-012).
 
-**Open decisions** · [1](#ri-001) · [2](#ri-002) · [3](#ri-003) · [9](#ri-009) · [10](#ri-010) · [11](#ri-011) · [12](#ri-012) · [13](#ri-013)
+**Current behavior awaiting a ruling** · [11](#ri-011) · [12](#ri-012) · [13](#ri-013)
 
-**Prototype evidence needed** · [4](#ri-004) · [5](#ri-005)
+**Prototype evidence needed** · [4](#ri-004)
 
-**Already answered** · [6](#ri-006) · [7](#ri-007) · [8](#ri-008)
+**Designer rulings** · [1](#ri-001) · [2](#ri-002) · [3](#ri-003) · [5](#ri-005) · [6](#ri-006) · [7](#ri-007) · [8](#ri-008) · [9](#ri-009) · [10](#ri-010)
+
+**Verified payout** · [14](#ri-014)
 
 The pictures are Firefox captures of the actual game at 390 × 844. The [browser tests](tests/rule-issues.spec.ts) load controlled saves to isolate the last second of play. The casts, face values and random rewards are fixed for the examples. No screenshot alone proves an invisible event or a server decision.
 
 <a id="ri-001"></a>
 ## 1. Should a bonus die won on gem six expire before anyone can use it?
 
-**Current answer — Yes.** This applies to Generic, Random and Counter grants. It is independent of the Void example in question 9.
+**Dillon’s ruling.** The sixth gem is Damage, Heal or Wager. Generic, Random and Counter awards appear during the first five gems, while their winners still have time to use them. Unspent grants expire at round end.
 
-**Example.** In Exhibition, the first five gems pass without a leader. The last gem offers a Generic die. At 50 seconds Renard spends Water and rolls 6. The throw lands at 51.3 seconds. Corbeau has no dice left to contest. Renard owns the nine samples from 52 through 60 seconds. Both players survive.
-
-| Before settlement | After continuing |
-| --- | --- |
-| <img src="docs/issues/late-void.png" width="246" alt="Sixth gem promises Generic, Water leads six to zero with eight seconds banked"> | <img src="docs/issues/fresh-tray.png" width="246" alt="Round two with the original eight slots and Corbeau at 79 HP"> |
-| The highlighted sixth gem promises a Generic die. Renard already has eight samples. | The ninth sample dealt 21 damage. The eight starting dice are ready again. There is no ninth die. |
-
-**Why.** [The engine](src/engine.ts) records the grant in resolveGem, then nextGem trims both hands to eight if the duel continues. A knockout ends play before that reset. The [browser test](tests/rule-issues.spec.ts) checks the grant event and the new hand in the same save. The grant always appends a die. The round reset removes it before the winner can throw it.
-
-**Option for review.** Preserve the current payout and label the final grant as expiring at round end. If Dillon wants the die to be usable, carrying just the sixth-gem award into the next round would give its winner an opening advantage and would need a ruling on what happens when the player edits their tray.
+The [round-order test](tests/engine.test.ts) checks all 720 permutations of the six rewards. Each legal order has the same chance and ends with Damage, Heal or Wager. An older solo save can retain a final grant in its already drawn order and the die still expires at the reset. See [the final Damage example](#ri-014) for the sixth-gem settlement.
 
 <a id="ri-002"></a>
 ## 2. Should a Campaign player lose a sixth-gem prize before they can use it?
 
-**Current answer — Yes, when the same Campaign opponent survives.** The stage refresh applies to the player. The CPU keeps its own inventory at this boundary. This case is separate from changing challengers, Endless, a full inventory or a failed steal.
+**Dillon’s ruling.** Unspent items stay with the duelist across rounds and opponents, including a sixth-gem prize and any remaining Charm charges. Equip up to two owned items before a new challenger. Unequipped copies remain in reserve, and spent items stay spent.
 
 **Example.** In stage one, Renard has a Lucky Charm and one free item slot. On the sixth gem, Renard earns nine seconds, stakes the hit and rolls exactly 6 against target 6. Both fighters started at 100 HP. The prize is a Healing Potion.
 
 | Before pressing Continue | Start of round two |
 | --- | --- |
-| <img src="docs/issues/campaign-prize.png" width="246" alt="Wager won, Healing Potion awarded and Corbeau falls from 100 to 79 HP"> | <img src="docs/issues/campaign-kit.png" width="246" alt="The same opponent has 79 HP, but only the stage Charm remains above the tray"> |
-| The receipt says **Prize won · Healing Potion**. The Charm and Potion are visible underneath. | Damage persists. Only the stage Charm remains. At 100 HP the Potion was unusable anyway, but no item action is available on the receipt at any HP. |
+| <img src="docs/issues/campaign-prize.png" width="246" alt="Wager won, Healing Potion awarded and Corbeau falls from 100 to 79 HP"> | <img src="docs/issues/campaign-kit.png" width="246" alt="Round two with Corbeau at 79 HP and the Charm and Potion both equipped"> |
+| The receipt says **Prize won · Healing Potion**. The Charm and Potion are visible underneath. | Both items are still equipped. Corbeau remains at 79 HP. |
 
-**Why.** [finishWager](src/engine.ts) adds the item. [The solo controller](src/match.ts) paints that inventory, runs prepareIntermission, then saves the replacement kit **before** showing the receipt. Reloading at the receipt cannot recover the prize. The [RI-002 test](tests/rule-issues.spec.ts) reads the save while the receipt is still open and checks the next tray.
-
-**Option for review.** If the refresh is intentional, disclose it before choosing **Wager** and on the receipt. Otherwise preserve the final prize in the free slot beside the reissued stage item. That makes the wager useful but changes the next round’s equipment.
+The [browser tests](tests/rule-issues.spec.ts) verify both the same-opponent round reset and a knockout on the final wager. Reloading the knockout receipt resumes at Victory, with the Potion available alongside the Charm in the next challenger’s equipment picker.
 
 <a id="ri-003"></a>
 ## 3. Should the guest win a private duel if both fighters are knocked out together?
 
-**Current answer — Yes.** At 4 HP each, tie a gem 3 seconds to 3 with four neutral seconds. The tied payout takes 4 HP from each. Neither player has a Feather. Both reach zero. The engine chooses side 1, the computer in solo and the guest in a room.
+**Dillon’s ruling.** When both private duelists remain at zero after revival, the match ends in a draw. Both can choose **Rematch** to start a fresh duel in the same room. The solo CPU still wins a simultaneous knockout.
 
-**Limits.** One Feather makes its owner the sole survivor at 10 HP. Two Feathers restore both players to 10 and combat continues. A fully neutral gem does not cause this tie damage.
+**Example.** At 4 HP each, tie a gem 3 seconds to 3 with four neutral seconds. Both duelists take 4 damage. Without a Feather, both stay at zero. One Feather makes its owner the sole survivor at 10 HP. Two Feathers restore both players to 10 HP and combat continues. An unclaimed gem deals zero damage.
 
-**Evidence.** [The four engine cases](tests/battle-audit.test.ts) exercise resolveKnockouts. [Room assignment](server/rooms.ts) establishes the guest’s side. The prototype resolves the solo case only.
-
-**Option for review.** A private draw would remove the seating advantage. It would also require a distinct result and a decision about win/loss records. No draw is implemented.
+The [room tests](tests/rooms.test.ts) check the shared result and rematch consent. The [two-browser test](tests/private-draw.spec.ts) checks what both players see.
 
 <a id="ri-004"></a>
 ## 4. Did the prototype ever deduct 30 HP before a Damage gem settled?
@@ -71,11 +60,9 @@ The pictures are Firefox captures of the actual game at 390 × 844. The [browser
 <a id="ri-005"></a>
 ## 5. Could a Heal gem rescue a fighter already at zero without a Feather in the prototype?
 
-**Unverified.** The conditional Heal branch appears to use a segment index from a different object. Lethal ordinary payouts normally finish the fight immediately. Wager damage follows a separate path. A Feather revival or a heal applied before lethal damage does not demonstrate this branch.
+**Dillon’s ruling.** A clear Heal gem still deals its ordinary hit and heals the claimant. If the hit reduces the opponent to zero, a Feather revives them at 10 HP. If they have no Feather, they recover to 2 HP and keep fighting. A tied Heal deals the usual 4 damage to both sides, with ordinary Feather and knockout rules.
 
-**Evidence needed.** Record both inventories, the gem index, which hit reduced HP to zero, whether a wager was involved and whether another action was possible. [Source comparison](docs/PARITY.md#suspicious-branches).
-
-**Recommendation.** Keep the documented post-payout Feather check. Do not infer a second revival from an unreachable branch.
+The original prototype’s conditional Heal branch remains unverified. It appears to use a segment index from a different object. A recording that establishes the old behavior would show both inventories, the gem type, the lethal hit and the next available action. [Source comparison](docs/PARITY.md#suspicious-branches)
 
 <a id="ri-006"></a>
 ## 6. Does control damage the opponent every second?
@@ -96,33 +83,33 @@ The pictures are Firefox captures of the actual game at 390 × 844. The [browser
 
 The [practice sequence](tests/game.spec.ts) demonstrates the difference between beating a bank and matching the target after a bust. See [wager rules](RULES.md#wager).
 
+<img src="docs/issues/cpu-bust.png" width="246" alt="The rival rolled six and five against ten. The player needs an exact ten to steal.">
+
+The claimant’s 6 and 5 stay visible during the steal. The new rolls start from zero. The 11 explains the bust and does not become a score to beat.
+
 <a id="ri-009"></a>
 ## 9. Should an accepted Void be spent even if it cannot land before round end?
 
-**Current answer — Yes.** A full queue rejects Void and keeps the item. This question concerns a legal throw into an empty queue, in an ordinary nonlethal sixth gem. Void takes 1,300 ms here. It consumes the item at acceptance and clears the table only at landing.
+**Dillon’s ruling.** Void is spent when it lands and clears the table. Queueing it reserves the equipped copy until the throw lands or is cancelled. A full queue rejects the throw and leaves the item equipped.
 
 | Time accepted | Scheduled landing | What happens |
 | --- | --- | --- |
-| 58.699 s | 59.999 s | Clears both sides before the final control sample. |
-| 58.700 s | 60.000 s | Sample and reset occur first. No Void clear. |
-| 59.000 s | 60.300 s | The reset cancels the pending throw. No Void clear. |
+| 58.699 s | 59.999 s | Spends Void and clears both sides before the final control sample. |
+| 58.700 s | 60.000 s | Sample and reset occur first. Void stays equipped. |
+| 59.000 s | 60.300 s | The reset cancels the pending throw. Void stays equipped. |
 
 <img src="docs/issues/late-void.png" width="238" alt="Void is in the queue beside the gem counter with under one second left">
 
-The tiny die beside the gem counter marks the pending Void. The inventory is already empty. The old Water die still counts. [One-millisecond engine cases](tests/battle-audit.test.ts) check the actual clear event, since the table looks empty after reset in all three cases. [Browser evidence](tests/rule-issues.spec.ts) also checks the saved inventory.
+The tiny die beside the gem counter marks the pending Void. The item is still equipped and the old Water die still counts. [One-millisecond engine cases](tests/battle-audit.test.ts) check the clear event. The [browser test](tests/rule-issues.spec.ts) checks the saved inventory after the reset. The [next-round tray](#ri-014) follows the final Damage hit.
 
-**Build 117.** With hints on, an available Void reads “Too late” if it would arrive at or after reset, including the time taken by earlier rolls. You can still use it. The [Hard CPU tests](tests/strategy.test.ts) check that it saves Void at 58.700 seconds and can use it at 58.100 seconds to prevent a lethal reversal.
-
-**Option for review.** Refusing the use would preserve the item but change which actions are legal. A Campaign stage refresh can independently replace equipment.
+With hints on, an available Void reads “Too late” if it would arrive at or after reset, including the time taken by earlier rolls. It can still enter the queue. The [Hard CPU tests](tests/strategy.test.ts) check that it saves Void at 58.700 seconds and can use it at 58.100 seconds to prevent a lethal reversal.
 
 <a id="ri-010"></a>
 ## 10. Should a delayed private throw spend a die from the next round?
 
-**Current answer — Yes, if the slot is valid and available on arrival.** The room client sends a slot without a round number. In the [loopback test](tests/rooms.test.ts) the guest prepares a throw of slot index 2, the third die, at 59.950 seconds. The test holds that input until the server clock reaches 60.000 seconds. The previous gem resolves normally and both clients see that third slot spent in round two. A bonus slot absent from the new tray would fail validation instead.
+**Dillon’s ruling.** A delayed throw belongs to the round when it was entered. The [room client](src/network.ts) sends the match and round, and the [server](server/rooms.ts) advances the authoritative clock before comparing them. It publishes the current board when an action belonged to an earlier round.
 
-**Why.** [The room server](server/rooms.ts) advances time before applying the message. [The client](src/network.ts) includes revision information for item and wager requests but omits it for throws. This differs from question 9, where the action was already accepted before reset. The test controls message timing, not real internet latency.
-
-**Option for review.** Send the round seen at tap time and decline stale throws with a refreshed board. This preserves the new hand but can discard a tap on a slow connection. A choice is needed before changing server acceptance.
+The [loopback test](tests/rooms.test.ts) prepares a throw for the old round and delivers it at the reset. The previous gem settles and the round-two slot stays ready on both clients. The test controls delivery time.
 
 <a id="ri-011"></a>
 ## 11. May Endless draw the same rival twice in a row?
@@ -140,7 +127,7 @@ The tiny die beside the gem counter marks the pending Void. The inventory is alr
 
 **Current answer — No.** To reproduce the behavior first recorded in build 131, claim gem six in round one, choose Safe Strike and reload while the result still says **Continue**. Select **Resume duel** and continue the saved match. Round two begins after the countdown. The result, recap and opportunity to change the tray have all been skipped. Staying on the original page and pressing **Continue** would have opened the recap.
 
-**What persists.** In this example Corbeau takes 21 damage and remains at 79 HP. The strike is applied once. The [match controller](src/match.ts) saves the next round before displaying the result. The [snapshot](src/snapshot.ts) holds the resolved game but lacks the pending acknowledgement and previous six gems. This concerns an interrupted solo session, separate from [Campaign inventory replacement](#ri-002).
+**What persists.** In this example Corbeau takes 21 damage and remains at 79 HP. The strike is applied once. The [match controller](src/match.ts) saves the next round before displaying the result. The [snapshot](src/snapshot.ts) holds the resolved game. A Campaign or Endless victory resumes at Victory with the earned equipment available for the next duel. See [Campaign inventory](#ri-002).
 
 | Before reloading | After resuming |
 | --- | --- |
@@ -166,6 +153,24 @@ The tiny die beside the gem counter marks the pending Void. The inventory is alr
 **Evidence.** The [engine comparison](tests/strategy.test.ts) checks 2,274 next faces across every reachable one- and two-roll prefix for targets 6 through 16. The [odds test](tests/steal-odds.test.ts) checks each bank against all 216 possible three-roll sequences. The [portrait test](tests/rule-issues.spec.ts) plays the pictured Hold.
 
 **If no.** One option for Dillon to consider is omitting Hold while preserving the automatic bank on the third roll. That would remove a player choice and needs a ruling. No change has been made to either action.
+
+<a id="ri-014"></a>
+## 14. Does the sixth Damage gem deal its hit before the next round?
+
+**Verified.** At 50.000 seconds, Renard queues Water and rolls 6. It lands at 51.300 seconds and earns the samples from 52 through 60. Corbeau earns none. The 9–0 Mythic claim produces `round(18 × 0.9 × 1.30) = 21` damage. At 60.000 seconds Corbeau drops from 100 to 79 HP, and round two starts with that HP.
+
+| Final hit in the recap | Start of round two |
+| --- | --- |
+| <img src="docs/issues/final-hit.png" width="246" alt="Round recap says Gem 6 · You dealt 21 damage, with Corbeau at 79 HP"> | <img src="docs/issues/fresh-tray.png" width="246" alt="Round two opens with Corbeau at 79 HP and the original eight dice ready"> |
+
+The recap names the damage that gem six actually dealt. The grade multiplier is part of every ordinary hit calculation. The gem shown at position six is its reward type. See the [damage table](RULES.md#claiming-gems) and the [boundary browser test](tests/rule-issues.spec.ts).
+
+<a id="ri-015"></a>
+## 15. Should Random include Generic and should Counter always prefer the safest counter to the largest group?
+
+**Decision, 18 December 2026.** Keep current payouts. Apply the strategic discussion to CPU planning only. Random draws from the five elements. Counter samples one unspent elemental slot, so duplicates make an element more likely to be targeted. The fallback with no eligible slot is a random element.
+
+**Example.** Against two Grass and three Electric, Counter can award Fire or Ground. Ground is vulnerable to Grass. Dillon described a variant that avoids that vulnerability. It is not in force. A CPU saving its last die for a grant must weigh this uncertainty before giving up a Heal. See [current awards](RULES.md#claiming-gems).
 
 ## Review procedure
 

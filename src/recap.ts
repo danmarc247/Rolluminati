@@ -14,6 +14,10 @@ export function recapGems(gems: Gem[], me: Side, online = false) {
   const rival = online ? 'Rival' : 'CPU'
   const mine = resolved.filter(g => g.winner === me).length
   const theirs = resolved.filter(g => g.winner === 1 - me).length
+  const last = resolved[5]
+  const receipt = last && last.winner !== null && last.damage > 0
+    ? `<p class="last-hit">Gem 6 · ${gemOwner(last, me, online)} dealt ${last.damage} damage</p>`
+    : ''
   const tie = resolved.find(g => g.tied)
   const key = [
     tie ? `Tie · ${tie.damage} damage each` : '',
@@ -34,6 +38,7 @@ export function recapGems(gems: Gem[], me: Side, online = false) {
   }).join('')
   return `<section class="round-record" aria-label="Gem control">
     <div><b>You ${mine}</b>Gems claimed<b>${rival} ${theirs}</b></div>
+    ${receipt}
     <ol role="list" aria-label="Seconds controlled by you and ${rival}">${entries}</ol>
     <span>Seconds in control · You – ${rival}</span>
     ${key.length ? `<small class="split-key">${key.map(text => `<span>${text}</span>`).join('')}</small>` : ''}

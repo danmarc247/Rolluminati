@@ -508,7 +508,7 @@ export function tutorial(back: () => void, play: () => void): void {
 
   function gemLesson() {
     placeFirstGem('grant-generic')
-    render(`<p>Each round has six gems. Lead for more seconds than your rival to claim one. Tied seconds count for neither side.</p>
+    render(`<p>Each round has six gems. The last is always Damage, Heal or Wager. Lead for more seconds than your rival to claim one. Tied seconds count for neither side.</p>
       <div class="tutorial-gem">
         <div class="practice-timeline" role="list" aria-label="Round gems">
           ${game.gems.map((g,i) => `<span class="jewel ${g.reward} ${i ? 'pending' : 'current'}"
@@ -556,7 +556,8 @@ export function tutorial(back: () => void, play: () => void): void {
           const timing = controlled === 10 ? 'all 10 seconds' : `${controlled} of 10 seconds`
           result(
             `You controlled ${timing}, dealt ${game.gems[0].damage} damage and gained a Generic die. Six seconds would deal 11 HP.`,
-            `<p class="tutorial-rewards">Look for “You” or “CPU” on each gem. A tie costs both sides 4 HP. A dash means nobody led.</p>${button('next', 'Next lesson')}`,
+            `<p class="tutorial-rewards">Look for “You” or “CPU” on each gem. A tie costs both sides 4 HP. A dash means nobody led.</p>
+            <p class="tutorial-rewards">A lethal hit from winning the Heal gem gives the target a second wind at 2 HP if they have no Feather.</p>${button('next', 'Next lesson')}`,
             'next',
           )
           next()
@@ -737,8 +738,8 @@ export function tutorial(back: () => void, play: () => void): void {
     render(`<p>Your items are at bottom left. Look top right for your rival’s. A prize needs a free slot.</p>
       <dl class="tutorial-items practice-kit">
         <div><dt data-item="potion">${token}Potion</dt><dd>Restore up to 20 HP.</dd></div>
-        <div><dt data-item="void">${token}Void</dt><dd>Clear both sides when the die lands.</dd></div>
-        <div><dt data-item="charm">${token}Charm</dt><dd>Roll at least 3 on your next three throws.</dd></div>
+        <div><dt data-item="void">${token}Void</dt><dd>Spend Void on landing to clear both sides’ dice.</dd></div>
+        <div><dt data-item="charm">${token}Charm</dt><dd>Raise the next three ordinary rolls to at least 3.</dd></div>
         <div><dt data-item="feather">${token}Feather</dt><dd>Auto-revive with 10 HP.</dd></div>
       </dl>
       <div class="practice-kit practice-heal">

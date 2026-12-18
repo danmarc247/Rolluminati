@@ -38,6 +38,16 @@ function offer(owner: Side, inventory?: Pair<Item[]>): State {
   return state
 }
 
+function lastDie(inventory: Pair<Item[]> = [[], []]) {
+  const state = game(inventory)
+  moveReward(state, 3, 'heal')
+  moveReward(state, 4, 'grant-generic')
+  moveReward(state, 5, 'wager')
+  advance(state, 30_000, six)
+  state.spent[1] = state.trays[1].slice(0, -1).map((_, slot) => slot)
+  return state
+}
+
 function thinkUntil(cpu: ReturnType<typeof createCpu>, state: State, settled: () => boolean): void {
   // Wager turns use wall-clock decision time with combat time held.
   for (let waited = 0; waited < 3500 && !settled(); waited += frame) cpu(state, frame)
@@ -147,6 +157,89 @@ for (const difficulty of cpuDifficulties) {
     assert.equal(state.elapsed, 59_950)
     assert.deepEqual(state.spent[1], [])
     assert.equal(state.rolling, null)
+  })
+
+  test(`${difficulty} spends the last scoring window only if it can help against an exhausted rival`, () => {
+    const state = game()
+    moveReward(state, 5, 'damage')
+    state.trays = [Array(8).fill('generic'), Array(8).fill('generic')]
+    advance(state, 48_500, six)
+    land(state, 1, 0, 1)
+    advance(state, 52_700 - state.elapsed, six)
+    for (let slot = 0; slot < 3; slot++) land(state, 0, slot, 6)
+    advance(state, 58_200 - state.elapsed, six)
+    state.spent[0] = state.trays[0].map((_, slot) => slot)
+    assert.deepEqual(state.gems[5].control, [4, 4])
+    assert.deepEqual(scores(state), [18, 1])
+
+    const open = structuredClone(state)
+    open.dice = []
+    createCpu(difficulty, () => 0)(open, frame)
+    assert.deepEqual(open.spent[1], [0, 1])
+    advance(open, 1800, six)
+    assert.equal(open.round, 2)
+    assert.equal(open.hp[1], 100)
+
+    createCpu(difficulty, () => 0)(state, frame)
+    assert.deepEqual(state.spent[1], [0])
+    assert.equal(state.rolling, null)
+  })
+
+  test(`${difficulty} saves the last die for a grant and throws it when the grant opens`, () => {
+    const state = lastDie()
+    state.spent[0] = state.trays[0].map((_, slot) => slot)
+    const cpu = createCpu(difficulty, () => 0)
+    cpu(state, frame)
+    assert.equal(Boolean(state.rolling), false, 'the Heal would use the only die before the grant')
+    advance(state, 10_000, six)
+    cpu(state, frame)
+    assert.equal(state.rolling?.side, 1)
+    assert.equal(state.rolling?.slot, 7)
+    advance(state, 10_000, six)
+    assert.equal(state.gems[4].winner, 1)
+    assert.equal(state.trays[1][8], 'generic')
+    assert.ok(!state.spent[1].includes(8), 'the grant leaves a die for the last Wager')
+  })
+
+  test(`${difficulty} uses one die across Heal and an upcoming grant when it can control both`, () => {
+    const state = lastDie()
+    advance(state, 5200, six)
+    const cpu = createCpu(difficulty, () => 0)
+    cpu(state, frame)
+    assert.equal(state.rolling?.side, 1)
+    advance(state, 14_800, six)
+    assert.equal(state.gems[3].winner, 1)
+    assert.equal(state.gems[4].winner, 1)
+  })
+
+  test(`${difficulty} spends the last die to avert a lethal tie instead of saving it for a grant`, () => {
+    const state = lastDie()
+    state.trays[0][0] = 'generic'
+    advance(state, 4900, six)
+    land(state, 0, 0, 1)
+    advance(state, 37_000 - state.elapsed, six)
+    state.gems[3].control = [1, 4]
+    state.hp[1] = 4
+    const idle = structuredClone(state)
+    advance(idle, 3000, six)
+    assert.equal(idle.winner, 0)
+
+    createCpu(difficulty, () => 0)(state, frame)
+    assert.equal(state.rolling?.side, 1)
+    advance(state, 3000, six)
+    assert.equal(state.phase, 'play')
+    assert.ok(state.hp[1] > 4)
+  })
+
+  test(`${difficulty} values the upcoming Wager prize when it has room for one`, () => {
+    for (const full of [false, true]) {
+      const state = lastDie([[], full ? ['feather', 'feather'] : []])
+      moveReward(state, 4, 'damage')
+      state.spent[0] = state.trays[0].map((_, slot) => slot)
+      advance(state, 3100, six)
+      createCpu(difficulty, () => 0)(state, frame)
+      assert.equal(state.rolling?.side, full ? 1 : undefined)
+    }
   })
 }
 

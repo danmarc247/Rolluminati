@@ -3,13 +3,15 @@ import type { Element, Item, Pair, State } from './types'
 import { createGame } from './engine'
 
 const animals = [0, 1, 2, 3] as const
-const gifts: readonly Item[] = ['charm', 'potion', 'feather', 'void']
 const maximumWins = Math.floor(Number.MAX_SAFE_INTEGER / 100)
 const boardLimit = 100
 const nameLimit = 20
 
 export const leaderboardKey = 'rolluminati_leaderboard_v1'
 export type AnimalId = (typeof animals)[number]
+
+export type CampaignItem = { item: Item; charges?: 1 | 2 }
+export type CampaignEquipment = { charges: Array<1 | 2 | null>; previousRound: number }
 
 export type CampaignRun = {
   player: AnimalId
@@ -22,6 +24,7 @@ export type CampaignRun = {
   score: number
   playerItems: Item[]
   cpuItems: Item[]
+  reserve: CampaignItem[]
 }
 
 export type CampaignMatch = {
@@ -30,8 +33,6 @@ export type CampaignMatch = {
   number: number
   inventory: Pair<Item[]>
 }
-export type EndlessCarry = { state: State; slots: readonly (number | null)[] }
-
 export type LeaderboardEntry = {
   id: string
   name: string
@@ -40,7 +41,7 @@ export type LeaderboardEntry = {
 }
 
 type ScoreStorage = Pick<Storage, 'getItem' | 'setItem'>
-type MatchResult = Pick<State, 'phase' | 'winner' | 'hp'> & Partial<Pick<State, 'inventory'>>
+type MatchResult = Pick<State, 'phase' | 'winner' | 'hp' | 'inventory' | 'charm' | 'charmSlot' | 'charmReserve'>
 
 function isAnimal(value: unknown): value is AnimalId {
   return animals.some((animal) => value === animal)
@@ -56,6 +57,13 @@ function integer(value: unknown, min: number, max: number): value is number {
 
 function itemList(value: unknown): value is Item[] {
   return Array.isArray(value) && value.length <= 2 && value.every((item) => items.includes(item))
+}
+
+function reserveList(value: unknown): value is CampaignItem[] {
+  return Array.isArray(value) && value.every((entry: unknown) =>
+    record(entry) && items.some(item => entry.item === item) &&
+    (entry.charges === undefined || (entry.item === 'charm' && (entry.charges === 1 || entry.charges === 2))),
+  )
 }
 
 export function createCampaign(player: number, rng = Math.random): CampaignRun {
@@ -74,8 +82,9 @@ export function createCampaign(player: number, rng = Math.random): CampaignRun {
     status: 'active',
     endlessWins: 0,
     score: 0,
-    playerItems: [],
+    playerItems: ['charm'],
     cpuItems: [],
+    reserve: [],
   }
 }
 
@@ -84,7 +93,20 @@ export function campaignMatch(run: CampaignRun): CampaignMatch {
     phase: run.mode,
     opponent: run.opponent,
     number: run.mode === 'campaign' ? run.stage + 1 : animals.length + run.endlessWins + 1,
-    inventory: run.mode === 'campaign' ? [[gifts[run.stage]], []] : [[...run.playerItems], [...run.cpuItems]],
+    inventory: [[...run.playerItems], [...run.cpuItems]],
+  }
+}
+
+export function equipCampaignItems(run: CampaignRun, slots: readonly number[]) {
+  const selected = [...new Set(slots)].filter(slot => integer(slot, 0, run.reserve.length - 1)).slice(0, 2)
+  const equipped = selected.map(slot => run.reserve[slot])
+  return {
+    run: {
+      ...run,
+      playerItems: equipped.map(({ item }) => item),
+      reserve: run.reserve.filter((_, slot) => !selected.includes(slot)),
+    },
+    charges: equipped.map(({ charges }) => charges ?? null),
   }
 }
 
@@ -92,24 +114,16 @@ export function createCampaignDuel(
   run: CampaignRun,
   trays: Pair<Element[]>,
   rng = Math.random,
-  carried?: EndlessCarry,
+  equipped?: CampaignEquipment,
 ): State {
   const state = createGame(trays, rng, campaignMatch(run).inventory)
-  if (run.mode !== 'endless' || run.endlessWins === 0 || !carried) return state
-
-  const previous = carried.state
-  state.round = previous.round + 1
-  const reserve = state.inventory[0].map((item, index) => {
-    const slot = carried.slots[index]
-    if (item !== 'charm' || slot == null || previous.inventory[0][slot] !== item) return null
-    const charges = previous.charmSlot[0] === slot ? previous.charm[0] : previous.charmReserve?.[0][slot]
-    return charges === 1 || charges === 2 ? charges : null
-  })
-  if (reserve.some((charges) => charges !== null)) state.charmReserve = [reserve, []]
+  if (!equipped) return state
+  if (run.mode === 'endless' && run.endlessWins > 0) state.round = equipped.previousRound + 1
+  if (equipped.charges.some(charges => charges !== null)) state.charmReserve = [equipped.charges, []]
   return state
 }
 
-/** Both the exhibition Random option and Endless confirmation draw distinct items. */
+/** Exhibition and Endless draw distinct CPU items. */
 export function randomItems(rng = Math.random): Item[] {
   const options = items.slice()
   const first = options.splice(Math.floor(rng() * options.length), 1)[0]
@@ -121,17 +135,21 @@ export function advanceCampaign(run: CampaignRun, result: MatchResult, rng = Mat
   if (result.winner !== 0) return { ...run, status: 'lost' }
 
   const hp = result.hp[0]
-  if (!Number.isFinite(hp) || hp < 0 || hp > 100) return run
+  if (!Number.isFinite(hp) || hp <= 0 || hp > 100) return run
   const score = run.score + Math.round(hp)
   const stage = run.stage + 1
+  const carried = result.inventory[0].map((item, slot): CampaignItem => {
+    const charges = result.charmSlot[0] === slot ? result.charm[0] : result.charmReserve?.[0][slot]
+    return item === 'charm' && (charges === 1 || charges === 2) ? { item, charges } : { item }
+  })
+  const reserve = [...carried, ...run.reserve]
   if (run.mode === 'campaign' && stage < animals.length) {
-    return { ...run, stage, opponent: run.opponents[stage], score }
+    return { ...run, stage, opponent: run.opponents[stage], score, playerItems: [], reserve }
   }
 
   const rivals = animals.filter((animal) => animal !== run.player)
   const opponent = rivals[Math.floor(rng() * rivals.length)]
   const cpuItems = randomItems(rng)
-  const playerItems = run.mode === 'endless' ? (result.inventory?.[0] ?? run.playerItems) : []
   const endlessWins = run.mode === 'endless' ? run.endlessWins + 1 : 0
   return {
     ...run,
@@ -141,7 +159,8 @@ export function advanceCampaign(run: CampaignRun, result: MatchResult, rng = Mat
     score,
     endlessWins,
     cpuItems,
-    playerItems: [...playerItems],
+    playerItems: [],
+    reserve,
   }
 }
 
@@ -149,6 +168,7 @@ export function parseCampaign(value: unknown): CampaignRun | null {
   if (!record(value)) return null
   const { player, opponents, opponent, stage, mode, status, endlessWins, score, playerItems, cpuItems } =
     value
+  const reserve = value.reserve === undefined ? [] : value.reserve
   if (
     !isAnimal(player) ||
     !isAnimal(opponent) ||
@@ -160,14 +180,13 @@ export function parseCampaign(value: unknown): CampaignRun | null {
   )
     return null
   if (status !== 'active' && status !== 'lost') return null
+  if (!itemList(playerItems) || !itemList(cpuItems) || !reserveList(reserve)) return null
   if (mode === 'campaign') {
     if (
       !integer(stage, 0, animals.length - 1) ||
       opponent !== opponents[stage] ||
       endlessWins !== 0 ||
-      !itemList(playerItems) ||
-      playerItems.length !== 0 ||
-      !itemList(cpuItems) ||
+      (stage === 0 && (reserve.length !== 0 || playerItems.length > 1 || playerItems.some(item => item !== 'charm'))) ||
       cpuItems.length !== 0 ||
       !integer(score, stage, stage * 100)
     )
@@ -177,8 +196,6 @@ export function parseCampaign(value: unknown): CampaignRun | null {
       stage !== animals.length ||
       opponent === player ||
       !integer(endlessWins, 0, maximumWins - animals.length) ||
-      !itemList(playerItems) ||
-      !itemList(cpuItems) ||
       cpuItems.length !== 2 ||
       cpuItems[0] === cpuItems[1] ||
       !integer(score, stage + endlessWins, (stage + endlessWins) * 100)
@@ -196,6 +213,7 @@ export function parseCampaign(value: unknown): CampaignRun | null {
     score,
     playerItems: [...playerItems],
     cpuItems: [...cpuItems],
+    reserve: reserve.map(({ item, charges }) => charges === undefined ? { item } : { item, charges }),
   }
 }
 

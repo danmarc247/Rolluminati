@@ -262,6 +262,8 @@ test('cross-gem contact follows the final sample, knockout, feather, wager and r
     }
     check(true)
     s.hp[0] = 1
+    check(true)
+    s.gems[0].reward = 'damage'
     check(false)
     s.inventory[0] = ['feather']
     check(true)

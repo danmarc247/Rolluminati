@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 237 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 238 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -95,7 +95,7 @@ The browser loads [the player chapters](#player-rulebook) from this README at bu
 ## Play a duel
 
 - **How to play** opens six interactive lessons. Choose **Read the rules** after the last exercise or open **Settings → Read the rules** at home or during a duel. Solo play stays paused while you read. Private duels continue in real time.
-- **Play vs CPU** starts in Campaign. Choose a duelist, difficulty and eight dice. Open **Stage items** for your equipment. You can queue three dice during the opening countdown.
+- **Play vs CPU** starts in Campaign. Choose a duelist, difficulty and eight dice. Open **Stage items** to read how equipment carries forward. You can queue three dice during the opening countdown.
 - **Exhibition** is a single duel. Tap **Campaign** on the selection screen to open the mode menu, then choose **Exhibition** to pick your opponent and starting items. The same menu opens the local leaderboard.
 - **Private duel** lets one player create a room and the other join using its six-character code. Each player sets their own tray and items. A private match stays live while either player has **Menu** or **Settings** open.
 - **Resume duel** restores a solo match saved in the current browser. Open **Menu** and choose **Save & exit** to return to the menu. **Continue duel** restores the match. Mid-round saves keep your tray order, bonus positions and relative scroll position. Older saves rebuild the tray from the dice you own. A new duel replaces the existing save when it starts.
@@ -107,19 +107,11 @@ The browser loads [the player chapters](#player-rulebook) from this README at bu
 
 **Read the score.** After the first gem, the teal and red badges on the portraits count gems claimed this round. The six jewels show who claimed each one. Ties and empty segments add nothing to either count. The HP bars decide the duel.
 
-**Start at 100 HP.** Win by reducing your rival to zero. You have eight dice to contest six gems in a minute. A lead of one pip captures time just as fast as a lead of ten. Save dice for a moment when they can change who leads.
+**Start at 100 HP.** Win by knocking out your rival. You have eight dice to contest six gems in a minute. A lead of one pip captures time just as fast as a lead of ten. Save dice for a moment when they can change who leads.
 
 **Campaign is the default for a new solo game.** Pick your duelist and eight dice. The game draws the other three duelists in a random order. Your fourth opponent is your own reflection. Knock out all four to reach Endless.
 
-**Stage 1 · Lucky Charm.** Tap the Charm above your tray before a throw. Your next three ordinary rolls are worth at least 3. Even a 6 spends a charge.
-
-**Stage 2 · Healing Potion.** The button shows the exact HP you’ll recover. Wait until you have 80 HP or less to get the full 20 HP back, if you can afford to wait.
-
-**Stage 3 · Revive Feather.** Keep it in your inventory. It automatically returns you to 10 HP after a lethal hit.
-
-**Stage 4 · Void Die.** Face your mirror. Queue the Void Die to sweep away every live die on both sides when it lands. Check which dice will expire first before you spend it.
-
-Each Campaign rival starts without items but can win one in a wager. You start each round with the stage item and one free slot. Use any prize before the round ends or it will be replaced.
+**Campaign equipment.** Start your first duel with a Lucky Charm and one free item slot. Each Campaign rival begins without items and can earn them in wagers, just as you can. Unused items and Charm charges carry across rounds. When you beat a challenger, choose up to two owned items for the next duel and keep the rest in reserve.
 
 **Prefer a single duel?** Tap **Campaign** on the selection screen and choose **Exhibition**. Pick either duelist independently, including a mirror match. Set the difficulty and choose up to two items. Your rival opens with that animal’s own hand and pair of items. Override CPU items with **Mirror player**, **Random** for two distinct items, or **Manual** for zero to two. The CPU draws a fresh random hand on later rounds and rematches.
 
@@ -127,7 +119,7 @@ In a **Private duel** on a game server, share the six-character room code. Each 
 
 ### Build Your Hand
 
-Each duelist brings eight dice and two items. Both item slots start full. Remove one in setup or spend one during the duel to make room for a wager prize. Here are the starting hands in tray order.
+Each duelist brings eight dice and can equip up to two items. Exhibition presets fill both item slots. Leave a slot free in setup or spend an item during the duel to make room for a wager prize. Here are the starting hands in tray order.
 
 **Renard** trusts his arithmetic. Lucky Charm protects his next three combat rolls from low faces. A Healing Potion lets him concede a small hit. His hand is Water, Fire, Grass, Ground, Electric, Fire, Water, Grass.
 
@@ -137,7 +129,7 @@ Each duelist brings eight dice and two items. Both item slots start full. Remove
 
 **Blaireau** budgets for a long duel with a Healing Potion and two immune dice. He keeps a Void Die to erase a costly deficit. His hand is Ground, Generic, Grass, Ground, Water, Generic, Fire, Electric.
 
-Edit any slot, including repeats. **Reset tray** restores that animal’s eight starting dice. **Shuffle** draws eight random dice. Your browser remembers each animal’s edits separately, even if you leave both item slots empty. Campaign supplies its own stage items.
+Edit any slot, including repeats. **Reset tray** restores that animal’s eight starting dice. **Shuffle** draws eight random dice. Your browser remembers each animal’s edits separately, even if you leave both item slots empty.
 
 Every accepted throw spends its slot for the round, even if the die is removed or cannot land. Grants can bring the round’s total to eleven dice. Spread your hand across the six gems. If the rival’s strongest die is about to disappear, waiting may let your smaller die regain control. Giving up a small hit can save a die for a later gem.
 
@@ -147,9 +139,9 @@ Every accepted throw spends its slot for the round, even if the die is removed o
 
 Each settled gem shows **You**, **CPU** (or **Rival**), **Tie**, or **–** for no control. The percentage under a won gem shows how long its winner led. A stolen wager changes who gets the item. The gem still records who controlled the segment.
 
-Tap a ready die to join the shared queue. Throws resolve in the order they enter. You can reserve up to three in the solo countdown. A die preparing to roll counts among the three waiting places. Once its face appears and it starts tumbling, three dice can wait behind it. Private rooms accept throws when combat starts.
+Tap a ready die to join the shared queue. Throws resolve in the order they enter. You can reserve up to three in the solo countdown. A die preparing to roll counts among the three waiting places. Once its face appears and it starts tumbling, three dice can wait behind it. Private rooms accept throws when combat starts. If an action reaches the room server after its round ends, the server discards it and refreshes the board.
 
-Every throw rolls a fresh face from 1 to 6. The first throw on an empty board within the opening second takes 0.15 seconds to reveal and 0.5 to land. Other throws take 0.5 seconds to reveal and 0.8 to land. Pips count from landing. The board holds ten dice in total. An ordinary die arriving on a full board is discarded and its slot stays spent.
+Every ordinary throw rolls a fresh face from 1 to 6. A throw that starts on an empty board during the opening second takes 0.15 seconds to reveal and another 0.5 to land. Other throws take 0.5 seconds to reveal and another 0.8 to land. Pips count from landing. The board holds ten dice in total. An ordinary die arriving on a full board is discarded and its slot stays spent.
 
 **Water beats Fire, Fire beats Grass, Grass beats Ground, Ground beats Electric, and Electric beats Water.** At a contact between opposing dice, the winning element takes one pip from the other die regardless of face. A landing die can be hit and can reach through an unbroken friendly chain of its own element. Any other element breaks the chain. Generic contributes pips and takes or deals no elemental damage.
 
@@ -161,7 +153,7 @@ The incoming die’s contact and chain resolve first, then older neighboring pai
 
 ### Control the Table
 
-A die lasts ten combat seconds after landing unless contact or Void removes it sooner. Each whole combat second, compare both sides’ live pip totals. The higher total earns one second of control. Equal totals earn neither side anything. When a sample and an expiry or landing coincide, sample the old board first, remove expired dice, then land the new die.
+A die lasts ten combat seconds after landing unless contact or Void removes it sooner. Each whole combat second, compare both sides’ live pip totals. The higher total earns one second of control. Equal totals earn neither side anything. At a shared timestamp, sample the old board, remove expired dice, then settle any completed gem. A pending die can then land if combat continues in the same round.
 
 A die landing at 0.65 seconds counts for samples 1 through 10 and expires at 10.65. It can help you across a gem boundary. An empty zone is grey. Your total is on the left in blue and your rival’s on the right in orange-red. Even a single 1 gives you control if your opponent has nothing.
 
@@ -169,7 +161,7 @@ A round runs for 60 combat seconds, with six gems lasting ten seconds each. The 
 
 ### Resolve the Gems
 
-The side with more sampled seconds claims the gem. Divide that side’s seconds by ten to get purity. A 6–2 split is 60% because the two neutral seconds remain in the denominator. HP changes when the gem settles. If neither side scored, nobody gains or loses anything. Any positive tie counts as Cracked at 50% and deals four damage to each, with no healing, dice grant or wager.
+The side with more sampled seconds claims the gem. Divide that side’s seconds by ten to get purity. A 6–2 split is 60% because the two neutral seconds remain in the denominator. Gem control pays out at settlement. If neither side scored, nobody gains or loses anything. Any positive tie counts as Cracked at 50% and deals four damage to each, with no healing, dice grant or wager.
 
 | Seconds | Grade | Hit | Heal |
 | --- | --- | --- | --- |
@@ -187,7 +179,7 @@ The side with more sampled seconds claims the gem. Divide that side’s seconds 
 
 Multiply purity by 18 for damage or 12 for healing. Apply the grade multiplier before rounding to the nearest whole number. Cracked uses 0.90, Refined 1.05, Flawless 1.15 and Mythic 1.30. A hit stops at zero HP. A wager delays the hit until the outcome.
 
-Each round shuffles one **Damage**, one **Heal**, one **Generic grant**, one **Random grant**, one **Counter grant** and one **Wager**. The first five deal the ordinary hit on a clear win. Heal also restores the listed HP to the claimant, up to 100.
+Each new round shuffles one **Damage**, one **Heal**, one **Generic grant**, one **Random grant**, one **Counter grant** and one **Wager**. The sixth gem is always Damage, Heal or Wager. On a clear win, Damage, Heal and the grant gems deal the listed hit. Heal also restores the listed HP to the claimant, up to 100.
 
 Generic gives a Generic die. Random gives one of the five elements. Counter samples an unspent elemental die from the rival’s tray and gives the element that beats it. If there are no eligible dice, you get a random element. Each grant adds a ready slot for that round.
 
@@ -197,7 +189,7 @@ A clear Wager gem presents a target from 6 to 16 and one independently drawn ite
 
 After your first or second roll below the target, choose **Hold** to bank your total or **Roll** to try again. A third roll below the target banks your total automatically. The rival then starts at zero and gets up to three rolls. The rival must beat the bank without going above the target. Matching the bank on the last roll fails. The rival cannot hold or pass.
 
-If the claimant exceeds the target, they lose no HP. The rival still gets up to three rolls, but must now match the target exactly.
+If the claimant exceeds the target, they lose no HP. The rival still gets up to three rolls, but must now match the target exactly. During a steal, the table shows the claimant’s dice faces, total and whether they held, banked three rolls or busted.
 
 A successful steal awards the item if the rival has room and deals zero damage. An overshoot or a third roll that fails to qualify ends the steal with neither damage nor an item for either player. There is only one steal attempt.
 
@@ -211,25 +203,29 @@ You can carry two items. Tap one just above your dice tray during combat. The sm
 
 **Healing Potion** restores up to 20 HP and is available below full health. **Revive Feather** is automatic and restores 10 HP at zero, consuming one Feather.
 
-**Lucky Charm** raises a combat face of 1 or 2 to 3. Every non-Void combat reveal uses one charge, even on higher faces. The item stays in its slot until all three charges are used. It disarms between rounds and keeps unused charges. A partial Charm carried into the next Endless match also starts disarmed with its remaining charges.
+**Lucky Charm** raises a combat face of 1 or 2 to 3. Every non-Void combat reveal uses one charge, even on higher faces. The item stays in its slot until all three charges are used. It disarms between rounds and duels and keeps its unused charges. Tap it to arm it again.
 
-**Void Die** enters the shared queue and clears both sides when it lands, including Generic and a full board. Later queued throws remain. You keep the item if the queue refuses it. Once accepted, it is spent even if the round ends before it lands.
+**Void Die** enters the shared queue and clears both sides when it lands, including Generic and a full board. Later queued throws remain. The item stays equipped while queued and is spent on landing. You keep it if the queue is full or the round ends at or before its scheduled landing.
 
 ### Finish the Duel
 
-The solo recap shows who claimed each gem. Read the seconds below each one from left to right, yours first. A **6–2** split means you led for six seconds, the CPU led for two, and neither side led for the remaining two. See the [illustrated examples](RULES.md#between-rounds).
+The solo recap shows who claimed each gem. Read the seconds below each one from left to right, yours first. A **6–2** split means you led for six seconds, the CPU led for two, and neither side led for the remaining two.
 
-Finish a sixth-gem wager before moving on. Solo pauses when you open the menu. Use **Save & exit** to return later. Both sides check for a Feather before the fight ends, so two simultaneous revivals are possible. If neither can survive simultaneous zero, the CPU wins in solo and the guest wins in a private room. Having more HP at the end of one round simply gives you an advantage in the next.
+Finish a sixth-gem wager before moving on. Solo pauses when you open the menu. Use **Save & exit** to return later. If you resume after leaving an unread sixth-gem result, play starts in the new round with the saved HP and inventory.
 
-Each new round clears the board, queue, spent markers and granted dice, then replenishes the starting eight. Solo offers **Continue with dice** or **Select new dice** and gives the CPU a new random hand. Exhibition carries HP and unused items. Campaign refreshes the player’s stage kit for each round against that rival. Private play advances with both players’ current HP, carried items and configured hands.
+**Surviving a lethal hit.** A Revive Feather restores its owner to 10 HP. If the winner of a Heal gem lands a lethal hit on a rival without a Feather, the rival gets a second wind at 2 HP. A tied gem only offers Feather revivals, even when it is a Heal gem.
 
-**After a Campaign victory**, choose **Next challenger** to keep your tray or **Select new dice** to revise it. Both duelists start the new fight at 100 HP in round 1. Defeat ends the run. **Restart campaign** begins again at stage 1 with zero points.
+**Simultaneous knockouts.** Both sides check for a Feather before the fight ends, so two simultaneous revivals are possible. If both remain at zero, the CPU wins in solo. A private duel ends in a draw. If both players choose **Rematch**, a fresh match starts in the same room.
+
+Each new round clears the board, queue, spent markers and granted dice, then replenishes the starting eight. Both players keep their current HP and unused items, including any item won in the final wager. Solo offers **Continue with dice** or **Select new dice** and gives the CPU a new random hand. Private play advances with both players’ configured hands.
+
+**After a Campaign victory**, choose **Next challenger** to keep your tray or **Select new dice** to revise it. Choose up to two of your remaining items and reserve items for the next duel. Any unequipped item stays in reserve for later challengers. Both duelists start the new fight at 100 HP in round 1. Defeat ends the run. **Restart campaign** begins again at stage 1 with zero points.
 
 **Scoring.** Each victory adds your remaining HP once. Win with 72 HP and then 49 HP and your score is 121. Surviving another round against the same rival adds nothing yet. Losing adds zero.
 
-**After the mirror**, choose **Begin Endless**. Your score carries over. Your first item selection starts empty. Pick up to two items. Later selections start with your unused items. Keep a partially used Charm and you keep its remaining charges. Tap it to arm it again.
+**After the mirror**, choose **Begin Endless**. Your score, unused items and reserve carry over. Choose up to two items before each new duel. Keep a partially used Charm and you keep its remaining charges.
 
-Each Endless opponent is drawn from the other three duelists and gets two distinct random items. Both sides return to 100 HP. Your first Endless duel starts in round 1. Win in round 3 and your next opponent starts in round 4. Each Endless win adds one to your streak.
+Each Endless opponent is drawn from the other three duelists and gets two distinct random items. You can draw the same rival twice in a row. Both sides return to 100 HP. Your first Endless duel starts in round 1. Win in round 3 and your next opponent starts in round 4. Each Endless win adds one to your streak.
 
 **Save your score** after an Endless defeat. Enter a name of up to 20 characters with at least one non-space character. The local leaderboard keeps the best 100 scores in this browser. Open it again from the game mode menu.
 <!-- /rulebook -->
@@ -290,3 +286,134 @@ npm run test:ui
 [Dillon’s original game](https://rolluminati.netlify.app/) and its public browser bundle informed the gameplay review. This project has its own engine, UI, art and audio. [Design system](docs/DESIGN.md) · [Agent handover](AGENTS.md) · [How to record a portrait preview](docs/FILM.md)
 
 The cover and character illustrations were made for this project with OpenAI. Audio credits and regeneration instructions are recorded per asset family, including Mutopia score contributors, Alexander Holm’s CC BY 3.0 Salamander Grand Piano samples, Kenney’s CC0 casino foley and the VSCO 2 Community Edition instruments. Several performances use CC BY-SA 4.0 scores. Keep the credits and applicable licenses with redistributed assets. [Bundled credits](public/credits.txt) · [Audio and tools](docs/AUDIO.md) · [Daytime repertoire](docs/DAYTIME.md) · [Night repertoire](docs/ENCORES.md)
+
+## Inside a duel
+
+> Mechanical simplicity. Strategic sophistication. Aesthetic madness.
+>
+> — Dillon
+
+A die buys a short interval of influence. Its slot stays spent after that influence expires. Gems turn the accumulated seconds into consequences. This distinction explains why a player can win the current exchange, run out of dice and spend the rest of the round watching a rival make one quiet throw at a time.
+
+### What happens at exactly one minute?
+
+In this [reproducible position](tests/rule-issues.spec.ts), a throw begins at 50 seconds. The first scoring instant passes before it lands. Nine subsequent samples belong to the player. The CPU has no Feather and starts at full health.
+
+| Time | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Player seconds | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | **9** |
+| CPU HP | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | **79** |
+
+| Queued Void | Final hit | Fresh hand |
+|---|---|---|
+| <img src="docs/issues/late-void.png" width="216" alt="Void still queued near the end of the last gem"> | <img src="docs/issues/final-hit.png" width="216" alt="Round recap records the 21 damage hit"> | <img src="docs/issues/fresh-tray.png" width="216" alt="The next round preserves HP and the unused Void"> |
+
+The [engine](src/engine.ts) advances to the next boundary even when a single browser frame spans several events. This ordering explains both the missing first second and why a Void still in flight at reset stays equipped.
+
+```mermaid
+flowchart TD
+    Step[Advance to the nearest boundary] --> Sample{Whole second?}
+    Sample -->|Yes| Compare[Compare live pip totals]
+    Compare --> Credit[Credit one second only for a clear lead]
+    Sample -->|No| Expire
+    Credit --> Expire[Remove expired dice]
+    Expire --> End{Tenth sample?}
+    End -->|No| Land[Reveal or land any due roll]
+    End -->|Yes| Grade[Grade the completed gem]
+    Grade --> Offer{Clear Wager win?}
+    Offer -->|Yes| Wait[Freeze combat for the wager]
+    Wait --> Resolve[Settle the chosen outcome]
+    Offer -->|No| Resolve
+    Resolve --> Rescue[Resolve Feather and eligible Heal recovery]
+    Rescue --> Alive{Both still standing?}
+    Alive -->|No| Result[Show duel result]
+    Alive -->|Yes| Last{Sixth gem?}
+    Last -->|No| Land
+    Last -->|Yes| Reset[Clear flights and spent slots, deal next timeline]
+    Reset --> Recap[Show previous gems in solo recap]
+    Land --> Step
+```
+
+[The match controller](src/match.ts) retains the outgoing gem array before the engine deals the next one. [The recap](src/recap.ts) reads the recorded damage from that array. This matters when a defender has less HP than the nominal hit or a Feather restores HP immediately afterwards.
+
+### Which machine owns a private duel?
+
+A client can request a move. Its seat comes from the connection, and both players receive the same authoritative resolution. The match guard handles rematches where both the previous and current round numbers might be one.
+
+```mermaid
+sequenceDiagram
+    participant A as Host browser
+    participant R as Room server
+    participant E as Shared engine
+    participant B as Guest browser
+    R->>A: State and action guards
+    R->>B: State and action guards
+    A->>R: Throw from slot with match and round
+    alt Stale match or round
+        R-->>A: No spend in the new hand
+    else Current action
+        R->>E: Validate seat, phase, slot and capacity
+        E-->>R: Updated queue
+        loop Combat time
+            R->>E: Advance to server time
+            E-->>R: Events and current state
+            par Both views
+                R-->>A: Snapshot
+            and
+                R-->>B: Snapshot
+            end
+        end
+    end
+    opt Draw after revival checks
+        A->>R: Request rematch
+        B->>R: Request rematch
+        R->>E: Start a fresh match
+    end
+```
+
+Trace the wire types in [room-protocol.ts](src/room-protocol.ts), the clock and validation in [rooms.ts](server/rooms.ts), and the socket lifecycle in [network.ts](src/network.ts). Item and wager actions also carry guards for the inventory or wager they were issued against. GitHub Pages serves the solo client. Use the local room server for two-browser testing.
+
+### What survives a Campaign victory?
+
+```mermaid
+stateDiagram-v2
+    [*] --> Opening
+    Opening --> Fight: Lucky Charm
+    Fight --> Fight: New round, same HP and unused items
+    Fight --> Receipt: Wager resolved
+    Receipt --> Fight: Both survive
+    Receipt --> Victory: Winning knockout
+    Fight --> Victory: Winning knockout
+    Victory --> Victory: Reload saved victory
+    Victory --> Choose: Advance to challenger
+    Choose --> Fight: Equip up to two, reserve the rest
+    Fight --> Defeat: Lose duel
+    Defeat --> Opening: Restart run
+```
+
+[Campaign progression](src/campaign.ts) owns the run. [Snapshot validation](src/snapshot.ts) checks saved state before play resumes. A partially used Charm must travel with its remaining charges even if its slot changes. Test this by taking a prize, saving at victory, reloading and choosing the prize alongside the Charm.
+
+### Reading a performance
+
+[Temperament](src/temperament.ts) reads visible control, current pips, public hand counts, HP and landed events. The [board](src/board.ts) combines that longer expression with [idle gestures](src/portrait.ts) and [brief reactions](src/expression.ts). None of these layers advances combat or chooses an action.
+
+For a human playtest, exhaust one hand early. Watch whether the opponent spaces throws, whether you can read the advantage from the portraits, and whether a late counter visibly breaks that confidence. Then check whether the final hit is understandable without doing arithmetic. Record the gem, side, remaining dice and observed HP in the [decision register](RULE_ISSUES.md). A passing simulation can establish the payout. Only a player can report whether the wait felt deliberate.
+
+The Playwright server runs in Vite test mode. Its final audio outputs are silent while the decoding, scheduling and gain controls still run. Use the ordinary development server for listening tests.
+
+### CPU playtest notebook · Build 238
+
+Dillon reported rolling three ones, spending more dice to save the position and eventually running out. The CPU then let each die work almost to expiry. That quiet stretch was rewarding for the player in control. The open design question is whether the rival can read the resource trap early enough to avoid it.
+
+[Normal and Hard](src/cpu.ts) now look ahead when only one die remains. With Heal, a grant and Wager ahead, the grant can replace the last die. A late throw can sometimes earn both Heal and the grant. An immediate knockout threat can justify spending sooner. The Wager gets some value when there is room for a prize. The CPU cannot see its target or prize in advance. [Planning tests](tests/strategy.test.ts) exercise these choices.
+
+Run the [knockout simulation](tests/winnability.test.ts) with `node --import tsx --test tests/winnability.test.ts`. Each row uses seeds 1–120. Both sides start with the default hand, Charm and Potion. Each step advances 50 ms and alternates which policy acts first. The same seeds make changes reproducible. Different decisions can still lead to different subsequent rolls.
+
+| Simulated player | CPU | Player wins | CPU wins | Player win rate |
+|---|---|---:|---:|---:|
+| Casual | Easy | 90 | 30 | 75% |
+| Casual | Normal | 9 | 111 | 7.5% |
+| Casual | Hard | 4 | 116 | 3.3% |
+| Veteran | Hard | 45 | 75 | 37.5% |
+
+All 480 duels reached a knockout. The veteran policy reacts faster as well as planning ahead, so this comparison cannot isolate the benefit of strategy alone. The sharp Easy-to-Normal jump warrants a human check. In paired sessions, keep the same hand and items, alternate difficulty order, and record the time of the last spend, the gem the player meant to contest and whether waiting felt intentional. Keep participant results separate from the simulated rates.

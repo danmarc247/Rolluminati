@@ -69,7 +69,7 @@ function pair(value: unknown): value is Pair<unknown> {
   return Array.isArray(value) && value.length === 2
 }
 
-function validGems(value: unknown, segment: number, elapsed: number, wagering: boolean): value is Gem[] {
+function validGems(value: unknown, segment: number, elapsed: number, phase: State['phase']): value is Gem[] {
   if (!Array.isArray(value) || value.length !== rewards.length) return false
   const seen = new Set()
   return value.every((gem: unknown, index) => {
@@ -84,7 +84,7 @@ function validGems(value: unknown, segment: number, elapsed: number, wagering: b
     if (!integer(first, 0, available) || !integer(second, 0, available) || first + second > available)
       return false
 
-    const resolved = index < segment || (index === segment && wagering)
+    const resolved = index < segment || (index === segment && phase !== 'play')
     const expected = resolved ? gemGrade([first, second]) : hiddenGrade
     if (
       gem.winner !== expected.winner ||
@@ -96,13 +96,14 @@ function validGems(value: unknown, segment: number, elapsed: number, wagering: b
       return false
 
     if (expected.tied) return gem.damage === gemDamage(expected)
-    if (expected.winner === null || (index === segment && wagering)) return gem.damage === 0
+    if (expected.winner === null || (index === segment && phase === 'wager')) return gem.damage === 0
     return integer(gem.damage, gem.reward === 'wager' ? 0 : 1, gemDamage(expected))
   })
 }
 
-function validEvents(value: unknown, round: number): value is GameEvent[] {
+function validEvents(value: unknown, round: number, victory: boolean): value is GameEvent[] {
   if (!Array.isArray(value) || value.length > historyLimit) return false
+  if (victory && value.at(-1)?.kind !== 'over') return false
   let previous: number | undefined
   return value.every((entry: unknown, index) => {
     if (
@@ -114,7 +115,7 @@ function validEvents(value: unknown, round: number): value is GameEvent[] {
     if (previous !== undefined && entry.id !== previous + 1) return false
     if (index === 0 && value.length < historyLimit && entry.id !== 1) return false
     previous = entry.id
-    if (entry.kind === 'over') return false
+    if (entry.kind === 'over') return victory && index === value.length - 1 && entry.side === 0
     if (entry.kind === 'round') return entry.side === null && integer(entry.amount, 2, round)
     if (entry.kind === 'segment') {
       return (entry.side === null || side(entry.side)) && integer(entry.amount, 0, rewards.length - 1)
@@ -204,7 +205,9 @@ function validCombat(
   elapsed: number,
   trays: State['trays'],
   spent: State['spent'],
+  inventory: State['inventory'],
   history: GameEvent[],
+  victory: boolean,
 ) {
   // Older saves can have three waiting entries during prep. Keep the saved
   // order and let the runtime capacity gate block new entries until it drains.
@@ -229,12 +232,21 @@ function validCombat(
     activeSlots[player].add(slot)
     return true
   }
+  const reservedItems: Pair<Set<number>> = [new Set(), new Set()]
   function validQueueEntry(entry: unknown) {
-    return (
-      record(entry) &&
-      side(entry.side) &&
-      (entry.element === 'void' ? entry.slot === -1 : claimSlot(entry.side, entry.slot, entry.element))
-    )
+    if (!record(entry) || !side(entry.side)) return false
+    if (entry.element !== 'void') {
+      return entry.itemSlot === undefined && claimSlot(entry.side, entry.slot, entry.element)
+    }
+    if (entry.slot !== -1) return false
+    // Older saves already paid for their queued Void, with no item slot.
+    const { side: player, itemSlot } = entry
+    if (itemSlot === undefined) return true
+    const bag = inventory[player]
+    if (!integer(itemSlot, 0, bag.length - 1) || bag[itemSlot] !== 'void' || reservedItems[player].has(itemSlot))
+      return false
+    reservedItems[player].add(itemSlot)
+    return true
   }
 
   if (!rawQueue.every(validQueueEntry)) return false
@@ -271,7 +283,7 @@ function validCombat(
     if (!integer(die.rolled, 1, 6) || !integer(die.value, 1, die.rolled)) return false
     if (
       !between(die.expires, elapsed, legacyTickLimit) ||
-      die.expires <= elapsed ||
+      (!victory && die.expires === elapsed) ||
       (die.expires > exactLifetimeLimit && die.expires % 1000 !== 0)
     )
       return false
@@ -296,12 +308,13 @@ function validCombat(
 
 function validWager(value: unknown, current: Gem, events: GameEvent[]) {
   if (!record(value) || current.reward !== 'wager' || !side(current.winner)) return false
-  const { owner, turn, target, phase, bank, prize, rolls, damage } = value
+  const { owner, turn, target, phase, bank, prize, rolls, ownerRolls, damage } = value
   if (
     owner !== current.winner ||
     !integer(target, 6, 16) ||
     !among(prize, items) ||
-    damage !== gemDamage(current)
+    damage !== gemDamage(current) ||
+    (phase !== 'steal-turn' && ownerRolls !== undefined)
   )
     return false
   if (!Array.isArray(rolls) || rolls.length > 2 || !rolls.every((roll) => integer(roll, 1, 6))) return false
@@ -313,17 +326,38 @@ function validWager(value: unknown, current: Gem, events: GameEvent[]) {
       return turn === owner && bank === 0 && sum < target
     case 'steal-turn': {
       if (turn !== (owner === 0 ? 1 : 0)) return false
-      if (bank !== 0) return integer(bank, 1, target - 1) && sum <= bank
-      const bust = events.at(-1 - rolls.length)
-      return sum < target && bust?.kind === 'bust' && bust.side === owner && integer(bust.amount, target + 1, 18)
+      let ownerTotal = bank
+      if (bank === 0) {
+        const bust = events.at(-1 - rolls.length)
+        if (sum >= target || bust?.kind !== 'bust' || bust.side !== owner || !integer(bust.amount, target + 1, 18))
+          return false
+        ownerTotal = bust.amount
+      } else if (!integer(bank, 1, target - 1) || sum > bank) return false
+
+      // Older saves did not retain the claimant faces. When present, check
+      // them against the wager's recorded rolls as well as the final total.
+      if (ownerRolls === undefined) return true
+      if (!Array.isArray(ownerRolls) || ownerRolls.length < 1 || ownerRolls.length > 3 ||
+          !ownerRolls.every(roll => integer(roll, 1, 6)) ||
+          ownerRolls.reduce((sum, roll) => sum + roll, 0) !== ownerTotal)
+        return false
+      const start = events.length - rolls.length - Number(bank === 0) - ownerRolls.length
+      const offered = events[start - 1]
+      return offered?.kind === 'wager' && offered.side === owner && offered.amount === target &&
+        ownerRolls.every((roll, i) => {
+          const event = events[start + i]
+          return event?.kind === 'roll' && event.side === owner && event.amount === roll
+        })
     }
     default:
       return false
   }
 }
 
-function validState(value: unknown): value is State {
-  if (!record(value) || !among(value.phase, ['play', 'wager']) || value.winner !== null) return false
+function validState(value: unknown, allowVictory: boolean): value is State {
+  if (!record(value) || value.privateDuel !== undefined || !among(value.phase, ['play', 'wager', 'over'] as const)) return false
+  const victory = value.phase === 'over'
+  if (victory ? !allowVictory || value.winner !== 0 : value.winner !== null) return false
   const {
     phase,
     round,
@@ -346,8 +380,9 @@ function validState(value: unknown): value is State {
   if (!integer(round, 1) || !integer(segment, 0, rewards.length - 1)) return false
   const segmentEnd = (segment + 1) * segmentDuration
   if (!between(elapsed, segment * segmentDuration, segmentEnd)) return false
-  if (phase === 'wager' ? elapsed !== segmentEnd : elapsed === segmentEnd) return false
-  if (!pair(hp) || !hp.every((value) => integer(value, 1, 100))) return false
+  if (phase === 'play' ? elapsed === segmentEnd : elapsed !== segmentEnd) return false
+  if (!pair(hp) || !integer(hp[0], 1, 100) || (victory ? hp[1] !== 0 : !integer(hp[1], 1, 100))) return false
+  if (victory && (rolling !== null || !Array.isArray(queue) || queue.length !== 0)) return false
   if (!pair(charm) || !charm.every((value) => integer(value, 0, 3))) return false
   if (
     !pair(inventory) ||
@@ -383,11 +418,11 @@ function validState(value: unknown): value is State {
   )
     return false
   if (
-    !validGems(gems, segment, elapsed, phase === 'wager') ||
-    !validEvents(events, round) ||
+    !validGems(gems, segment, elapsed, phase) ||
+    !validEvents(events, round, victory) ||
     !validTrays(trays, gems) ||
     !validSpent(spent, trays) ||
-    !validCombat(dice, queue, rolling, elapsed, trays, spent, events)
+    !validCombat(dice, queue, rolling, elapsed, trays, spent, inventory as State['inventory'], events, victory)
   )
     return false
   return phase === 'wager' ? validWager(wager, gems[segment], events) : wager === null
@@ -424,7 +459,10 @@ export function parseSoloSnapshot(serialized: string | null, castSize: number): 
   if (!record(data) || (data.version !== undefined && data.version !== version)) return null
   if (!among(data.level, levels) || !pair(data.cast)) return null
   const [player, rival] = data.cast
-  if (!integer(player, 0, castSize - 1) || !integer(rival, 0, castSize - 1) || !validState(data.state))
+  const campaign = data.campaign === undefined ? undefined : parseCampaign(data.campaign)
+  if (campaign === null || (campaign &&
+      (campaign.status !== 'active' || campaign.player !== player || campaign.opponent !== rival))) return null
+  if (!integer(player, 0, castSize - 1) || !integer(rival, 0, castSize - 1) || !validState(data.state, Boolean(campaign)))
     return null
 
   // An older save can still contain a deadline snapped to the next tick.
@@ -435,8 +473,5 @@ export function parseSoloSnapshot(serialized: string | null, castSize: number): 
   const result: Snapshot = { state: data.state, cast: [player, rival], level: data.level }
   const hand = readHand(data.hand, data.state)
   if (hand) result.hand = hand
-  if (data.campaign === undefined) return result
-  const campaign = parseCampaign(data.campaign)
-  if (campaign?.status !== 'active' || campaign.player !== player || campaign.opponent !== rival) return null
-  return { ...result, campaign }
+  return campaign ? { ...result, campaign } : result
 }

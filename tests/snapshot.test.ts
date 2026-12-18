@@ -24,6 +24,18 @@ function rejectPatches(snapshot: Snapshot, patches: object[]) {
   }
 }
 
+test('solo saves accept recovery from a lethal Heal but reject room state', () => {
+  const snapshot = setup()
+  const { state } = snapshot
+  rewardAt(state, 0, 'heal')
+  state.hp[1] = 4
+  assert.ok(act(state, 0, { type: 'throw', slot: 0 }, six))
+  advance(state, 10_000, six)
+  assert.equal(state.hp[1], 2)
+  assert.deepEqual(parse(snapshot), snapshot)
+  rejectPatches(snapshot, [{ privateDuel: true }])
+})
+
 test('solo saves retain a live die, spent slots, pending Void and both stages of the rolling die', () => {
   const snapshot = setup([[], ['void']])
   const state = snapshot.state
@@ -40,6 +52,64 @@ test('solo saves retain a live die, spent slots, pending Void and both stages of
   advance(state, 500, zero)
   assert.equal(state.rolling?.rolled, 1)
   assert.deepEqual(parse({ ...snapshot, version: 4 }), snapshot)
+})
+
+test('a queued Void retains its reservation after an earlier item is consumed and the duel is resumed', () => {
+  const snapshot = setup([['potion', 'void'], []])
+  const state = snapshot.state
+  state.hp[0] = 90
+  assert.ok(act(state, 1, { type: 'throw', slot: 0 }, six))
+  assert.ok(act(state, 0, { type: 'use', slot: 1 }, six))
+  assert.ok(act(state, 0, { type: 'use', slot: 0 }, six))
+  assert.equal(state.queue[0]?.itemSlot, 0)
+  assert.deepEqual(state.inventory[0], ['void'])
+  const restored = parse(snapshot)
+  assert.deepEqual(restored, snapshot)
+  assert.ok(restored)
+  assert.equal(act(restored.state, 0, { type: 'use', slot: 0 }, six), false)
+  advance(restored.state, 1949, six)
+  assert.deepEqual(restored.state.inventory[0], ['void'])
+  assert.equal(restored.state.dice.length, 1)
+  advance(restored.state, 1, six)
+  assert.deepEqual(restored.state.inventory[0], [])
+  assert.equal(restored.state.dice.length, 0)
+  assert.equal(restored.state.events.at(-1)?.item, 'void')
+})
+
+test('solo saves validate distinct pending Void slots and consume each copy once', () => {
+  const snapshot = setup([['void', 'void'], []])
+  const state = snapshot.state
+  assert.ok(act(state, 0, { type: 'use', slot: 0 }, six))
+  assert.ok(act(state, 0, { type: 'use', slot: 1 }, six))
+  assert.equal(act(state, 0, { type: 'use', slot: 1 }, six), false)
+  rejectPatches(snapshot, [
+    { inventory: [['void', 'potion'], []] },
+    { queue: [{ ...state.queue[0], itemSlot: 0 }] },
+    { queue: [{ ...state.queue[0], itemSlot: 2 }] },
+  ])
+  advance(state, 650, six)
+  assert.deepEqual(state.inventory[0], ['void'])
+  assert.equal(state.rolling?.itemSlot, 0)
+  const restored = parse(snapshot)
+  assert.deepEqual(restored, snapshot)
+  assert.ok(restored)
+  assert.equal(act(restored.state, 0, { type: 'use', slot: 0 }, six), false)
+  advance(restored.state, 650, six)
+  assert.deepEqual(restored.state.inventory[0], [])
+  assert.equal(restored.state.events.filter(event => event.item === 'void').length, 2)
+})
+
+test('a legacy pending Void finishes without charging another equipped copy', () => {
+  const snapshot = setup([['void'], []])
+  const state = snapshot.state
+  state.elapsed = 150
+  state.rolling = { side: 0, slot: -1, element: 'void', rolled: 6, remain: 500, duration: 650 }
+  const restored = parse(snapshot)
+  assert.deepEqual(restored, snapshot)
+  assert.ok(restored)
+  advance(restored.state, 500, six)
+  assert.deepEqual(restored.state.inventory[0], ['void'])
+  assert.equal(restored.state.events.at(-1)?.item, 'void')
 })
 
 test('a legacy save with three waiting dice in prep drains without admitting new throws', () => {
@@ -118,7 +188,7 @@ test('solo saves preserve an exact-target steal in progress after a bust', () =>
   assert.equal(state.wager?.target, 8)
   assert.ok(act(state, 1, { type: 'wager' }))
   assert.ok(act(state, 1, { type: 'roll' }, six))
-  assert.ok(act(state, 1, { type: 'roll' }, six))
+  assert.ok(act(state, 1, { type: 'roll' }, () => .5))
   assert.equal(state.wager?.bank, 0)
   assert.equal(state.wager?.turn, 0)
   assert.ok(act(state, 0, { type: 'roll' }, zero))
@@ -126,6 +196,7 @@ test('solo saves preserve an exact-target steal in progress after a bust', () =>
   const restored = parse(snapshot)
   assert.deepEqual(restored, snapshot)
   assert.ok(restored)
+  assert.deepEqual(restored.state.wager?.ownerRolls, [6, 4])
   assert.ok(act(restored.state, 0, { type: 'roll' }, six))
   assert.deepEqual(restored.state.hp, [100, 100])
   assert.deepEqual(restored.state.inventory[0], ['potion'])
@@ -133,8 +204,15 @@ test('solo saves preserve an exact-target steal in progress after a bust', () =>
 
   rejectPatches(snapshot, [
     { wager: { ...state.wager, rolls: [4, 4] } },
+    { wager: { ...state.wager, ownerRolls: [5, 5] } },
+    { wager: { ...state.wager, ownerRolls: [4, 6] } },
+    { wager: { ...state.wager, ownerRolls: [7, 3] } },
+    { wager: { ...state.wager, ownerRolls: ['<img>', 4] } },
     { events: state.events.filter(({ kind }) => kind !== 'bust') },
   ])
+  const legacy = structuredClone(snapshot)
+  delete legacy.state.wager?.ownerRolls
+  assert.deepEqual(parse(legacy), legacy)
 })
 
 test('a roll exactly at its reveal boundary survives a wager and can resume afterward', () => {
@@ -254,7 +332,7 @@ test('solo saves reject inconsistent or already resolved wagers', () => {
     ...[
       { owner: 1 }, { turn: 8 }, { phase: 'timeout' }, { prize: 'shield' }, { target: 17 },
       { rolls: [5] }, { bank: 1 }, { damage: 24 },
-      { phase: 'winner-turn', rolls: [6, 6] },
+      { ownerRolls: [1] }, { phase: 'winner-turn', rolls: [6, 6] },
       { phase: 'steal-turn', turn: 1, bank: 0 },
       { phase: 'steal-turn', turn: 1, bank: 3, rolls: [4] },
     ].map(patch => ({ wager: { ...state.wager, ...patch } })),
@@ -326,7 +404,7 @@ test('solo saves validate the campaign and permit the scheduled mirror match', (
   let campaign = createCampaign(0, six)
   const snapshot: Snapshot = { ...setup(), cast: [0, campaign.opponent], campaign }
   assert.deepEqual(parse(snapshot), snapshot)
-  const win = { phase: 'over' as const, winner: 0 as const, hp: [88, 0] as [number, number] }
+  const win = { ...snapshot.state, phase: 'over' as const, winner: 0 as const, hp: [88, 0] as [number, number] }
   for (let stage = 1; stage <= 5; stage++) {
     campaign = advanceCampaign(campaign, win, six)
     const duel: Snapshot = { ...snapshot, cast: [campaign.player, campaign.opponent], campaign }
@@ -336,6 +414,28 @@ test('solo saves validate the campaign and permit the scheduled mirror match', (
     assert.equal(parse({ ...duel, campaign: { ...campaign, status: 'lost' } }), null)
   }
   assert.equal(parse({ ...snapshot, campaign: null }), null)
+  const { reserve: _reserve, ...legacy } = snapshot.campaign!
+  assert.deepEqual(parse({ ...snapshot, campaign: { ...legacy, playerItems: [] } })?.campaign?.reserve, [])
+})
+
+test('Campaign saves retain a lethal sixth-gem prize for challenger setup', () => {
+  const campaign = createCampaign(0, six)
+  const snapshot: Snapshot = { ...setup([['charm'], []]), cast: [0, campaign.opponent], campaign }
+  const state = snapshot.state
+  state.hp[1] = 4
+  advance(state, 50_000, six)
+  assert.ok(act(state, 0, { type: 'throw', slot: 0 }, six))
+  advance(state, 1300, six)
+  advance(state, 8700, zero)
+  assert.ok(act(state, 0, { type: 'wager' }, six))
+  assert.ok(act(state, 0, { type: 'roll' }, six))
+  assert.equal(state.winner, 0)
+  const saved = parse(snapshot)
+  assert.deepEqual(saved, snapshot)
+  assert.ok(saved?.campaign)
+  assert.deepEqual(advanceCampaign(saved.campaign, saved.state, six).reserve, [{ item: 'charm' }, { item: 'potion' }])
+  assert.equal(parse({ ...snapshot, campaign: undefined }), null)
+  assert.equal(parse({ ...snapshot, state: { ...state, events: state.events.slice(0, -1) } }), null)
 })
 
 test('solo hand layout is optional and cannot hide, duplicate or manufacture dice', () => {

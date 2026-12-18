@@ -7,6 +7,7 @@ import {
   gemDamage,
   gemGrade,
   gemHealing,
+  healGemNetDamage,
   projectLanding,
   queueFull,
   scores,
@@ -94,10 +95,11 @@ function worth(s: State, segment: number, control: Pair<number>) {
   }
   const reward = s.gems[segment].reward
   const damage = gemDamage(grade)
-  const lethal = damage >= s.hp[1 - side] && !s.inventory[1 - side].includes('feather')
+  const rival = 1 - side
   let value = damage
-  if (lethal) value += 60
-  else if (reward === 'heal') value += Math.min(gemHealing(grade), 100 - s.hp[side])
+  if (reward === 'heal') {
+    value = healGemNetDamage(s.hp[rival], damage, s.inventory[rival]) + Math.min(gemHealing(grade), 100 - s.hp[side])
+  } else if (damage >= s.hp[rival] && !s.inventory[rival].includes('feather')) value += 60
   else if (reward.startsWith('grant-') && segment < s.gems.length - 1) value += 7
   return side ? value : -value
 }
@@ -181,6 +183,14 @@ function bestElement(s: State, dice: Die[], tick: number, slots: number[], hard:
   return best
 }
 
+function reserveValue(s: State, segment: number) {
+  const reward = s.gems[segment].reward
+  if (reward.startsWith('grant-')) return 26
+  // The target and prize are still unknown. An open slot is enough to
+  // value that opportunity below a grant, which can replace the last die.
+  return reward === 'wager' && s.inventory[1].length < 2 ? 17 : 0
+}
+
 function decide(s: State, hard: boolean, rng: () => number): number | 'void' | undefined {
   if (queueFull(s)) return
   const voidSlot = s.inventory[1].indexOf('void')
@@ -209,10 +219,12 @@ function decide(s: State, hard: boolean, rng: () => number): number | 'void' | u
   // before the faces become public and act one move sooner.
   if (!hard && s.rolling && s.elapsed > 0 && s.dice.length > 0) return
 
-  function evaluate(field: Die[]) {
-    const control: Pair<number> = [...bank]
-    for (let t = tick; t <= end; t += 1000) count(control, margin(field, t))
-    return worth(s, segment, control)
+  function evaluate(field: Die[], nextGem = false) {
+    const control: Pair<number> = nextGem ? [0, 0] : [...bank]
+    const start = nextGem ? end + 1000 : tick
+    const stop = nextGem ? end + segmentDuration : end
+    for (let t = start; t <= stop; t += 1000) count(control, margin(field, t))
+    return worth(s, segment + Number(nextGem), control)
   }
 
   const wait = evaluate(dice)
@@ -249,20 +261,28 @@ function decide(s: State, hard: boolean, rng: () => number): number | 'void' | u
   // Leave the opening fight after two commitments, or three for a grant.
   // A possible knockout justifies breaking the budget.
   const grant = s.gems[segment].reward.startsWith('grant-')
+  const lastDie = slots.length === 1
+  let opportunity = 0
+  if (lastDie && !grant) {
+    for (let later = segment + 1; later < s.gems.length; later++)
+      opportunity = Math.max(opportunity, reserveValue(s, later))
+  }
+  const plansLastDie = lastDie && (grant || opportunity > 0)
   const reserve = Math.max(0, future - Number(grant || hard))
   const urgent = wait <= -50 || worth(s, segment, [bank[0], bank[1] + samples]) >= 50
-  if (!urgent && future && slots.length <= reserve && enemyLeft > 0 && (!hard || !grant || slots.length < 2))
+  if (!plansLastDie && !urgent && future && slots.length <= reserve && enemyLeft > 0 && (!hard || !grant || slots.length < 2))
     return
-  if (segment <= 2 && slots.length <= 2 && !urgent && !grant) return
+  if (segment <= 2 && slots.length <= 2 && !urgent && !grant && !plansLastDie) return
   if (!urgent && segment === 0 && s.spent[1].length >= 2 && (!grant || s.spent[1].length >= 3)) return
-  if (!urgent && !grant && segment <= 1 && slots.length <= 4 && gap > 2) return
-  if (enemyLeft === 0 && gap > 0 && slots.length <= future && !urgent && !grant) return
+  if (!urgent && !grant && segment <= 1 && slots.length <= 4 && gap > 2 && !plansLastDie) return
+  if (enemyLeft === 0 && gap > 0 && slots.length <= future && !urgent && !grant && !plansLastDie) return
   if (doomed && future && wait > -50 && samples > 1) return
   if (
     gap === 0 &&
     !dice.length &&
     !s.rolling &&
     !s.queue.length &&
+    opportunity === 0 &&
     !doomed &&
     samples >= 3 &&
     (slots.length > future || !enemyLeft || samples >= 7)
@@ -272,7 +292,11 @@ function decide(s: State, hard: boolean, rng: () => number): number | 'void' | u
   const slot = bestElement(s, dice, tick, slots, hard, rng)
   const entry = { side: 1 as const, slot, element: s.trays[1][slot] }
   const charm = s.charm[1] > 0 || s.inventory[1].includes('charm')
+  const canSpan = lastDie && future > 0 && reserveValue(s, segment + 1) > 0 &&
+    at + segmentDuration >= end + 3000
+  const waitNext = canSpan ? evaluate(dice, true) : 0
   let gain = 0
+  let carryGain = 0
   let chances = 0
   let unsafe = false
   for (let face = 1; face <= 6; face++) {
@@ -281,10 +305,19 @@ function decide(s: State, hard: boolean, rng: () => number): number | 'void' | u
     if (outcome <= -50) unsafe = true
     const lift = outcome - wait
     gain += lift / 6
+    if (canSpan) carryGain += (evaluate(field, true) - waitNext) / 6
     if (lift > 0) chances++
   }
   if (finalRescue) return unsafe ? 'void' : slot
-  if (gain > cost * (hard ? 0.85 : 1) && (chances >= 2 || !future || wait <= -50)) return slot
+  // A roll that improves both gems can contest the future reward without
+  // saving the die. Discount the forecast because the rival can still act.
+  const coversBoth = gain > 0 && carryGain >= 5
+  const reserveCost = coversBoth || urgent ? 0 : opportunity
+  const spendCost = lastDie && wait <= -50 ? 0 : cost * (hard ? 0.85 : 1)
+  if (
+    gain + (coversBoth ? carryGain / 2 : 0) > Math.max(spendCost, reserveCost) &&
+    (chances >= 2 || !future || wait <= -50)
+  ) return slot
   // One throw may be insufficient. Commit toward a second only if there
   // is time, a real swing available and enough dice to cover later gems.
   const secondArrival = at + standardRollDuration
@@ -301,7 +334,12 @@ function decide(s: State, hard: boolean, rng: () => number): number | 'void' | u
     (samples - exposed >= 3 || wait <= -50)
   )
     return slot
-  if (!future && wait < 0 && slots.length > 1 && gap < 6 * slots.length && !doomed) return slot
+  // Near reset a backup throw matters only if it can reach the table.
+  // A single throw with no beneficial face cannot improve the payout.
+  if (
+    !future && wait < 0 && slots.length > 1 && gap < 6 * slots.length && !doomed &&
+    (chances > 0 || secondArrival < end)
+  ) return slot
   return undefined
 }
 

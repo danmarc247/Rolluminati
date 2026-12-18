@@ -8,6 +8,7 @@ import { attachRooms } from '../server/rooms'
 import { act, advance, createGame } from '../src/engine'
 import { defaultTray } from '../src/types'
 import type { Action, Side, State } from '../src/types'
+import type { RoomGuards, RoomMessage as Message } from '../src/room-protocol'
 
 const six = () => .99
 const die = (value: number) => () => (value - .5) / 6
@@ -84,6 +85,7 @@ test('holding opens an untimed steal; exceeding the bank within target wins the 
   assert.equal(s.wager?.bank, 6)
   assert.equal(s.wager?.phase, 'steal-turn')
   assert.equal(s.wager?.turn, 0)
+  assert.deepEqual(s.wager?.ownerRolls, [6])
   assert.equal(act(s, 1, { type: 'roll' }), false)
   assert.equal(act(s, 0, { type: 'hold' }), false)
   const frozen = structuredClone(s)
@@ -109,6 +111,7 @@ test('a claimant bust passes the item attempt to the other seat with no damage',
     assert.equal(s.wager?.turn, rival)
     assert.equal(s.wager?.bank, 0)
     assert.deepEqual(s.wager?.rolls, [])
+    assert.deepEqual(s.wager?.ownerRolls, [6, 6])
     assert.deepEqual(s.hp, [100, 100])
     const bust = s.events.at(-1)
     assert.equal(bust?.kind, 'bust')
@@ -133,17 +136,13 @@ test('a third below-target roll opens a steal; both an overshoot and a tie fail 
     for (let i = 0; i < 3; i++) assert.ok(act(s, 0, { type: 'roll' }, die(2)))
     assert.equal(s.wager?.bank, 6)
     assert.equal(s.wager?.phase, 'steal-turn')
+    assert.deepEqual(s.wager?.ownerRolls, [2, 2, 2])
     while (s.wager) assert.ok(act(s, 1, { type: 'roll' }, draw))
     assert.deepEqual(s.hp, [100, 100])
     assert.deepEqual(s.inventory, [[], []])
     assert.equal(s.events.at(-1)?.kind, 'roll')
   }
 })
-type Message =
-  | { type: 'room', side: Side, code: string }
-  | { type: 'start' }
-  | { type: 'state', state: State }
-
 test('a live room admits one guest and pays an authoritative steal after a claimant bust', { timeout: 10_000 }, async t => {
   let now = 0
   let random = .99
@@ -166,7 +165,12 @@ test('a live room admits one guest and pays an authoritative steal after a claim
   async function connect() {
     const ws = new WebSocket(url)
     const messages: Message[] = []
-    ws.on('message', raw => messages.push(JSON.parse(raw.toString()) as Message))
+    let guards: RoomGuards | undefined
+    ws.on('message', raw => {
+      const message = JSON.parse(raw.toString()) as Message
+      if (message.type === 'state') guards = message.guards
+      messages.push(message)
+    })
     const closed = once(ws, 'close')
     // An open failure is handled by the open promise. Keep the close promise
     // observed even on paths that intentionally leave the socket open.
@@ -174,7 +178,11 @@ test('a live room admits one guest and pays an authoritative steal after a claim
     await once(ws, 'open')
     return {
       join: (code?: string) => ws.send(JSON.stringify({ type: 'join', tray: defaultTray, code })),
-      action: (action: Action, claimedSide: Side) => ws.send(JSON.stringify({ type: 'action', action, side: claimedSide })),
+      action: (action: Action, claimedSide: Side) => {
+        assert.ok(guards)
+        const { match, round, wager } = guards
+        ws.send(JSON.stringify({ type: 'action', action, side: claimedSide, match, round, ifCurrent: wager }))
+      },
       messages,
       closed,
     }
@@ -232,6 +240,8 @@ test('a live room admits one guest and pays an authoritative steal after a claim
   await waitFor(host, (msg): msg is Extract<Message, { type: 'state' }> =>
     msg.type === 'state' && msg.state.wager?.phase === 'winner-turn')
   host.action({ type: 'roll' }, 1)
+  await waitFor(host, (msg): msg is Extract<Message, { type: 'state' }> =>
+    msg.type === 'state' && msg.state.wager?.rolls.length === 1)
   host.action({ type: 'roll' }, 1)
   function inSteal(msg: Message): msg is Extract<Message, { type: 'state' }> {
     return msg.type === 'state' && msg.state.wager?.phase === 'steal-turn'
@@ -240,6 +250,7 @@ test('a live room admits one guest and pays an authoritative steal after a claim
   assert.deepEqual(hostSteal, guestSteal)
   assert.equal(hostSteal.state.wager?.bank, 0)
   assert.equal(hostSteal.state.wager?.turn, 1)
+  assert.deepEqual(hostSteal.state.wager?.ownerRolls, [5, 5])
   assert.equal(hostSteal.state.events.at(-1)?.amount, 10)
 
   random = .99

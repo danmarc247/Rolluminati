@@ -5,13 +5,9 @@ import { performance } from 'node:perf_hooks'
 import { test } from 'node:test'
 import { WebSocket } from 'ws'
 import { attachRooms } from '../server/rooms'
-import { defaultTray, openingRollDuration, trayLimit } from '../src/types'
-import type { Item, Pair, State } from '../src/types'
-
-type Message =
-  | { type: 'room', side: number, code: string }
-  | { type: 'start', cast: [number, number] }
-  | { type: 'state', state: State, guards: { items: Pair<number>, wager: string | null } }
+import { defaultTray, openingRollDuration, standardRollDuration, trayLimit } from '../src/types'
+import type { Item, State } from '../src/types'
+import type { RoomGuards, RoomMessage as Message } from '../src/room-protocol'
 
 test('private rooms pair two players and apply only valid actions on the assigned side', { timeout: 10_000 }, async t => {
   let now = 0
@@ -30,7 +26,7 @@ test('private rooms pair two players and apply only valid actions on the assigne
   assert.ok(address && typeof address !== 'string')
   const url = `ws://127.0.0.1:${address.port}/rolluminati-room`
 
-  async function connect(code?: string, animal?: unknown, inventory?: Item[]) {
+  async function connect(code?: string, animal?: unknown, inventory?: Item[], tray = defaultTray) {
     const ws = new WebSocket(url)
     const messages: Message[] = []
     ws.on('message', data => messages.push(JSON.parse(data.toString()) as Message))
@@ -38,11 +34,11 @@ test('private rooms pair two players and apply only valid actions on the assigne
     void closed.catch(() => {})
     await once(ws, 'open')
     ws.send(JSON.stringify({
-      type: 'join', tray: defaultTray, items: inventory ?? (code === undefined ? ['potion'] : ['void']), code, animal,
+      type: 'join', tray, items: inventory ?? (code === undefined ? ['potion'] : ['void']), code, animal,
     }))
-    async function waitFor<T extends Message>(predicate: (message: Message) => message is T): Promise<T> {
+    async function waitFor<T extends Message>(predicate: (message: Message) => message is T, after = 0): Promise<T> {
       for (let attempt = 0; attempt < 400; attempt++) {
-        const match = messages.find(predicate)
+        const match = messages.find((message, index): message is T => index >= after && predicate(message))
         if (match) return match
         await new Promise(resolve => setTimeout(resolve, 10))
       }
@@ -82,7 +78,7 @@ test('private rooms pair two players and apply only valid actions on the assigne
   assert.deepEqual(hostStart.cast, [3, 3])
   assert.deepEqual(guestStart.cast, hostStart.cast)
 
-  guest.ws.send(JSON.stringify({ type: 'action', action: { type: 'throw', slot: 1 } }))
+  guest.ws.send(JSON.stringify({ type: 'action', match: 1, round: 1, action: { type: 'throw', slot: 1 } }))
   const extra = await connect(room.code)
   const [fullCloseCode, fullReason] = await extra.closed
   assert.equal(fullCloseCode, 1008)
@@ -95,20 +91,26 @@ test('private rooms pair two players and apply only valid actions on the assigne
   assert.deepEqual(initial.state.spent, [[], []])
   assert.deepEqual(initial.state.inventory, [['potion'], ['void']])
 
-  function action(peer: typeof guest, input: object, claimedSide: number, ifCurrent?: string | number | null) {
-    peer.ws.send(JSON.stringify({ type: 'action', side: claimedSide, action: input, ifCurrent }))
+  let guards = initial.guards
+  function action(
+    peer: typeof guest, input: object, claimedSide: number, ifCurrent?: string | number | null,
+    { match, round }: RoomGuards = guards,
+  ) {
+    peer.ws.send(JSON.stringify({ type: 'action', side: claimedSide, action: input, match, round, ifCurrent }))
   }
-  async function expectStale(peer: typeof guest, input: object, guard: number | string | null, same: (state: State) => boolean) {
+  async function expectStale(
+    peer: typeof guest, input: object, guard: number | string | null | undefined, same: (state: State) => boolean,
+    scope = guards,
+  ) {
     const start = peer.messages.length
     const pong = once(peer.ws, 'pong')
-    action(peer, input, 0, guard)
+    action(peer, input, 0, guard, scope)
     peer.ws.ping()
     await pong
     const replies = peer.messages.slice(start).filter(message => message.type === 'state')
     assert.ok(replies.length > 0, 'a stale request resynchronizes the player')
-    assert.ok(replies.every(message => same(message.state)), 'a stale request cannot mutate the wager')
+    assert.ok(replies.every(message => same(message.state)), 'a stale request cannot mutate the duel')
   }
-  let guards = initial.guards
   async function both(check: (state: State) => boolean) {
     function matches(message: Message): message is Extract<Message, { type: 'state' }> {
       return message.type === 'state' && check(message.state)
@@ -184,10 +186,16 @@ test('private rooms pair two players and apply only valid actions on the assigne
   const lastFrame = await both(state => state.elapsed === 59950)
   assert.equal(lastFrame.round, 1)
   assert.equal(lastFrame.spent[1].includes(2), false)
-  const delayed = JSON.stringify({ type: 'action', action: {type: 'throw', slot: 2} })
+  const previousRound = guards
   nextRandom = [0, .99, .99, .99, .99]
   now = 63000
-  guest.ws.send(delayed)
+  await expectStale(guest, { type: 'throw', slot: 2 }, undefined, state =>
+    state.round === 2 && state.spent[1].length === 0, previousRound)
+  const reset = await both(state => state.round === 2)
+  await expectStale(guest, { type: 'use', slot: 0 }, previousRound.items[1], state =>
+    state.round === 2 && state.inventory[1].length === reset.inventory[1].length &&
+    state.rolling === null && state.queue.length === 0, previousRound)
+  action(guest, { type: 'throw', slot: 2 }, 0)
   const applied = await both(state => state.round === 2 && state.rolling?.slot === 2)
   assert.deepEqual(applied.spent, [[], [2]])
   now = 73000
@@ -231,8 +239,8 @@ test('private rooms pair two players and apply only valid actions on the assigne
     await nextHost.closed
   }
 
-  // Both slots contain the same item. Type matching alone could let a stale
-  // request consume the other copy after the first Void compacts the tray.
+  // Repeated use of a reserved Void cannot queue it twice. Once it lands,
+  // a stale request for that slot cannot consume the other copy either.
   const itemHost = await connect(undefined, 0, ['void', 'void'])
   const itemRoom = await itemHost.waitFor(msg => msg.type === 'room')
   const itemGuest = await connect(itemRoom.code, 1)
@@ -240,18 +248,120 @@ test('private rooms pair two players and apply only valid actions on the assigne
   now += 3000
   const itemsInitial = await itemHost.waitFor(msg => msg.type === 'state')
   const itemGuard = itemsInitial.guards.items[0]
-  action(itemHost, { type: 'use', slot: 0 }, 1, itemGuard)
-  action(itemHost, { type: 'use', slot: 0 }, 1, itemGuard)
-  action(itemHost, { type: 'throw', slot: 0 }, 1)
-  const firstItem = await itemHost.waitFor((msg): msg is Extract<Message, { type: 'state' }> =>
+  action(itemHost, { type: 'use', slot: 0 }, 1, itemGuard, itemsInitial.guards)
+  action(itemHost, { type: 'use', slot: 0 }, 1, itemGuard, itemsInitial.guards)
+  action(itemHost, { type: 'throw', slot: 0 }, 1, undefined, itemsInitial.guards)
+  const pendingItem = await itemHost.waitFor((msg): msg is Extract<Message, { type: 'state' }> =>
     msg.type === 'state' && msg.state.spent[0].includes(0))
+  assert.deepEqual(pendingItem.state.inventory[0], ['void', 'void'])
+  assert.equal(pendingItem.state.rolling?.itemSlot, 0)
+  assert.deepEqual(pendingItem.state.queue.map(entry => entry.element), ['water'])
+  assert.equal(pendingItem.guards.items[0], itemGuard)
+
+  now += openingRollDuration
+  const firstItem = await itemHost.waitFor((msg): msg is Extract<Message, { type: 'state' }> =>
+    msg.type === 'state' && msg.state.inventory[0].length === 1)
   assert.deepEqual(firstItem.state.inventory[0], ['void'])
   assert.notEqual(firstItem.guards.items[0], itemGuard)
   assert.equal(firstItem.guards.items[1], itemsInitial.guards.items[1])
-  action(itemHost, { type: 'use', slot: 0 }, 1, firstItem.guards.items[0])
+
+  const start = itemHost.messages.length
+  const pong = once(itemHost.ws, 'pong')
+  action(itemHost, { type: 'use', slot: 0 }, 1, itemGuard, firstItem.guards)
+  itemHost.ws.ping()
+  await pong
+  const replies = itemHost.messages.slice(start).filter(message => message.type === 'state')
+  assert.ok(replies.length > 0)
+  assert.ok(replies.every(message => message.state.queue.length === 0))
+
+  action(itemHost, { type: 'use', slot: 0 }, 1, firstItem.guards.items[0], firstItem.guards)
+  const secondPending = await itemHost.waitFor((msg): msg is Extract<Message, { type: 'state' }> =>
+    msg.type === 'state' && msg.state.queue.some(entry => entry.element === 'void'))
+  assert.deepEqual(secondPending.state.inventory[0], ['void'])
+  now += openingRollDuration + standardRollDuration
   const bothItems = await itemHost.waitFor((msg): msg is Extract<Message, { type: 'state' }> =>
     msg.type === 'state' && msg.state.inventory[0].length === 0)
-  assert.equal(bothItems.state.queue.filter(entry => entry.element === 'void').length, 1)
+  assert.equal(bothItems.state.events.filter(event => event.item === 'void').length, 2)
   itemGuest.ws.close()
   await itemHost.closed
+
+  const genericTray = Array<typeof defaultTray[number]>(8).fill('generic')
+  const drawHost = await connect(undefined, 2, ['potion'], genericTray)
+  const drawRoom = await drawHost.waitFor(msg => msg.type === 'room')
+  const drawGuest = await connect(drawRoom.code, 3, ['charm'], genericTray)
+  await drawGuest.waitFor(msg => msg.type === 'start')
+  const drawStart = now + 3000
+  now = drawStart
+  const firstDuel = await drawHost.waitFor(msg => msg.type === 'state')
+  assert.equal(firstDuel.state.privateDuel, true)
+  // Use only Generic dice so contact cannot interfere with controlled pips.
+  const segments = [
+    [[0, 0, 6]],
+    [[0, 0, 3], [5700, 1, 6]],
+    [[0, 1, 6]],
+    [[0, 1, 6]],
+    [[0, 0, 6]],
+    [[0, 0, 3], [3700, 1, 6]],
+    [[0, 0, 3], [0, 1, 6]],
+    [[0, 1, 3], [3700, 0, 6]],
+    [[0, 0, 6]],
+    [[0, 1, 6]],
+    [[0, 0, 3], [5700, 1, 6]],
+    [[1700, 0, 6]],
+  ] as const
+  const duelists = [drawHost, drawGuest] as const
+  for (const [segmentIndex, throws] of segments.entries()) {
+    const round = Math.floor(segmentIndex / 6) + 1
+    const segmentStart = (segmentIndex % 6) * 10000
+    for (const [offset, player, face] of throws) {
+      now = drawStart + segmentIndex * 10000 + offset
+      const current = await drawHost.waitFor((msg): msg is Extract<Message, { type: 'state' }> =>
+        msg.type === 'state' && msg.state.round === round && msg.state.elapsed === segmentStart + offset)
+      const slot = current.state.trays[player].findIndex((_, index) => !current.state.spent[player].includes(index))
+      const after = drawHost.messages.length
+      nextRandom.push((face - .5) / 6)
+      action(duelists[player], { type: 'throw', slot }, 1 - player, undefined, current.guards)
+      await drawHost.waitFor((msg): msg is Extract<Message, { type: 'state' }> =>
+        msg.type === 'state' && msg.state.spent[player].includes(slot), after)
+    }
+  }
+  now = drawStart + segments.length * 10000
+  function draw(msg: Message): msg is Extract<Message, { type: 'state' }> {
+    return msg.type === 'state' && msg.state.phase === 'over'
+  }
+  const [hostDraw, guestDraw] = await Promise.all(duelists.map(player => player.waitFor(draw)))
+  assert.deepEqual(hostDraw, guestDraw)
+  assert.deepEqual(hostDraw.state.hp, [0, 0])
+  assert.equal(hostDraw.state.winner, null)
+  assert.equal(hostDraw.state.events.at(-1)?.side, null)
+
+  function requestRematch(peer: typeof drawHost, match: number) {
+    peer.ws.send(JSON.stringify({ type: 'rematch', match }))
+  }
+  const afterDraw = duelists.map(player => player.messages.length)
+  const hostPong = once(drawHost.ws, 'pong')
+  requestRematch(drawHost, hostDraw.guards.match)
+  requestRematch(drawHost, hostDraw.guards.match)
+  drawHost.ws.ping()
+  await hostPong
+  assert.equal(drawHost.messages.slice(afterDraw[0]).some(msg => msg.type === 'start'), false)
+  requestRematch(drawGuest, guestDraw.guards.match)
+  const starts = await Promise.all(duelists.map((player, index) =>
+    player.waitFor(msg => msg.type === 'start', afterDraw[index])))
+  for (const start of starts) assert.deepEqual(start.cast, [2, 3])
+  now += 3000
+  const replay = await drawGuest.waitFor(msg => msg.type === 'state', afterDraw[1])
+  assert.notEqual(replay.guards.match, firstDuel.guards.match)
+  assert.equal(replay.state.round, 1)
+  assert.equal(replay.state.privateDuel, true)
+  assert.deepEqual(replay.state.hp, [100, 100])
+  assert.deepEqual(replay.state.trays, [genericTray, genericTray])
+  assert.deepEqual(replay.state.inventory, [['potion'], ['charm']])
+  await expectStale(drawGuest, { type: 'throw', slot: 0 }, undefined, state =>
+    state.spent[1].length === 0, firstDuel.guards)
+  action(drawGuest, { type: 'throw', slot: 0 }, 0, undefined, replay.guards)
+  await drawGuest.waitFor((msg): msg is Extract<Message, { type: 'state' }> =>
+    msg.type === 'state' && msg.guards.match === replay.guards.match && msg.state.spent[1].includes(0))
+  drawGuest.ws.close()
+  await drawHost.closed
 })

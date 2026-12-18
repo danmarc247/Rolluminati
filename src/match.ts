@@ -4,9 +4,9 @@ import { act, advance, createCpu, createGame } from './engine'
 import { connectRoom } from './network'
 import { starter, chooseAnimal } from './loadouts'
 import { prefs, save } from './preferences'
-import { advanceCampaign, campaignMatch, createCampaign, createCampaignDuel, saveCampaignScore } from './campaign'
-import type { CampaignRun, EndlessCarry } from './campaign'
-import { settings, itemSelection, loadout, setup, showScores } from './setup'
+import { advanceCampaign, createCampaign, createCampaignDuel, equipCampaignItems, saveCampaignScore } from './campaign'
+import type { CampaignEquipment, CampaignRun } from './campaign'
+import { settings, campaignItemSelection, loadout, setup, showScores } from './setup'
 import { changeScene, closePanel, get, on, panel, popup } from './ui'
 import { sound } from './sound'
 import { Board } from './board'
@@ -30,11 +30,11 @@ function cpuTray() {
   return Array.from({ length: traySize }, () => elements[Math.floor(Math.random() * elements.length)])
 }
 
-function startChallenger(home: Exit, run: CampaignRun, carried?: EndlessCarry) {
+function startChallenger(home: Exit, run: CampaignRun, equipped?: CampaignEquipment) {
   play(
     {
       campaign: run,
-      state: createCampaignDuel(run, [prefs.tray, cpuTray()], Math.random, carried),
+      state: createCampaignDuel(run, [prefs.tray, cpuTray()], Math.random, equipped),
       cast: [run.player, run.opponent],
       level: prefs.difficulty,
     },
@@ -115,8 +115,12 @@ export function joinTable(home: Exit, back: Exit, code?: string) {
       }
     },
     onStart(cast) {
+      const previous = match
+      match = undefined
+      latest = undefined
       changeScene(() => {
         if (!waiting) return
+        previous?.stop(false)
         if (closedMessage !== undefined) return showClosed(closedMessage)
         const state = createGame([prefs.tray, prefs.tray])
         match = play({ state, cast, level: 'normal' }, home, side, room)
@@ -129,7 +133,10 @@ export function joinTable(home: Exit, back: Exit, code?: string) {
       else latest = state
     },
     onClose(message) {
-      if (match?.finished()) return
+      if (match?.finished()) {
+        match.updateRematch(message)
+        return
+      }
       closedMessage = message
       changeScene(() => showClosed(message))
     },
@@ -150,6 +157,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
   const roundGems = s.gems
   const startingItems = s.inventory[1].slice()
   const run = game.campaign
+  let outcomeCounted = s.phase === 'over'
   const mode = run
     ? run.mode === 'campaign'
       ? 'Campaign ' + (run.stage + 1) + ' of 4'
@@ -207,13 +215,13 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
       ? window.requestIdleCallback(saveLatest, { timeout: 500 })
       : window.setTimeout(saveLatest, 40)
   }
-  function stop() {
+  function stop(closeRoom = true) {
     closed = true
     cancelSave()
     listeners.abort()
     cancelAnimationFrame(frame)
     board.destroy()
-    room?.close()
+    if (closeRoom) room?.close()
     sound.suspend(false)
     sound.intensity(0.08)
     closePanel()
@@ -301,10 +309,6 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     if (preparedRound === s.round) return
     preparedRound = s.round
     s.trays[1] = cpuTray()
-    if (run?.mode === 'campaign') {
-      s.inventory[0] = campaignMatch(run).inventory[0]
-      if (s.charmReserve) s.charmReserve[0] = []
-    }
   }
   function intermission() {
     paused = true
@@ -347,19 +351,62 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     }
     recap()
   }
+  let rematchMessage: string | undefined
+  function updateRematch(message: string) {
+    rematchMessage = message
+    const button = panel.querySelector<HTMLButtonElement>('#private-rematch')
+    if (button && panel.open) {
+      button.disabled = true
+      const status = get('#rematch-status', panel)
+      status.hidden = false
+      status.textContent = message
+    }
+  }
+  function recordResult() {
+    if (outcomeCounted) return
+    outcomeCounted = true
+    if (s.winner === me) prefs.wins++
+    else prefs.losses++
+    save()
+  }
   function finish() {
     cancelSave()
+    const won = s.winner === me
+    const canContinue = !room && run && won
+    if (canContinue) store()
     ended = true
     closePanel()
-    if (!room) {
+    if (room && s.winner === null) {
+      sound.stage('result')
+      sound.intensity(0.2)
+      setTimeout(() => {
+        if (closed) return
+        popup(
+          'Draw',
+          `<div class="stack outcome">
+          <p>Both duelists were knocked out in round ${s.round}.</p>
+          <strong>${s.hp[me]} HP &nbsp;·&nbsp; ${s.hp[1 - me]} HP</strong>
+          ${recapGems(s.gems, me, true)}
+          <button class="action primary" id="private-rematch">Rematch</button>
+          <p id="rematch-status" role="status" hidden></p>
+          <button class="action" id="exit">Main menu</button></div>`,
+          leave,
+          'Knockout',
+        )
+        on('#private-rematch', () =>
+          updateRematch(room.rematch() ? 'Waiting for your rival…' : 'The room is closed.'),
+        )
+        if (rematchMessage !== undefined) updateRematch(rematchMessage)
+        on('#exit', leave)
+      }, 850)
+      return
+    }
+    if (!room && !canContinue) {
       try {
         localStorage.removeItem(key)
       } catch {}
     }
-    const won = s.winner === me
-    if (won) prefs.wins++
-    else prefs.losses++
-    save()
+    recordResult()
     sound.stage('result')
     sound.cue(won ? 'victory' : 'defeat')
     sound.intensity(won ? 0.88 : 0.2)
@@ -385,7 +432,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
         ${recapGems(s.gems, me, Boolean(room))}
         ${next && won ? `<p class="campaign-progress">+${s.hp[me]} points for your remaining HP. ${next.mode === 'campaign'
           ? `Next up, ${next.stage === 3 ? 'your reflection' : names[next.opponent]}. Both duelists start at 100 HP.`
-          : 'Choose up to two items for the next duel. Your rival draws two at random.'}</p>` : ''}
+          : 'Your rival draws two items at random. Both duelists start at 100 HP.'}</p>` : ''}
         ${next ? `<p>Score · ${next.score}${next.mode === 'endless' ? ` &nbsp; Endless wins · ${next.endlessWins}` : ''}</p>` : ''}
         ${
           endlessLoss
@@ -422,16 +469,16 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
           return launch(() => play({ state, cast: game.cast, level: game.level }, home, 0))
         }
         if (!won) return launch(() => setup(false, home, false, true))
-        if (next.mode === 'endless') {
-          itemSelection(
-            outcome,
-            next.playerItems,
-            (items, slots) => launch(() => startChallenger(home, { ...next, playerItems: items }, { state: s, slots })),
-            'Endless items',
-            next.playerItems.map((_, slot) =>
-              s.charmSlot[0] === slot ? s.charm[0] : s.charmReserve?.[0][slot] ?? 3),
-          )
-        } else launch(() => startChallenger(home, next))
+        campaignItemSelection(
+          outcome,
+          next.reserve,
+          s.inventory[0].length,
+          slots => {
+            const equipped = equipCampaignItems(next, slots)
+            launch(() => startChallenger(home, equipped.run, { charges: equipped.charges, previousRound: s.round }))
+          },
+          next.mode === 'endless' ? 'Endless items' : 'Challenger items',
+        )
       }
       if (won && next) on('#change-dice', () => loadout(outcome, again))
       if (!room) on('#again', again)
@@ -505,6 +552,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
       wager: null,
     }, live)
     if (s.round !== initialRound) prepareIntermission()
+    if (run && s.phase === 'over' && s.winner === me) recordResult()
     store()
     popup(
       title,
@@ -636,6 +684,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
   return {
     stop,
     finished: () => ended,
+    updateRematch,
     receive(state: State) {
       if (closed || ended) return
       s = state

@@ -39,7 +39,11 @@ export type Die = {
   expires: number
   damagedBy?: number[]
 }
-export type QueueEntry = { side: Side; slot: number; element: Element | 'void' }
+export type QueueEntry = { side: Side; slot: number } & (
+  | { element: Element; itemSlot?: never }
+  // An older save can have a Void that was already paid when queued.
+  | { element: 'void'; itemSlot?: number }
+)
 export type Rolling = QueueEntry & { remain: number; duration: number; rolled: number | null }
 export type Gem = {
   reward: Reward
@@ -56,6 +60,8 @@ export type Wager = {
   turn: Side
   target: number
   rolls: number[]
+  /** Finished claimant rolls, retained while the rival attempts the steal. */
+  ownerRolls?: number[]
   prize: Prize
   phase: 'offer' | 'winner-turn' | 'steal-turn'
   bank: number // Zero in a steal turn means the claimant busted and only an exact score wins.
@@ -85,6 +91,7 @@ export type GameEvent = {
   item?: Item
 }
 export type State = {
+  privateDuel?: boolean
   phase: 'play' | 'wager' | 'over'
   winner: Side | null
   hp: Pair<number>

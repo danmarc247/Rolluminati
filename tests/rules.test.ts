@@ -76,6 +76,39 @@ test('healing rewards deal ordinary grade damage and cap the owner at 100 HP', (
   assert.equal(state.events.find(event => event.kind === 'heal')?.amount, 6)
 })
 
+test('a lethal Heal hit restores the victim to 2 HP when no Feather revives them first', () => {
+  for (const feather of [false, true]) {
+    const state = createGame([defaultTray, defaultTray], six, [[], feather ? ['feather'] : []])
+    state.gems[0].reward = 'heal'
+    state.hp = [90, 1]
+    assert.ok(act(state, 0, { type: 'throw', slot: 0 }))
+    advance(state, 10_000, six)
+    assert.equal(state.phase, 'play')
+    assert.equal(state.winner, null)
+    assert.deepEqual(state.hp, [100, feather ? 10 : 2])
+    assert.deepEqual(state.inventory[1], [])
+    assert.equal(state.gems[0].damage, 1)
+    assert.deepEqual(state.events.slice(-3).map(({ kind, side, amount }) => [kind, side, amount]), [
+      ['heal', 0, 10],
+      ['hit', 0, 1],
+      feather ? ['item', 1, 10] : ['heal', 1, 2],
+    ])
+  }
+})
+
+test('a tied Heal still deals ordinary tie damage and allows a knockout', () => {
+  const state = createGame([defaultTray, defaultTray], six)
+  state.gems[0].reward = 'heal'
+  state.gems[0].control = [3, 3]
+  state.elapsed = 9_999
+  state.hp = [4, 5]
+  advance(state, 1, six)
+  assert.equal(state.gems[0].damage, 4)
+  assert.deepEqual(state.hp, [0, 1])
+  assert.equal(state.phase, 'over')
+  assert.equal(state.winner, 1)
+})
+
 test('a crowded board spends a die that cannot land without overflowing', () => {
   const neutral = Array<'generic'>(8).fill('generic')
   const s = createGame([neutral, neutral], six)

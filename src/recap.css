@@ -83,3 +83,8 @@
   }
 }
 @keyframes recap-fill { from { transform: scaleX(0) } }
+.round-record .last-hit {
+  margin: .35em 0;
+  color: #ffe2aa;
+  font: 600 1.12em/1.25 var(--serif);
+}

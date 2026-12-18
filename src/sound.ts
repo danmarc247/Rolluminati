@@ -5,6 +5,21 @@ import { WildlifeRotation, wildlifeShape, wildlifeLevel, type GestureCue } from 
 import { playSignal, signalRate, type PitchedInstrument, type SignalInstrument } from './recorded-signals'
 import signalUrl from './recorded-signals.mp3?inline'
 import { publicAsset } from './public-assets'
+// The integration server uses Vite test mode. Leave decoding, scheduling and
+// gain automation live so probes can measure them without audible playback.
+function speaker(context: AudioContext) {
+  if (import.meta.env.MODE !== 'test') return context.destination
+  const sink = context.createGain()
+  sink.gain.value = 0
+  sink.connect(context.destination)
+  return sink
+}
+function musicElement() {
+  const media = new Audio()
+  if (import.meta.env.MODE === 'test') media.muted = true
+  return media
+}
+
 const cueNames = [
   'click',
   'throw',
@@ -432,7 +447,7 @@ class Sound {
         compressor.ratio.value = 3
         compressor.attack.value = 0.004
         compressor.release.value = 0.12
-        this.effectsBus.connect(compressor).connect(this.context.destination)
+        this.effectsBus.connect(compressor).connect(speaker(this.context))
         this.sceneUi = this.context.createGain()
         // A paused table stays silent while the player adjusts the mechanism.
         this.uiBus = this.context.createGain()
@@ -440,9 +455,9 @@ class Sound {
         this.sceneUi.connect(this.uiBus).connect(compressor)
         this.sceneMusic = this.context.createGain()
         this.foregroundSpace = this.context.createGain()
-        this.sceneMusic.connect(this.foregroundSpace).connect(this.context.destination)
+        this.sceneMusic.connect(this.foregroundSpace).connect(speaker(this.context))
         this.sceneRoom = this.context.createGain()
-        this.sceneRoom.connect(this.context.destination)
+        this.sceneRoom.connect(speaker(this.context))
         this.applySceneMix()
         this.warmSignals(this.context)
         this.warmBridges()
@@ -1403,7 +1418,7 @@ class Sound {
       if (!sample || version !== this.ambienceVersion) return
       const gain = context.createGain()
       gain.gain.value = 0
-      gain.connect(this.sceneRoom ?? context.destination)
+      gain.connect(this.sceneRoom ?? speaker(context))
       const room: AmbienceRoom = { gain, voices: new Set() }
       this.ambienceRoom = room
       this.playAmbienceBed(context, room, sample)
@@ -1765,7 +1780,7 @@ class Sound {
   }
 
   private createPlayer(track: SoundTrack): MusicPlayer {
-    const media = new Audio()
+    const media = musicElement()
     const player: MusicPlayer = { track, media }
     this.players.set(track, player)
     media.loop = reservedScores.has(track)
@@ -1809,7 +1824,7 @@ class Sound {
         player.source.connect(level)
         if (playlistFor(track) === nightPlaylist) this.connectNightPiano(player, level, fade, this.context)
         else level.connect(fade)
-        fade.connect(this.sceneMusic ?? this.context.destination)
+        fade.connect(this.sceneMusic ?? speaker(this.context))
         player.fade = fade
         player.level = level
       } catch {
@@ -1889,7 +1904,7 @@ class Sound {
 
   private prepareStrings(player: MusicPlayer): void {
     if (this.strings || !player.level || !this.context) return
-    const strings = new Audio()
+    const strings = musicElement()
     strings.loop = true
     const bus = this.context.createGain()
     bus.gain.value = 0

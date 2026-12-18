@@ -163,7 +163,7 @@ test('the final wager pays once, revives its target, and then resets the round',
   assert.deepEqual(state.events.slice(-3).map(({ kind }) => kind), ['hit', 'item', 'round'])
 })
 
-test('RI-009 accepted Void clears the field only if it lands before the final reset', () => {
+test('RI-009 Void clears the field and spends its item only before the final reset', () => {
   for (const remaining of [1301,1300,1000]) {
     const s = createGame([defaultTray,defaultTray],six,[['void'],[]])
     ;[s.gems[0].reward,s.gems[5].reward] = [s.gems[5].reward,s.gems[0].reward]
@@ -171,11 +171,12 @@ test('RI-009 accepted Void clears the field only if it lands before the final re
     act(s,1,{type:'throw',slot:0},six)
     advance(s,10000-remaining,six)
     assert.equal(act(s,0,{type:'use',slot:0},six),true)
-    assert.deepEqual(s.inventory[0],[])
+    assert.deepEqual(s.inventory[0],['void'])
     advance(s,remaining,six)
     assert.equal(s.round,2)
     assert.equal(s.rolling,null)
     assert.equal(s.events.some(e=>e.item==='void'),remaining>1300)
-    assert.deepEqual(s.inventory[0],[])
+    assert.deepEqual(s.inventory[0],remaining>1300 ? [] : ['void'])
+    if (remaining <= 1300) assert.ok(act(s,0,{type:'use',slot:0},six))
   }
 })

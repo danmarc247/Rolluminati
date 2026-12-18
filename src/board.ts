@@ -1,3 +1,4 @@
+import { Temperament } from './temperament'
 import type { HandLayout } from './snapshot'
 import { guardTraySwipes, trayTrack } from './tray-touch'
 import { gemOwner } from './recap'
@@ -6,7 +7,7 @@ import { TableGuide } from './guide'
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
 import { elements, flightDuration, traySize } from './types'
 import { castMotion, deliveries, dissolveDuration, type Flight } from './flight'
-import { potionHealing, queueFull, scores } from './engine'
+import { potionHealing, queueFull, scores, voidQueued } from './engine'
 import { pipFace, icon, names, muteStroke, portrait, rewardName, tile } from './art'
 import { get, many, on, stage, write } from './ui'
 import { inscribe, interruptInscription, scatter } from './lettering'
@@ -123,6 +124,7 @@ export class Board {
   private spots = new Map<number, Spot>()
 
   private lanes: HTMLElement[]
+  private readonly acting = [new Temperament(), new Temperament()]
   private portraitNodes: HTMLElement[]
   private timeline: HTMLElement
   private control: Total[]
@@ -450,6 +452,15 @@ export class Board {
         react(actor, 'claim')
         react(opponent, 'answer')
       }
+      if (e.item === 'feather' && e.kind === 'item' && !motionReduced()) {
+        for (const layer of many('.portrait-pose', actor)) layer.animate([
+          { translate: '0 0', rotate: '0deg' },
+          { translate: '0 9%', rotate: '8deg', offset: .26 },
+          { translate: '0 9%', rotate: '8deg', offset: .61 },
+          { translate: '0 -4%', rotate: '-3deg', offset: .76 },
+          { translate: '0 0', rotate: '0deg' },
+        ], { duration: 1540, easing: 'ease-in-out' })
+      }
       const restored = e.kind === 'heal' || (e.kind === 'item' && e.item === 'potion')
       if (restored || e.kind === 'prize') react(actor, 'heal')
       if (restored && e.amount) this.showRecovery(actor, e.amount)
@@ -771,10 +782,10 @@ export class Board {
       inscribe(contender.pips, total[side])
       write(contender.control, gem.control[side] + ' s')
       contender.node.classList.toggle('ahead', i === 0 ? leading > 0 : leading < 0)
-      const pressuring =
-        total[side] > total[1 - side] &&
-        (gem.control[side] >= 6 || (s.gems[s.segment - 1]?.winner === side && gem.control[side] >= 3))
-      this.face(i, s.hp[side], pressuring || s.winner === side)
+      const mood = this.acting[i].read(s, side, total)
+      const fighter = this.portraitNodes[i]
+      if (fighter.dataset.temper !== mood) fighter.dataset.temper = mood
+      this.face(i, s.hp[side], mood === 'frenzy')
     }
     this.ownership[0].style.transform = 'scaleX(' + gem.control[mine] / 10 + ')'
     this.ownership[1].style.transform = 'scaleX(' + gem.control[enemy] / 10 + ')'
@@ -1030,9 +1041,11 @@ export class Board {
     }
     const inventory = s.inventory[mine]
     const lateVoid = playing && prefs.hints && inventory.includes('void') && missesRound(s)
+    const queuedVoids = inventory.map((item, slot) => item === 'void' && voidQueued(s, mine, slot))
     const healing = inventory.includes('potion') ? potionHealing(s.hp[mine]) : 0
     const itemKey =
-      inventory.join() + s.charm[mine] + ':' + s.charmSlot[mine] + playing + healing + full + lateVoid + (s.charmReserve?.[mine].join() ?? '')
+      inventory.join() + s.charm[mine] + ':' + s.charmSlot[mine] + playing + healing + full + lateVoid +
+      queuedVoids.join() + (s.charmReserve?.[mine].join() ?? '')
     if (this.itemKey !== itemKey) {
       this.itemKey = itemKey
       inventory.forEach((item, slot) => {
@@ -1047,16 +1060,18 @@ export class Board {
           else this.items.append(next)
           button = next
         }
+        const queued = queuedVoids[slot]
         const locked =
           !playing ||
+          queued ||
           item === 'feather' ||
           (item === 'potion' && s.hp[mine] === 100) ||
           (item === 'charm' && !!s.charm[mine]) ||
           (item === 'void' && full)
         const charges = s.charm[mine]
         const carried = s.charmReserve?.[mine][slot]
-        const warning = item === 'void' && lateVoid && !full
-        const hint = warning ? 'Too late' :
+        const warning = item === 'void' && lateVoid && !full && !queued
+        const hint = queued ? 'Queued' : warning ? 'Too late' :
           item === 'feather'
             ? 'Automatic'
             : item === 'potion' && s.hp[mine] === 100
@@ -1074,7 +1089,7 @@ export class Board {
                       : item === 'potion' ? 'Tap +' + healing + ' HP' : 'Tap to use'
         const effect = {
           potion: healing ? 'Restore ' + healing + ' HP now, up to 20 HP per potion' : 'Health is already full',
-          void: warning ? 'Using Void now spends it without clearing the table' : 'Clear all dice when it lands',
+          void: warning ? 'Void stays equipped if the round ends before it lands' : 'Clear all dice when it lands',
           charm: 'Raise rolls below 3 to 3',
           feather: 'Revive with 10 HP',
         }[item]
@@ -1296,7 +1311,8 @@ export class Board {
       this.wagerKey = ''
       return
     }
-    const key = w.phase + '-' + w.turn + '-' + w.bank + '-' + w.rolls.join() + '-' + Number(prefs.hints)
+    const key = w.phase + '-' + w.turn + '-' + w.bank + '-' + w.rolls.join() + '-' +
+      (w.ownerRolls?.join() ?? '') + '-' + Number(prefs.hints)
     if (this.wagerKey === key) return
     const entering = box.hidden || !this.wagerKey.startsWith(w.phase + '-' + w.turn + '-')
     if (w.phase === 'steal-turn' && !this.wagerKey.startsWith('steal-turn')) sound.accent('steal', 0.72)
@@ -1305,6 +1321,14 @@ export class Board {
     const steal = w.phase === 'steal-turn'
     const afterBust = steal && w.bank === 0
     const total = w.rolls.reduce((sum, n) => sum + n, 0)
+    const claimant = w.owner === this.me ? 'You' : this.remoteName
+    const ownerRolls = w.ownerRolls ?? []
+    const ownerTotal = ownerRolls.reduce((sum, n) => sum + n, 0)
+    const decision = afterBust ? 'busted' : ownerRolls.length === 3 ? 'banked' : 'held'
+    const faces = ownerRolls.length > 1 ? ` (${ownerRolls.join(' + ')})` : ''
+    const claim = ownerRolls.length
+      ? `${claimant} ${decision} at ${ownerTotal}${faces}. `
+      : afterBust ? `${claimant} went over. ` : ''
     this.wagerKey = key
     const items = {
       potion: 'Healing Potion',
@@ -1333,17 +1357,17 @@ export class Board {
       ? full
         ? `Match ${w.target} in up to three rolls for ${w.damage} damage. Miss and your rival can steal.`
         : 'Match the target in up to three rolls to win the item and land the hit.'
-      : afterBust
-        ? mine
-          ? `${this.remoteName} went over. Match ${w.target} in up to three rolls to ${goal}.`
-          : `You went over. ${this.remoteName} must match ${w.target} to ${goal}.`
-        : steal
+      : steal
+        ? claim + (afterBust
           ? mine
-            ? `Beat ${w.bank} without going over ${w.target} to ${goal}. You have up to three rolls.`
-            : `${this.remoteName} must beat ${w.bank} without going over ${w.target} to ${goal}.`
+            ? `Match ${w.target} in up to three rolls to ${goal}.`
+            : `${this.remoteName} must match ${w.target} to ${goal}.`
           : mine
-            ? showTip ? oneShort : instructions
-            : `${this.remoteName} must match ${w.target}. If they hold or miss, you get a chance to steal.`
+            ? `Beat ${w.bank} without going over ${w.target} to ${goal}. You have up to three rolls.`
+            : `${this.remoteName} must beat ${w.bank} without going over ${w.target} to ${goal}.`)
+        : mine
+          ? showTip ? oneShort : instructions
+          : `${this.remoteName} must match ${w.target}. If they hold or miss, you get a chance to steal.`
     const prize = full
       ? `${mine ? 'Your' : this.remoteName + '’s'} inventory is full. ${mine ? 'You' : 'They'} can’t keep the ${items[w.prize]}.`
       : 'Prize · ' + items[w.prize]

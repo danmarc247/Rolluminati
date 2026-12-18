@@ -966,3 +966,33 @@
     padding-inline: 6px;
   }
 }
+
+/* The print turns inside the stationary brass mount. */
+@media (orientation: portrait) and (min-height: 740px) {
+  .board { --portrait: clamp(56px, min(20vw, 10.5dvh), 112px) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .fighter .portrait-pose {
+    transition: rotate 850ms ease, translate 720ms ease, scale 1s ease;
+    --incline: 3deg;
+    --laugh: 3.7s;
+  }
+  .fighter .portrait[data-animal="1"] .portrait-pose { --incline: -4deg; --laugh: 4.1s }
+  .fighter .portrait[data-animal="2"] .portrait-pose { --incline: 2deg; --laugh: 2.8s }
+  .fighter .portrait[data-animal="3"] .portrait-pose { --incline: -2deg; --laugh: 4.6s }
+  html:not(.still) .fighter[data-temper="thoughtful"] .portrait-pose { rotate: var(--incline); translate: 0 2%; scale: 1.05 }
+  html:not(.still) .fighter[data-temper="smug"] .portrait-pose { rotate: calc(-1 * var(--incline)); translate: 0 -2%; scale: 1.06 }
+  html:not(.still) .fighter[data-temper="desperate"] .portrait-pose { translate: 0 3%; scale: 1.04 }
+  html:not(.still) .fighter[data-temper="frustrated"] .portrait-turn { animation: bristle 2.7s steps(4) infinite }
+  html:not(.still) .fighter[data-temper="frenzy"] .portrait-turn { animation: silent-laugh var(--laugh) steps(5) infinite }
+}
+@keyframes bristle {
+  0%, 62%, 79%, 100% { translate: 0 }
+  67%, 75% { translate: 1.3% }
+  71% { translate: -1% }
+}
+@keyframes silent-laugh {
+  0%, 29%, 75%, 100% { translate: 0 0; scale: 1 }
+  39%, 53%, 61% { translate: 0 -3%; scale: 1.09 }
+  48%, 57%, 66% { translate: 0 1%; scale: 1.04 }
+}

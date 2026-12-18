@@ -26,6 +26,9 @@ for (const size of [{width:375,height:635},{width:393,height:852},{width:430,hei
     await expect(field).toHaveCSS('border-right-width','0px')
     await expect(field).toHaveCSS('box-shadow','none')
     const original = await page.locator('.tutorial-duelist .portrait').first().elementHandle()
+    const grass = field.locator('.grass')
+    const enamel = await grass.elementHandle()
+    const pip = await grass.locator('i').last().elementHandle()
     const result = page.locator('.tutorial-result')
     // Track distinct feedback animations even when both taps land within one fade.
     await result.evaluate(el=>{
@@ -42,6 +45,17 @@ for (const size of [{width:375,height:635},{width:393,height:852},{width:430,hei
     await expect(result).toHaveAttribute('data-ink-count','1')
     await expect(page.locator('.tutorial-line').first().locator('.tutorial-die')).toHaveCount(1)
     await expect(page.getByRole('img',{name:'grass die showing 1'})).toHaveCount(1)
+    expect(await enamel!.evaluate(node => node.isConnected)).toBe(true)
+    expect(await pip!.evaluate(node => node.isConnected)).toBe(true)
+    if (size.width === 393) {
+      await expect(grass.locator('i')).toHaveCount(1)
+      await expect.poll(() => grass.evaluate(node => {
+        const die = node.getBoundingClientRect()
+        const dot = node.querySelector('i')!.getBoundingClientRect()
+        return Math.hypot(dot.x + dot.width/2 - die.x - die.width/2,
+          dot.y + dot.height/2 - die.y - die.height/2)
+      })).toBeLessThan(1)
+    }
     await byId('tutorial-fire')
     await expect(result).toHaveAttribute('data-ink-count','2')
     await expect(result).toContainText('Grass disappeared at 0')
@@ -66,3 +80,37 @@ for (const size of [{width:375,height:635},{width:393,height:852},{width:430,hei
     expect(errors).toEqual([])
   })
 }
+
+test('the first Fire moves the surviving pip exactly one cell and leaves the silver die still', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.route('**/audio/**', route => route.abort())
+  await page.goto('/')
+  await page.locator('#learn').press('Enter')
+  await page.getByRole('button',{name:'Throw water die 1',exact:true}).press('Enter')
+  await page.locator('#tutorial-next').press('Enter')
+  const poses = await page.locator('.tutorial-duel').evaluate(field => {
+    const grass = field.querySelector('.grass')!
+    const silver = field.querySelector('.generic[aria-label="generic die showing 5"]')!
+    const pip = grass.querySelector('i:last-child')!
+    const read = () => {
+      const die = grass.getBoundingClientRect()
+      const dot = pip.getBoundingClientRect()
+      return [dot.x + dot.width/2 - die.x - die.width/2,
+        dot.y + dot.height/2 - die.y - die.height/2, silver.getBoundingClientRect().x]
+    }
+    const before = read()
+    document.querySelector<HTMLButtonElement>('#tutorial-fire')!.click()
+    const slide = pip.getAnimations().find(a => a.id === 'lesson-pip-center')!
+    slide.pause()
+    return [before, ...[0,335,505].map(time => { slide.currentTime = time; return read() })]
+  })
+  const [before, start, middle, end] = poses
+  for (const axis of [0,1]) {
+    expect(before[axis]).toBeGreaterThan(3)
+    expect(Math.abs(start[axis]-before[axis])).toBeLessThan(1)
+    expect(Math.abs(middle[axis]-before[axis]/2)).toBeLessThan(1)
+    expect(Math.abs(end[axis])).toBeLessThan(1)
+  }
+  expect(poses.every(pose => pose[2] === before[2])).toBe(true)
+})

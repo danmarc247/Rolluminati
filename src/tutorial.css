@@ -157,7 +157,8 @@ dialog:has(.tutorial) #heading:focus {
 }
 
 .tutorial .tutorial-die > i {
-  width: 65%;
+  --pip-fraction: .65;
+  width: calc(100% * var(--pip-fraction));
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--pip, #fffae4);

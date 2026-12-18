@@ -226,8 +226,8 @@ export function tutorial(back: () => void, play: () => void): void {
       <div class="tutorial-actions">${button('fire', `${icon('fire')} Throw Fire`)}</div>`)
     function throwFire(slot: number) {
       if (!throwPractice(0, slot, low)) return
-      sound.cue('throw')
-      sound.cue('counter')
+      sound.cue('throw', .7)
+      sound.cue('counter', slot === 1 ? .65 : .8)
       // Keep the portraits and unaffected dice in place across both taps.
       const [mine, theirs] = panel.querySelectorAll<HTMLElement>('.tutorial-line')
       const grass = get('.grass', theirs)
@@ -244,9 +244,27 @@ export function tutorial(back: () => void, play: () => void): void {
       if (slot === 1) mine.replaceChildren()
       mine.insertAdjacentHTML('beforeend', die('fire', game.dice.at(-1)!.value))
       const remaining = game.dice.find(piece => piece.element === 'grass')
-      if (remaining) grass.outerHTML = die('grass', remaining.value)
-      else if (motionReduced()) grass.remove()
+      if (remaining) {
+        // Keep the enamel and its halo anchored as the two becomes a one.
+        grass.ariaLabel = 'grass die showing ' + remaining.value
+        const [lost, kept] = grass.querySelectorAll('i')
+        kept.style.gridArea = '2 / 2'
+        if (motionReduced()) lost.remove()
+        else {
+          const lift = lost.animate([
+            { opacity: 1, transform: 'none' },
+            { opacity: 1, transform: 'translateY(-25%) scale(1.15)', offset: .3 },
+            { opacity: 0, transform: 'translateY(-180%) scale(.55)' },
+          ], { id: 'lesson-pip-loss', delay: 120, duration: 360, easing: 'ease-in-out', fill: 'both' })
+          lift.finished.then(() => lost.remove(), () => lost.remove())
+          // Start in the lower right cell without measuring the layout.
+          const cell = 'calc(100% / var(--pip-fraction))'
+          kept.animate([{ transform: `translate(${cell}, ${cell})` }, { transform: 'none' }],
+            { id: 'lesson-pip-center', delay: 165, duration: 340, easing: 'ease-in-out', fill: 'backwards' })
+        }
+      } else if (motionReduced()) grass.remove()
       else {
+        // On a rapid second tap the pip motion continues under the die fade.
         grass.removeAttribute('role')
         grass.removeAttribute('aria-label')
         grass.setAttribute('aria-hidden', 'true')
@@ -270,8 +288,9 @@ export function tutorial(back: () => void, play: () => void): void {
         on('#tutorial-fire', () => throwFire(5), panel)
         return
       }
+      const [you, raven] = scores(game)
       result(
-        'Grass disappeared at 0. Fire cannot weaken the silver 5. Raven still leads 5 to 2.',
+        `Grass disappeared at 0. Fire cannot weaken the silver 5. Raven still leads ${raven} to ${you}.`,
         button('next', 'Next lesson') + button('swap', 'Swap order', false),
         'next',
       )
@@ -295,7 +314,7 @@ export function tutorial(back: () => void, play: () => void): void {
           button('fire', icon('fire') + ' Throw Fire'), 'fire')
         on('#tutorial-fire', () => {
           if (!throwPractice(0, 1, low)) return
-          sound.cue('throw')
+          sound.cue('throw', .7)
           mine.innerHTML = active(0)
           const block = get('.generic', theirs)
           if (!motionReduced()) {

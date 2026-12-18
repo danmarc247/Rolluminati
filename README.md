@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 256 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 257 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -446,6 +446,6 @@ Even the slower veteran won 33 more matches than the faster casual player. This 
 
 **Try a lost gem.** In How to play, finish “When to wait” and choose “Try a lost gem”. Compare waiting with throwing Fire. Raven wins both times. Fire ties the field at five pips each after seven seconds of rival control, reducing the hit from 23 to 14. Starting at 18 HP, you survive with 4 HP. The practice roll is fixed. Real rolls vary.
 
-**Survival hint example.** At 3 HP, a Potion brings you to 23 HP. A rival who holds all ten seconds deals 23 damage. If Void can still clear the board in time, the guide suggests “Use Potion, then Void.” After the first tap, the highlight follows Void into the vacated slot. The rival can still reply. The forecast uses the visible dice and assumes no further rival throws.
+**Survival hint example.** At 3 HP, a Potion brings you to 23 HP. A rival who holds all ten seconds deals 23 damage. If Void can still clear the board in time, the guide suggests “Use Potion, then Void.” After the first tap, the highlight follows Void into the vacated slot. The rival can still reply. When a regular die can prevent a knockout even on its weakest roll, the guide can point to that die and spare Void. An active Charm raises the minimum face to 3. The forecast uses the visible dice and assumes no further rival throws.
 
 **Human playtest prompt.** Ask the player what they would do with one die left after losing a gem but before it settles. A timely counter can still limit damage. With Hints enabled, “KO risk” flags a possible last chance to survive. Record whether the player understood why the hint changed and whether they saved the die. The sharp Easy-to-Normal jump warrants a human check. In paired sessions, keep the same hand and items, alternate difficulty order, and record the time of the last spend, the gem the player meant to contest and whether waiting felt intentional. Keep participant results separate from the simulated rates.

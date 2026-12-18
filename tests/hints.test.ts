@@ -463,3 +463,25 @@ test('full control requires more than one Potion at three HP', () => {
   assert.ok(s.hp[0] > 0)
   assert.equal(s.gems[0].winner, 1)
 })
+
+test('save Void only when the weakest ordinary face survives the settled field', () => {
+  for (const pips of [1, 2, 3, 4]) {
+    const s = createGame([defaultTray, defaultTray], six, [['void', 'charm'], []])
+    s.hp[0] = 15
+    s.trays[0][0] = 'generic'
+    s.spent[0] = [1, 2, 3, 4, 5, 6, 7]
+    act(s, 1, { type: 'throw', slot: 2 })
+    advance(s, 6200, () => (pips - .5) / 6)
+    for (const armed of [false, true]) {
+      if (armed) act(s, 0, { type: 'use', slot: 1 })
+      const safe = pips <= (armed ? 3 : 1)
+      assert.deepEqual(waitingAdvice(s, 0), safe ? { saveSlot: 0 } : 'clearNow')
+      for (let face = 1; face <= 6; face++) {
+        const trial = structuredClone(s)
+        act(trial, 0, { type: 'throw', slot: 0 })
+        advance(trial, 3800, () => (face - .5) / 6)
+        assert.equal(trial.hp[0] > 0, safe || face >= pips)
+      }
+    }
+  }
+})

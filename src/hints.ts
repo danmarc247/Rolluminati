@@ -221,8 +221,24 @@ function survivalAdvice(s: State, side: Side, end: number) {
   }
   if (healed > hit) return 'healNow'
   if (arrival < end && damage([]) < healed) {
-    if (bag.includes('void')) return healed > hp ? 'healVoid' : 'clearNow'
     const counter = counterAdvice(s, side)
+    // Against the settled field, test the weakest possible face first.
+    // Only an already active Charm raises that floor. A die landing last
+    // can gain pips on higher rolls but cannot give any back to the rival.
+    if (healed === hp && bag.includes('void') && fieldAtLanding(s, arrival)) {
+      const floor = s.charm[side] > 0 ? 3 : 1
+      const checked = new Set<State['trays'][number][number]>()
+      const saves = (slot: number) => {
+        const element = s.trays[side][slot]
+        if (checked.has(element) || s.spent[side].includes(slot)) return false
+        checked.add(element)
+        return damage(projectLanding(s, s.dice, arrival, { side, slot, element }, floor)) < hp
+      }
+      if (counter && saves(counter.slot)) return 'contest'
+      const saveSlot = s.trays[side].findIndex((_, slot) => saves(slot))
+      if (saveSlot >= 0) return { saveSlot }
+    }
+    if (bag.includes('void')) return healed > hp ? 'healVoid' : 'clearNow'
     if (counter) {
       const slot = counter.slot
       const entry = { side, slot, element: s.trays[side][slot] }
@@ -234,7 +250,7 @@ function survivalAdvice(s: State, side: Side, end: number) {
 
 // Assess only the visible board between throws. Advertise the next sample a
 // player can save a die for, without making promises about the rival's reserve.
-export function waitingAdvice(s: State, side: Side): State['dice'][number] | 'secure' | 'lost' | 'lastLead' | 'lastLoss' | 'late' | 'healNow' | 'healVoid' | 'healCounter' | 'clearNow' | 'contest' | 'danger' | undefined {
+export function waitingAdvice(s: State, side: Side): State['dice'][number] | { saveSlot: number } | 'secure' | 'lost' | 'lastLead' | 'lastLoss' | 'late' | 'healNow' | 'healVoid' | 'healCounter' | 'clearNow' | 'contest' | 'danger' | undefined {
   if (
     s.phase !== 'play' ||
     s.rolling ||

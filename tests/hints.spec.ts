@@ -1100,3 +1100,21 @@ test('control bars update on scoring samples and reset together on the next gem'
   expect(await writes.jsonValue()).toEqual([2, 0])
   await writes.dispose()
 })
+
+test('a guaranteed tie points to a Generic die and leaves Void unlit', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const s = createGame([defaultTray, defaultTray], () => .99, [['void'], []])
+  s.hp[0] = 15
+  s.trays[0][0] = 'generic'
+  s.spent[0] = [1, 2, 3, 4, 5, 6, 7]
+  act(s, 1, { type: 'throw', slot: 2 })
+  advance(s, 6200, () => 0)
+  s.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, s)
+  await expect(page.locator('#opening-tip')).toHaveText('Try Generic · Save Void.')
+  await expect(page.locator('.tray [data-slot="0"] .suggestion')).toHaveCount(1)
+  await expect(page.locator('#items .recommended, .counter-recipient')).toHaveCount(0)
+  await page.clock.runFor(600)
+  await expect(page.locator('#opening-tip')).toHaveText('Knockout risk this gem.')
+  await expect(page.locator('.tray .suggestion')).toHaveCount(0)
+})

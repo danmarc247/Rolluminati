@@ -57,12 +57,13 @@ export class TableGuide {
     const active = live && prefs.hints
     const rescue = active && voidSavesLead(s, side)
     const advice = rescue ? 'rescue' : active ? waitingAdvice(s, side) : undefined
+    const saving = typeof advice === 'object' && 'saveSlot' in advice
     const explainItem = rescue || advice === 'clearNow' || advice === 'healNow'
       || advice === 'healVoid' || advice === 'healCounter'
     let item: ReturnType<typeof usefulItem>
     if (rescue || advice === 'clearNow') item = 'void'
     else if (explainItem) item = 'potion'
-    else if (active && advice !== 'danger' && s.inventory[side].length) item = usefulItem(s, side)
+    else if (active && !saving && advice !== 'contest' && advice !== 'danger' && s.inventory[side].length) item = usefulItem(s, side)
     let nextItem: HTMLButtonElement | undefined
     if (item) {
       const slot = item === 'charm' ? preferredCharm(s, side) : s.inventory[side].indexOf(item)
@@ -77,7 +78,7 @@ export class TableGuide {
       nextItem?.classList.add('recommended')
       this.recommended = nextItem
     }
-    const clock = typeof advice === 'object' ? this.spots.get(advice.id)?.die : undefined
+    const clock = typeof advice === 'object' && !saving ? this.spots.get(advice.id)?.die : undefined
     if (clock !== this.expiring) {
       this.expiring?.classList.remove('expiry-guide')
       this.expiring?.removeAttribute('aria-details')
@@ -86,7 +87,7 @@ export class TableGuide {
     }
     const counter = active && (!advice || advice === 'contest') ? counterAdvice(s, side) : undefined
     const hold = counter && advice !== 'contest' && leadLasts(s, side)
-    const index = hold ? undefined : counter?.slot ?? (active && !advice ? openingDie(s, side) : undefined)
+    const index = saving ? advice.saveSlot : hold ? undefined : counter?.slot ?? (active && !advice ? openingDie(s, side) : undefined)
     const next =
       index === undefined
         ? undefined
@@ -121,7 +122,7 @@ export class TableGuide {
     }
     const face = flight?.source.element ?? (index === undefined ? '' : s.trays[side][index])
     if (clock && clock.getAttribute('aria-details') !== this.note.id) clock.setAttribute('aria-details', this.note.id)
-    let message = typeof advice === 'object'
+    let message = saving ? '' : typeof advice === 'object'
       ? `Wait · their ${capitalize(advice.element)}${duplicateNumber(s.dice, advice.id)} expires.`
       : advice ? waitMessages[advice] : ''
     if (hold) {
@@ -143,7 +144,8 @@ export class TableGuide {
       else if (contact.value === 1) message = `${capitalize(face)} removes ${target}.`
       else if (number) message = `${capitalize(face)} → ${target} −1.`
       else message = `${capitalize(face)} counters ${target}.`
-    } else if (next) message = `Try ${capitalize(face)} to start.`
+    } else if (next && saving) message = `Try ${capitalize(face)} · Save Void.`
+    else if (next) message = `Try ${capitalize(face)} to start.`
     // Keep the explanation readable after the glow ends. Use duel time so
     // pauses freeze the hold, and a new hint or throw takes priority.
     const previousShield = this.shield

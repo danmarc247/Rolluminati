@@ -114,3 +114,26 @@ test('a failed decode leaves the selected cover whole and retry honors reduced m
   await expect(cover).not.toHaveClass(/\bday\b/)
   await expect(page.locator('.custom-cover')).toHaveCount(0)
 })
+
+for (const atelier of [false, true]) {
+  test((atelier ? 'Atelier' : 'Home') + ' rechecks the print after a rotation interrupts decoding', async ({page}) => {
+    await page.setViewportSize({width:390,height:844})
+    await page.goto(atelier ? '/#atelier' : '/')
+    const sky = page.locator(atelier ? '#folio-sky' : '#eclipse')
+    await expect(sky).toBeEnabled()
+    await holdDecode(page, '/art/vitrail.webp')
+    await sky.press('Enter')
+    await expect(sky).toBeDisabled()
+    const print = page.locator(atelier ? '.atelier picture img[src$="/vitrail.webp"]' : '.day-print picture img')
+    const file = () => print.evaluate((img: HTMLImageElement) => img.currentSrc.split('/').pop())
+    await expect.poll(file).toBe('vitrail-mobile.webp')
+    await page.setViewportSize({width:844,height:390})
+    await expect.poll(file).toBe('vitrail.webp')
+    await settleDecode(page, false)
+    await expect(sky).toHaveAccessibleName('Switch to night')
+    await expect(sky).toBeEnabled()
+    await page.setViewportSize({width:390,height:844})
+    await expect.poll(file).toBe('vitrail-mobile.webp')
+    await expect(print).toBeVisible()
+  })
+}

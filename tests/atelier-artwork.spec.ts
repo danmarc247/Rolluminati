@@ -132,3 +132,21 @@ test('a late Herbal finish cannot overwrite a newer Vitrail choice', async ({pag
   await expect(page.locator('[data-finish=glass]')).toHaveCSS('opacity','1')
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rolluminati.1')!).field)).toBe('glass')
 })
+
+test('a failed portrait stays on the prior print and retries at the correct aspect', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  const url = '**/art/vitrail-mobile.webp'
+  await page.route(url, route => route.abort())
+  await page.goto('/#atelier', {waitUntil:'domcontentloaded'})
+  const sky = page.locator('#folio-sky')
+  await expect(sky).toBeEnabled()
+  await sky.press('Enter')
+  await expect(page.locator('#notice')).toHaveText('This cover could not be loaded.')
+  await expect(page.locator('.atelier-plate')).toHaveText('The Raven’s Nocturne')
+  await page.unroute(url)
+  await sky.press('Enter')
+  await expect(page.locator('.atelier-plate')).toHaveText('The Vitrail')
+  const print = page.locator('.atelier-art picture:not(.atelier-old-cover) img')
+  await expect.poll(() => print.evaluate((image:HTMLImageElement) =>
+    image.naturalWidth > 0 && image.naturalHeight > image.naturalWidth)).toBe(true)
+})

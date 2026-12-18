@@ -1,3 +1,4 @@
+import { decodePlate } from './plate'
 import { mountIvory } from './ivory'
 import { fleuron, icon, names, portrait } from './art'
 import { expression, veil } from './expression'
@@ -283,14 +284,7 @@ export function atelier(
     pendingCover = next
     light.disabled = selectCover.disabled = true
     try {
-      try {
-        await image.decode()
-      } catch (error) {
-        if (pendingCover !== next || closed) return
-        if (!image.currentSrc.endsWith('-mobile.webp') && !matchMedia(source.media).matches) throw error
-        source.remove()
-        await image.decode()
-      }
+      await decodePlate(image)
     } catch {
       if (pendingCover !== next || closed) return
       pendingCover = undefined

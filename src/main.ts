@@ -1,3 +1,4 @@
+import { decodePlate } from './plate'
 import { mountIvory } from './ivory'
 import { prelude } from './prelude'
 import { gild } from './gilding'
@@ -160,7 +161,7 @@ export function home() {
     nightPicture = get('picture', alternateLayer)
     mountIvory(get('img', nightPicture))
     // Keep the opening plate beneath the alternate until its first pixels are ready.
-    void get<HTMLImageElement>('img', nightPicture).decode().then(() => {
+    void decodePlate(get<HTMLImageElement>('img', nightPicture)).then(() => {
       if (cover.isConnected) cover.classList.add('custom-ready')
     }, () => {})
   }
@@ -178,7 +179,7 @@ export function home() {
         cover.append(staged)
         const replacement = get<HTMLPictureElement>('picture', staged)
         const retry = get<HTMLImageElement>('img', replacement)
-        await retry.decode()
+        await decodePlate(retry)
         if (!switcher.isConnected) return
         current.replaceWith(replacement)
         mountIvory(retry)
@@ -186,7 +187,7 @@ export function home() {
         if (day) nightPicture = replacement
         else dayPicture = replacement
       } else {
-        await image.decode()
+        await decodePlate(image)
       }
       if (!switcher.isConnected) return
       if (day && alternate) cover.classList.add('custom-ready')

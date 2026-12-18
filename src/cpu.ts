@@ -238,8 +238,14 @@ function decide(s: State, hard: boolean, rng: () => number): number | 'void' | u
           ? 10
           : 14
 
+  // The final sample can turn a banked lead into a lethal tie. With no
+  // pending rolls, clearing the field preserves the bank exactly. Compare
+  // all legal faces before spending Void, including a Charm's minimum roll.
+  const finalRescue = hard && voidSlot >= 0 && samples === 1 && !s.rolling &&
+    gap > 0 && wait <= -50 && evaluate([]) >= 0
+  if (finalRescue && (!slots.length || dice.length >= boardLimit)) return 'void'
   if (
-    voidSlot >= 0 &&
+    !finalRescue && voidSlot >= 0 &&
     (gap >= 4 || (hard && gap > 0 && !slots.length && wait <= -50)) &&
     !s.queue.some((e) => e.element === 'void') &&
     (gap >= 6 || !slots.length || wait <= -50) &&
@@ -276,12 +282,16 @@ function decide(s: State, hard: boolean, rng: () => number): number | 'void' | u
   const charm = s.charm[1] > 0 || s.inventory[1].includes('charm')
   let gain = 0
   let chances = 0
+  let unsafe = false
   for (let face = 1; face <= 6; face++) {
     const field = projectLanding(s, dice, at, entry, charm ? Math.max(3, face) : face)
-    const lift = evaluate(field) - wait
+    const outcome = evaluate(field)
+    if (outcome <= -50) unsafe = true
+    const lift = outcome - wait
     gain += lift / 6
     if (lift > 0) chances++
   }
+  if (finalRescue) return unsafe ? 'void' : slot
   if (gain > cost * (hard ? 0.85 : 1) && (chances >= 2 || !future || wait <= -50)) return slot
   // One throw may be insufficient. Commit toward a second only if there
   // is time, a real swing available and enough dice to cover later gems.

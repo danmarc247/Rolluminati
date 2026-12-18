@@ -211,8 +211,8 @@ test('the CPU cannot see a flight’s unrevealed result and forecasts do not dam
 })
 
 // A human six expires just after the fourth sample. The CPU five then
-// leads over a human one until the last half-second of the round.
-function lastSample(cpuLanding: number) {
+// leads over a smaller human die until the last half-second of the round.
+function lastSample(cpuLanding: number, challenger = 1) {
   const state = game()
   moveReward(state, 5, 'heal')
   state.trays = [Array(8).fill('generic'), Array(8).fill('generic')]
@@ -220,11 +220,11 @@ function lastSample(cpuLanding: number) {
   land(state, 0, 0, 6)
   advance(state, cpuLanding - 1300 - state.elapsed, six)
   land(state, 1, 0, 5)
-  land(state, 0, 1, 1)
+  land(state, 0, 1, challenger)
   advance(state, 58_100 - state.elapsed, six)
   state.hp[1] = 4
   assert.deepEqual(state.gems[5].control, [4, 4])
-  assert.deepEqual(scores(state), [1, 5])
+  assert.deepEqual(scores(state), [challenger, 5])
   return state
 }
 
@@ -293,5 +293,51 @@ test('Hard reconsiders the same target when a safe hit becomes lethal or a slot 
     thinkUntil(cpu, state, () => state.wager?.phase !== 'offer')
     assert.equal(state.wager?.phase === 'winner-turn', bet)
     assert.equal(state.hp[0], bet ? hp : hp - 2)
+  }
+})
+
+test('Hard clears a lethal final reversal when a low roll would lose the duel', () => {
+  for (const challenger of [2, 3, 4]) {
+    const state = lastSample(49_500, challenger)
+    state.inventory[1] = ['void']
+    const gamble = structuredClone(state)
+    assert.ok(act(gamble, 1, {type:'throw', slot:1}))
+    advance(gamble, 1900, face(1))
+    assert.equal(gamble.winner, 0)
+    createCpu('hard', () => assert.fail('A defensive decision must not draw a roll'))(state, 50)
+    assert.equal(state.rolling?.element, 'void')
+    assert.deepEqual(state.spent[1], [0])
+    advance(state, 1900, face(1))
+    assert.equal(state.round, 2)
+    assert.ok(state.hp[1] > 4)
+  }
+})
+
+test('Hard keeps Void if Charm guarantees the final lead survives', () => {
+  const state = lastSample(49_500, 3)
+  state.inventory[1] = ['void', 'charm']
+  createCpu('hard', six)(state, 50)
+  assert.equal(state.rolling?.element, 'generic')
+  assert.equal(state.charm[1], 3)
+  advance(state, 1900, face(1))
+  assert.equal(state.round, 2)
+  assert.ok(state.hp[1] > 4)
+  assert.ok(state.inventory[1].includes('void'))
+})
+
+test('Hard keeps Void when one pip of elemental contact guarantees survival', () => {
+  const state = lastSample(49_500, 2)
+  state.inventory[1] = ['void']
+  state.trays[0][1] = 'grass'
+  state.dice.find(d => d.side === 0)!.element = 'grass'
+  state.trays[1][1] = 'fire'
+  createCpu('hard', six)(state, 50)
+  assert.equal(state.rolling?.element, 'fire')
+  assert.deepEqual(state.inventory[1], ['void'])
+  for (let value = 1; value <= 6; value++) {
+    const branch = structuredClone(state)
+    advance(branch, 1900, face(value))
+    assert.equal(branch.round, 2)
+    assert.ok(branch.hp[1] > 4)
   }
 })

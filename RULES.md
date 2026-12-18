@@ -54,6 +54,8 @@ Each settled gem shows **You**, **CPU** (or **Rival**), **Tie**, or **–** for 
 
 ### Contact
 
+In **How to play → Counter an element**, tap any of the five rival elements to see which die counters it. Exploring the row spends no dice. **Throw Fire** returns to the worked example. The row shows the elemental advantage even when silver blocks contact.
+
 | Counter a die | Swap order | Keep a die |
 | --- | --- | --- |
 | <img src="docs/screens/contact.png" width="238" alt="Counter a die"> | <img src="docs/screens/shield.png" width="238" alt="The silver 5 between Fire and Grass blocks the counter"> | <img src="docs/screens/wait.png" width="238" alt="Keep a die"> |

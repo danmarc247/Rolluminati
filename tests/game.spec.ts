@@ -46,7 +46,17 @@ test('the six tutorial lessons can be completed using their practice controls', 
   await expect(panel.getByRole('button', { name: /water rolled 1, slot spent/ })).toBeDisabled()
   await next.click()
   await expect(panel.getByRole('heading', { name: 'Counter an element' })).toBeVisible()
+  const key = panel.getByRole('group', { name: 'Find a counter' })
+  for (const [source, target] of [['Water','Fire'], ['Fire','Grass'], ['Grass','Ground'], ['Ground','Electric'], ['Electric','Water']]) {
+    const choice = key.getByRole('button', { name: 'Counter ' + target.toLowerCase() })
+    await choice.click()
+    await expect(choice).toHaveAttribute('aria-pressed', 'true')
+    await expect(key.locator('.answer small')).toHaveText(source.toLowerCase())
+    await expect(key.locator('strong')).toHaveText(`${source} counters ${target}`)
+    await expect(panel.getByRole('img', { name: 'grass die showing 2' })).toBeVisible()
+  }
   await panel.getByRole('button', { name: 'Throw Fire', exact: true }).click()
+  await expect(key.locator('strong')).toHaveText('Fire counters Grass')
   await expect(panel.getByRole('img', { name: 'fire die showing 1' })).toHaveCount(1)
   await expect(panel.getByRole('img', { name: 'grass die showing 1' })).toBeVisible()
   await expect(status).toContainText('Grass fell from 2 to 1')

@@ -1,10 +1,10 @@
-import { pipFace, cycle, fleuron, icon, portrait, rewardName, tile } from './art'
-import { act, advance, createGame, potionHealing, scores } from './engine'
+import { pipFace, fleuron, icon, portrait, rewardName, tile } from './art'
+import { act, advance, beats, createGame, potionHealing, scores } from './engine'
 import { gemOwner } from './recap'
 import { rulebook } from './rulebook'
 import { motionReduced } from './preferences'
 import { sound } from './sound'
-import { defaultTray, segmentDuration, standardRollDuration } from './types'
+import { defaultTray, elements, segmentDuration, standardRollDuration } from './types'
 import type { Die, Element, Item, Reward, Side, State } from './types'
 import { get, on, panel, popup, write } from './ui'
 import './item-controls.css'
@@ -219,12 +219,30 @@ export function tutorial(back: () => void, play: () => void): void {
         .filter((piece) => piece.side === side)
         .map((piece) => die(piece.element, piece.value))
         .join('')
-    render(`<p>The raven has Grass. Try Fire to take one pip from it, even if you roll a 1. Each element beats the next. A silver Generic die blocks contact.</p>
+    const key = elements.filter(element => element !== 'generic')
+    render(`<p>Fire takes one pip from Grass even if you roll a 1. A silver Generic die blocks contact.</p>
       ${duel(die('generic', 0), active(1), contactArrow)}
-      <div class="tutorial-cycle">${cycle()}</div>
+      <div class="counter-key" role="group" aria-label="Find a counter">
+        <span>Tap a rival die to find its counter</span>
+        ${key.map(e => `<button type="button" aria-label="Counter ${e}">${tile(e)}<small>${e}</small></button>`).join('')}
+        <strong aria-live="polite"></strong>
+      </div>
       <p class="tutorial-result" role="status">Your Fire targets the glowing Grass die. The silver 5 stays safe.</p>
       <div class="tutorial-actions">${button('fire', `${icon('fire')} Throw Fire`)}</div>`)
+    const choices = [...panel.querySelectorAll<HTMLButtonElement>('.counter-key button')]
+    const showPair = (target: typeof key[number]) => {
+      const source = key.find(e => beats(e, target))!
+      choices.forEach((choice, i) => {
+        choice.setAttribute('aria-pressed', String(key[i] === target))
+        choice.classList.toggle('answer', key[i] === source)
+      })
+      const title = (e: string) => e[0].toUpperCase() + e.slice(1)
+      write(get('.counter-key strong', panel), `${title(source)} counters ${title(target)}`)
+    }
+    choices.forEach((choice, i) => choice.onclick = () => showPair(key[i]))
+    showPair('grass')
     function throwFire(slot: number) {
+      showPair('grass')
       if (!throwPractice(0, slot, low)) return
       sound.cue('throw', .7)
       sound.cue('counter', slot === 1 ? .65 : .8)
@@ -296,6 +314,7 @@ export function tutorial(back: () => void, play: () => void): void {
       )
       next()
       on('#tutorial-swap', () => {
+        showPair('grass')
         game = fresh()
         game.trays[1][0] = 'generic'
         throwPractice(1, 2, () => .2)
@@ -313,6 +332,7 @@ export function tutorial(back: () => void, play: () => void): void {
         result('The silver 5 now stands between Fire and Grass. Can Fire reach past it?',
           button('fire', icon('fire') + ' Throw Fire'), 'fire')
         on('#tutorial-fire', () => {
+          showPair('grass')
           if (!throwPractice(0, 1, low)) return
           sound.cue('throw', .7)
           mine.innerHTML = active(0)

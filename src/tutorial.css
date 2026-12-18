@@ -271,25 +271,41 @@ dialog:has(.tutorial) #heading:focus {
   gap: 3px;
 }
 
-.tutorial .tutorial-cycle .cycle {
+.tutorial .counter-key {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
+  align-items: center;
+  row-gap: 4px;
+  text-align: center;
+  font: 600 clamp(12px, 3.6vw, 15px)/1.2 var(--body);
+  color: var(--lesson-note);
+}
+.counter-key > :is(span, strong) { grid-column: 1 / -1 }
+.counter-key strong { color: #fff1cd; font-variant-numeric: tabular-nums }
+.tutorial .counter-key button {
+  display: grid;
+  place-items: center;
   width: 100%;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 1px;
+  min-height: 46px;
+  padding: 2px 0;
+  gap: 3px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--lesson-note);
+  text-transform: capitalize;
+  font: inherit;
 }
-
-.tutorial .tutorial-cycle .tile {
-  width: clamp(18px, 6vw, 30px);
-  height: clamp(18px, 6vw, 30px);
+.tutorial .counter-key small { font-size: clamp(10px, 3vw, 13px) }
+.tutorial .counter-key .tile {
+  width: clamp(24px, 7vw, 32px);
+  height: clamp(24px, 7vw, 32px);
 }
-
-.tutorial .tutorial-cycle .cycle > .icon {
-  width: clamp(7px, 2vw, 13px);
-  flex-shrink: 0;
-}
-
-.tutorial .tutorial-cycle small {
-  font-size: clamp(0.52rem, 2.6vw, 0.8rem);
+.tutorial .counter-key .answer { color: #acffea }
+.tutorial .counter-key [aria-pressed=true] { color: #ffbf94 }
+.counter-key :is(.answer, [aria-pressed=true]) .tile {
+  filter: drop-shadow(0 0 4px currentColor);
 }
 
 .tutorial .tutorial-gem,
@@ -487,16 +503,12 @@ dialog:has(.tutorial) #heading:focus {
   }
 }
 
-/* The worked example follows the same direction as the element key. */
-.tutorial-cycle .cycle :is(.fire, .grass) {
-  filter: drop-shadow(0 0 3px var(--lesson-glint));
-}
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.still) .tutorial-cycle .cycle .fire,
-  html:not(.still) .tutorial-cycle .cycle .grass {
+  html:not(.still) .counter-key .tile { transition: filter .3s ease }
+  html:not(.still) .counter-key :is(.answer, [aria-pressed=true]) .tile {
     animation: lesson-pair 4.8s ease-in-out infinite;
   }
-  html:not(.still) .tutorial-cycle .cycle .grass { animation-delay: .43s }
+  html:not(.still) .counter-key [aria-pressed=true] .tile { animation-delay: .43s }
   html:not(.still) .tutorial-line .fire:last-child {
     animation: lesson-settle .36s var(--out) backwards;
   }

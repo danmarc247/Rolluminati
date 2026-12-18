@@ -1,4 +1,4 @@
-import { guardTraySwipes } from './tray-touch'
+import { guardTraySwipes, trayTrack } from './tray-touch'
 import { gemOwner } from './recap'
 import { duplicateNumber, missesRound } from './hints'
 import { TableGuide } from './guide'
@@ -236,17 +236,7 @@ export class Board {
     this.tray = get('.tray', this.root)
     guardTraySwipes(this.tray)
     const track = get('.tray-track', this.root)
-    const thumb = get('i', track)
-    const trace = () => {
-      const { scrollLeft, scrollWidth, clientWidth } = this.tray
-      this.guide.alignHint()
-      track.hidden = scrollWidth <= clientWidth
-      if (track.hidden) return
-      track.classList.toggle('more-left', scrollLeft > 1)
-      track.classList.toggle('more-right', scrollWidth - clientWidth - scrollLeft > 1)
-      thumb.style.width = 100 * clientWidth / scrollWidth + '%'
-      thumb.style.transform = 'translateX(' + 100 * Math.max(0, Math.min(scrollWidth - clientWidth, scrollLeft)) / clientWidth + '%)'
-    }
+    const trace = trayTrack(this.tray, track, () => this.guide.alignHint())
     this.trayResize = new ResizeObserver(trace)
     this.trayResize.observe(this.tray)
     this.tray.addEventListener('scroll', trace, { passive: true })

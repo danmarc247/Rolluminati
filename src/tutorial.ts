@@ -1,3 +1,4 @@
+import { guardTraySwipes, trayTrack } from './tray-touch'
 import { pipFace, fleuron, icon, portrait, rewardName, tile } from './art'
 import { act, advance, beats, createGame, potionHealing, scores } from './engine'
 import { gemOwner } from './recap'
@@ -167,14 +168,23 @@ export function tutorial(back: () => void, play: () => void): void {
         <div class="practice-lane rival"><b>CPU</b><span>No dice in play</span></div>
         <div class="practice-lane local"><b>You</b><span class="practice-roll">No dice in play</span></div>
       </div>
-      <div class="tutorial-tray" role="group" aria-label="Practice tray">
+      <div class="practice-hand"><div class="tutorial-tray" role="group" aria-label="Practice tray">
         ${defaultTray.map((element, slot) => `<button type="button" data-slot="${slot}" aria-label="Throw ${element} die ${slot + 1}">${tile(element)}</button>`).join('')}
-      </div>
-      <p class="tutorial-result" role="status">The zone starts neutral. Compare the CPU’s dice above with yours below. Tap any die to throw.</p>
+      </div><div class="tray-track" hidden aria-hidden="true"><i></i></div></div>
+      <p class="tutorial-result" role="status">The zone starts neutral. Compare the CPU’s dice above with yours below. <span class="practice-swipe">Swipe to see more. </span>Tap any die to throw.</p>
       <div class="tutorial-actions">${button('sort', 'Sort dice', false)}</div>`)
     const sort = get('#tutorial-sort', panel)
     const reserve = get('.practice-reserve', panel)
     const hand = get('.tutorial-tray', panel)
+    guardTraySwipes(hand)
+    const trace = trayTrack(hand, get('.tray-track', panel))
+    const resize = new ResizeObserver(trace)
+    resize.observe(hand)
+    hand.addEventListener('scroll', trace, {passive:true})
+    cancelLesson = () => {
+      resize.disconnect()
+      hand.removeEventListener('scroll', trace)
+    }
     const theirs = [...reserve.querySelectorAll('.tile')]
     const mine = [...hand.querySelectorAll('button')]
     let sorted = false
@@ -186,6 +196,7 @@ export function tutorial(back: () => void, play: () => void): void {
       // Keep the original buttons and engine slots paired through every reorder.
       const order = defaultTray.map((_, slot) => slot)
       if (sorted) order.sort((a, b) => elements.indexOf(defaultTray[a]) - elements.indexOf(defaultTray[b]))
+      hand.scrollLeft = 0
       reserve.append(...order.map(slot => theirs[slot]))
       hand.append(...order.map((slot, position) => {
         mine[slot].ariaLabel = `Throw ${defaultTray[slot]} die ${position + 1}`
@@ -764,6 +775,7 @@ export function tutorial(back: () => void, play: () => void): void {
   }
 
   function renderLesson() {
+    stopTimer()
     const lessons = [throwLesson, counterLesson, timingLesson, gemLesson, wagerLesson, itemLesson]
     lessons[lesson]()
   }

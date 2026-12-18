@@ -32,3 +32,18 @@ export function guardTraySwipes(tray: HTMLElement) {
     }
   }, true)
 }
+
+// Keep practice and combat on the same brass position scale.
+export function trayTrack(tray: HTMLElement, track: HTMLElement, align?: () => void) {
+  const thumb = track.querySelector('i')!
+  return () => {
+    const { scrollLeft, scrollWidth, clientWidth } = tray
+    align?.()
+    track.hidden = scrollWidth <= clientWidth
+    if (track.hidden) return
+    track.classList.toggle('more-left', scrollLeft > 1)
+    track.classList.toggle('more-right', scrollWidth - clientWidth - scrollLeft > 1)
+    thumb.style.width = 100 * clientWidth / scrollWidth + '%'
+    thumb.style.transform = 'translateX(' + 100 * Math.max(0, Math.min(scrollWidth - clientWidth, scrollLeft)) / clientWidth + '%)'
+  }
+}

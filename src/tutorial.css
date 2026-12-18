@@ -694,3 +694,20 @@ dialog:has(.tutorial) #heading:focus {
   background: linear-gradient(#90816c, #fff7dd, #968a76);
   box-shadow: 0 0 5px #ffe2aa99;
 }
+
+.practice-hand { min-width: 0; position: relative }
+.practice-swipe { display: none }
+@media (orientation: portrait) {
+  .practice-hand { padding-bottom: 8px }
+  .practice-hand:has(.tray-track:not([hidden])) + .tutorial-result .practice-swipe { display: inline }
+  .tutorial .tutorial-tray {
+    grid-template-columns: repeat(8, minmax(48px, 1fr));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-inline: 0;
+  }
+  .tutorial-tray::-webkit-scrollbar { display: none }
+  .tutorial .tutorial-tray button { scroll-snap-align: start }
+}

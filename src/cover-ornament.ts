@@ -1,3 +1,4 @@
+import { PaintClock } from './paint-clock'
 // The two night prints have different corner drawings. Coordinates are in the
 // source pixels, using the same fitted paper bounds as the painted plate.
 const ornaments = {
@@ -216,7 +217,7 @@ function animateDetail(
   let visible = false
   let draw: ReturnType<typeof painter> | undefined
   let source = ''
-  let lastFrame = -Infinity
+  const clock = new PaintClock()
   const gestures = preset.gestures.map((gesture) => ({ ...gesture, next: Infinity, start: -Infinity }))
 
   function awake() {
@@ -229,6 +230,7 @@ function animateDetail(
     clearTimeout(timer)
     cancelAnimationFrame(frame)
     timer = frame = 0
+    clock.reset()
     canvas.style.opacity = '0'
     delete canvas.dataset.gesture
     for (const gesture of gestures) {
@@ -252,8 +254,7 @@ function animateDetail(
       timer = window.setTimeout(startFrame, Math.max(0, Math.min(...gestures.map(({ next }) => next)) - now))
       return
     }
-    if (now - lastFrame >= 31) {
-      lastFrame = now
+    if (clock.step(now) !== undefined) {
       draw(first, second)
       canvas.style.opacity = '1'
       canvas.dataset.gesture = gestures.filter((_, index) => index ? second < 1 : first < 1)
@@ -264,6 +265,7 @@ function animateDetail(
 
   function startFrame() {
     timer = 0
+    clock.reset()
     frame = requestAnimationFrame(animate)
   }
 

@@ -74,6 +74,24 @@ test('night ornament mouth and wing move autonomously while the artwork stays re
   expect(await swatch(ornament, [64, 15, 58, 38])).not.toBe(wing)
   expect(await swatch(ornament, [10, 55, 24, 21])).toBe(mouth)
 
+  // Background the page mid-gesture. On return the drawing should rest
+  // until its next scheduled gesture, without replaying missed frames.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(ornament).toHaveCSS('opacity', '0')
+  await page.clock.fastForward(60_000)
+  await expect(ornament).not.toHaveAttribute('data-gesture', /\S/)
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, 'hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await page.clock.runFor(250)
+  await expect(ornament).not.toHaveAttribute('data-gesture', /\S/)
+  await waitForGesture(page, ornament, 'mouth')
+  expect(await swatch(ornament, [10, 55, 24, 21])).not.toBe(mouth)
+
   await page.setViewportSize({ width: 1250, height: 830 })
   await expect(ornament).toHaveAttribute('width', '127')
   await expectRegistration(ornament, 1444 / 1586, 840 / 992, 127 / 1586, 78 / 992)

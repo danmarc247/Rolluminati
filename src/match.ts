@@ -1,3 +1,4 @@
+import { PaintClock } from './paint-clock'
 import { recapGems } from './recap'
 import { act, advance, createCpu, createGame } from './engine'
 import { connectRoom } from './network'
@@ -170,8 +171,8 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     last = performance.now(),
     countdown = 3000,
     shown = -1,
-    savedAt = 0,
-    painted = 0
+    savedAt = 0
+  const hudClock = new PaintClock()
   const listeners = new AbortController()
   const opts = { signal: listeners.signal }
   const idleSaves = typeof window.requestIdleCallback === 'function'
@@ -225,6 +226,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     board.setPaused(false)
     board.holdFlight(!live || s.phase !== 'play')
     last = performance.now()
+    hudClock.reset()
     sound.suspend(false)
     if (!room) frame = requestAnimationFrame(loop)
   }
@@ -524,6 +526,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
       acknowledgingWager = false
       if (s.round === initialRound) closePanel()
       last = performance.now()
+      hudClock.reset()
       render()
       if (!paused && !ended) frame = requestAnimationFrame(loop)
     }
@@ -592,8 +595,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
         }
         dt -= step
       }
-      if (now - painted >= 33 || s.phase === 'over') {
-        painted = now
+      if (hudClock.step(now) !== undefined || s.phase === 'over') {
         render()
       } else if (s.phase === 'play') board.progress(s)
       if (now - savedAt >= 1000) queueSave()

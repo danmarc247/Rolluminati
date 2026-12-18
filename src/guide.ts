@@ -36,6 +36,7 @@ export class TableGuide {
   private marked?: HTMLButtonElement
   private recommended?: HTMLButtonElement
   private recipient?: HTMLElement
+  private source?: HTMLElement
   private note: HTMLElement
   private message = ''
   private shield?: { id: number; prefix: string; suffix: string; round: number; until: number }
@@ -77,9 +78,21 @@ export class TableGuide {
     const contact = flight?.target ?? (next ? counter?.target : undefined)
     const recipient = block ? this.spots.get(block.shield.id)?.die
       : contact ? this.spots.get(contact.id ?? flightId)?.die : undefined
+    // When the incoming die is weaker, the counter comes from an
+    // already seated die. Lift that specific roll number above its peers.
+    const sourceId = flight && 'id' in flight.source ? flight.source.id : null
+    const sourceNumber = duplicateNumber(s.dice, sourceId)
+    const sourceDie = sourceNumber && sourceId !== null ? this.spots.get(sourceId)?.die : undefined
+    if (this.source !== sourceDie) {
+      this.source?.classList.remove('counter-source')
+      this.source?.removeAttribute('aria-details')
+      sourceDie?.classList.add('counter-source')
+      sourceDie?.setAttribute('aria-details', this.note.id)
+      this.source = sourceDie
+    }
     if (this.recipient !== recipient) {
       this.recipient?.classList.remove('counter-recipient', 'silver-shield')
-      this.recipient?.removeAttribute('aria-details')
+      if (this.recipient !== sourceDie) this.recipient?.removeAttribute('aria-details')
       recipient?.classList.add(block ? 'silver-shield' : 'counter-recipient')
       recipient?.setAttribute('aria-details', this.note.id)
       this.recipient = recipient
@@ -105,7 +118,7 @@ export class TableGuide {
     if (flight && contact) {
       const owner = flight.source.side === side ? 'Your' : 'Their'
       const other = flight.source.side === side ? 'their' : 'your'
-      const source = owner + ' ' + capitalize(face)
+      const source = owner + ' ' + capitalize(face) + sourceNumber
       const target = other + ' ' + capitalize(contact.element) + number
       message = contact.value === 1 ? `${source} removes ${target}` : `${source} → ${target} −1`
     }

@@ -137,6 +137,8 @@ Every throw rolls a fresh face from 1 to 6. The first throw on an empty board wi
 
 **For example**, Fire removes an opposing Grass 1. Against Grass 2, it leaves Grass 1. If your Fire rolled a 1 the two sides tie. Anything higher puts you ahead. A second Fire can finish the Grass.
 
+**Reading a hit.** Follow the arrow from attacker to target. In “Their Ground #3 → your Electric #4 · 6→5”, Ground takes one pip from Electric. Match #3 and #4 to the small badges on the dice. These numbers show landing order and update as older dice leave the zone.
+
 The incoming die’s contact and chain resolve first, then older neighboring pairs from left to right. An attacker can damage the same target once. A second attacker can take another pip. A die at zero leaves immediately and cannot counter. Newly exposed pairs can make contact on a later landing.
 
 ### Control the Table

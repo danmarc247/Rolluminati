@@ -859,3 +859,58 @@ test('Silver stays readable across a scoring boundary when the throw lands on it
   await page.clock.runFor(1400)
   await expect(note).not.toContainText('Silver')
 })
+
+test('two matching counter dice identify which one weakens the incoming roll', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const six = () => .99
+  const state = createGame([defaultTray,defaultTray],six)
+  for (const slot of [1,5]) {
+    expect(act(state, 1, {type:'throw', slot}, six)).toBe(true)
+    advance(state, 1300, six)
+  }
+  expect(act(state, 0, {type:'throw', slot:2}, six)).toBe(true)
+  advance(state, 550, six)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, state)
+  await page.clock.runFor(100)
+  const source = page.locator('.theirs .spot:has(.counter-source)')
+  await expect(source).toHaveAttribute('data-order','2')
+  await expect(source.locator('.landing')).toHaveAttribute('aria-details','opening-tip')
+  await expect(page.locator('.mine .in-air .counter-recipient')).toHaveCount(1)
+  await expect(page.locator('#opening-tip')).toHaveText('Their Fire #2 → your Grass −1')
+  if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/source198-'+test.info().project.name+'.png'})
+  await page.clock.runFor(800)
+  await expect(page.locator('.theirs .counter-source')).toHaveCount(0)
+  await expect(page.locator('.theirs .spot:has(.contact-origin)')).toHaveAttribute('data-order','2')
+  await expect(page.locator('#flash')).toHaveText('Their Fire #2 → your Grass · 6→5')
+  await expect(page.locator('.mine .landing')).toHaveAccessibleName('grass 5')
+})
+
+test('the compact day receipt identifies both copies when each hand has duplicates', async ({page,browserName}) => {
+  const guide = process.env.DOC_SHOTS && browserName === 'firefox'
+  await page.setViewportSize(guide ? {width:390,height:844} : {width:320,height:568})
+  const six = () => .99
+  const state = createGame([defaultTray,defaultTray],six)
+  state.trays[0][0] = 'electric'
+  state.trays[1][0] = 'ground'
+  for (const [side,slot] of [[0,4],[1,3],[1,0]] as const) {
+    expect(act(state, side, {type:'throw', slot}, six)).toBe(true)
+    advance(state, 1300, six)
+  }
+  expect(act(state, 0, {type:'throw', slot:0}, six)).toBe(true)
+  advance(state, 550, six)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, state)
+  await page.locator('#light').press('Enter')
+  await page.clock.runFor(100)
+  await expect(page.locator('#opening-tip')).toHaveText('Their Ground #3 → your Electric −1')
+  await page.clock.runFor(950)
+  const receipt = page.locator('#flash')
+  await expect(receipt).toHaveText('Their Ground #3 → your Electric #4 · 6→5')
+  if (guide) {
+    await page.evaluate(() => document.fonts.ready)
+    await page.screenshot({path:'docs/screens/counter-pair.png'})
+  }
+  if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/double198-'+test.info().project.name+'.png'})
+  expect(await receipt.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+})

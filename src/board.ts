@@ -29,6 +29,20 @@ function sameList<T>(a: readonly T[], b: readonly T[]) {
   return true
 }
 
+type Hit = { source: string; target: string; from: number; to: number; amount: number }
+
+function describeHit(hit: Hit, dice: State['dice']) {
+  const from = duplicateNumber(dice, hit.from)
+  const to = duplicateNumber(dice, hit.to)
+  const source = hit.source + from
+  const target = hit.target + to
+  const numbered = Boolean(from || to)
+  const text = hit.amount === 0
+    ? `${source} removed ${target}`
+    : `${source} → ${target}${numbered ? ' ·' : ''} ${hit.amount + 1}→${hit.amount}`
+  return { text, numbered }
+}
+
 const seconds = (ms: number) => (ms / 1000).toFixed(1)
 const team = (mine: boolean) => (mine ? 'mine' : 'theirs')
 const player = (id: number, mine: boolean) => `<div class="fighter ${team(mine)}">
@@ -80,7 +94,7 @@ export class Board {
   private handLocked = true
   private traySlots: number[] = []
   private flashTimer = 0
-  private numberedHit?: { id: number; prefix: string; change: string }
+  private numberedHit?: Hit
   private leadTimer = 0
   private leadSign = 0
   private quietUntil = 0
@@ -465,12 +479,10 @@ export class Board {
           const title = (element: string) => element[0].toUpperCase() + element.slice(1)
           const source = (local ? 'Your ' : 'Their ') + title(from)
           const target = (local ? 'their ' : 'your ') + title(to)
-          const id = e.contact.target
-          const number = duplicateNumber(dice, id)
-          const prefix = `${source} → ${target}`
-          const change = `  ${e.amount + 1}→${e.amount}`
-          say(e.amount === 0 ? `${source} removed ${target}` : prefix + (number && number + ' ·') + change)
-          if (number) this.numberedHit = { id, prefix, change }
+          const hit = { source, target, from: e.contact.source, to: e.contact.target, amount: e.amount }
+          const { text, numbered } = describeHit(hit, dice)
+          say(text)
+          if (numbered) this.numberedHit = hit
           this.flashes.classList.add('exchange')
         } else say((local ? 'Counter' : 'Countered') + ' · −1 pip')
         break
@@ -890,10 +902,9 @@ export class Board {
       // An older die can expire while the receipt is still fading.
       // Keep its number in sync without starting the animation again.
       if (this.numberedHit) {
-        const { id, prefix, change } = this.numberedHit
-        const number = duplicateNumber(s.dice, id)
-        write(this.flashes, prefix + (number && number + ' ·') + change)
-        if (!number) this.numberedHit = undefined
+        const { text, numbered } = describeHit(this.numberedHit, s.dice)
+        write(this.flashes, text)
+        if (!numbered) this.numberedHit = undefined
       }
       if (roll?.rolled != null && roll.element !== 'void') {
         const flying: Die = {

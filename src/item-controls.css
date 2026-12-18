@@ -2,7 +2,8 @@
 .board #items:empty {
   display: none;
 }
-.board .item-band #items button {
+.board .item-band #items button,
+#tutorial-potion {
   position: relative;
   text-transform: none;
   isolation: isolate;
@@ -14,7 +15,8 @@
     opacity 0.4s,
     transform 0.34s var(--out);
 }
-.board #items button::before {
+.board #items button::before,
+#tutorial-potion::before {
   content: '';
   position: absolute;
   pointer-events: none;
@@ -31,24 +33,28 @@
     0 2px 3px #0006;
   transition: filter 0.35s;
 }
-.board[data-light='day'] #items button::before {
+.board[data-light='day'] #items button::before,
+.daylight #tutorial-potion::before {
   background:
     linear-gradient(132deg, #194748, #082523 55%, #153337) padding-box,
     linear-gradient(#ffdc92, #ad8147 50%, #ebc781) border-box;
 }
-.board #items button > span {
+.board #items button > span,
+#tutorial-potion > span {
   display: flex;
   align-items: flex-start;
   flex-direction: column;
   line-height: 1;
   gap: 1px;
 }
-.board #items button strong {
+.board #items button strong,
+#tutorial-potion strong {
   text-transform: capitalize;
   font: 700 clamp(13px, 3.55cqw, 16px) / 1 var(--body);
   color: #fff1d3;
 }
-.board #items button small:not(:empty) {
+.board #items button small:not(:empty),
+#tutorial-potion small:not(:empty) {
   font: 500 clamp(11px, 3.1cqw, 13px) / 1 var(--body);
   color: #f7d391;
   margin: 0;
@@ -59,7 +65,8 @@
 .board #items button:disabled::before {
   opacity: 0.48;
 }
-.board #items button:enabled .token {
+.board #items button:enabled .token,
+#tutorial-potion:enabled .token {
   animation: item-ready 1.65s ease-in-out;
 }
 @keyframes item-ready {

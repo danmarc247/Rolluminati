@@ -7,6 +7,7 @@ import { sound } from './sound'
 import { defaultTray, segmentDuration, standardRollDuration } from './types'
 import type { Die, Element, Item, Reward, Side, State } from './types'
 import { get, on, panel, popup, write } from './ui'
+import './item-controls.css'
 import './tutorial.css'
 
 const titles = [
@@ -593,22 +594,36 @@ export function tutorial(back: () => void, play: () => void): void {
   function itemLesson() {
     game = createGame([defaultTray, defaultTray], low, [['potion'], []])
     game.hp[0] = 70
-    render(`<p>Tap your items at the bottom left. The ones at the top right belong to your rival. You can carry two items. Win or steal a wager to earn one if you have space.</p>
-      <dl class="tutorial-items">
-        <div><dt>Potion</dt><dd>Restore up to 20 HP.</dd></div>
-      <div><dt>Void</dt><dd>Queue a die that clears both sides of the board.</dd></div>
-        <div><dt>Charm</dt><dd>Your next three throws roll at least 3.</dd></div>
-        <div><dt>Feather</dt><dd>Revive automatically with 10 HP.</dd></div>
+    const startHP = game.hp[0]
+    const token = '<i class="token" aria-hidden="true"></i>'
+    render(`<p>Your items are at bottom left. Look top right for your rival’s. A prize needs a free slot.</p>
+      <dl class="tutorial-items practice-kit">
+        <div><dt data-item="potion">${token}Potion</dt><dd>Restore up to 20 HP.</dd></div>
+        <div><dt data-item="void">${token}Void</dt><dd>Clear both sides when the die lands.</dd></div>
+        <div><dt data-item="charm">${token}Charm</dt><dd>Roll at least 3 on your next three throws.</dd></div>
+        <div><dt data-item="feather">${token}Feather</dt><dd>Auto-revive with 10 HP.</dd></div>
       </dl>
-      <p class="tutorial-result" role="status">You have 70 HP. Try a Potion.</p>
-      <div class="tutorial-actions">${button('potion', `${icon('heal')} Use Potion`)}</div>`)
+      <div class="practice-kit practice-heal">
+        <button id="tutorial-potion" type="button" aria-label="Use Potion" data-item="potion">${token}<span><strong>Potion</strong><small>Tap to use</small></span></button>
+        <div role="meter" aria-label="Your health" aria-valuenow="${startHP}" aria-valuemin="0" aria-valuemax="100">
+          <strong>${startHP} HP</strong><i style="--health:${startHP}%"></i>
+        </div>
+      </div>
+      <p class="tutorial-result" role="status">Tap the Potion to restore your health.</p>
+      <div class="tutorial-actions"></div>`)
     on(
       '#tutorial-potion',
       () => {
-        act(game, 0, { type: 'use', slot: 0 }, low)
+        if (!act(game, 0, { type: 'use', slot: 0 }, low)) return
+        const hp = game.hp[0]
+        const meter = get('.practice-heal [role="meter"]', panel)
+        meter.setAttribute('aria-valuenow', String(hp))
+        write(get('strong', meter), `${hp} HP`)
+        get('i', meter).style.setProperty('--health', `${hp}%`)
+        get('#tutorial-potion', panel).outerHTML = `<strong>+${hp - startHP} HP</strong>`
         sound.cue('heal')
         result(
-          `You restored 20 HP. You now have ${game.hp[0]} HP.`,
+          `You have ${hp} HP and a free item slot.`,
           button('play', 'Set up a match') + button('menu', 'Main menu', false),
           'play',
         )

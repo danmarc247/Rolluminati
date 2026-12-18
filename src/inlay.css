@@ -11,7 +11,7 @@
 .kit .kit-badge,
 body .tile,
 .level::before,
-:is(.item-list, #items, .carry) .token,
+:is(.item-list, #items, .carry, .practice-kit) .token,
 .item-list button[aria-pressed='true']::after {
   content: '';
   pointer-events: none;
@@ -227,7 +227,7 @@ body .tile,
   margin-right: 9px;
 }
 body .tile,
-:is(.item-list, #items, .carry) .token {
+:is(.item-list, #items, .carry, .practice-kit) .token {
   --iw: 232;
   --ih: 227;
   --iy: 1005;
@@ -255,20 +255,20 @@ body .tile,
 body .tile svg {
   display: none;
 }
-:is(.item-list, #items, .carry) .token {
+:is(.item-list, #items, .carry, .practice-kit) .token {
   width: 44px;
   aspect-ratio: 1;
   --iy: 1257;
   --ix: 270;
   flex-shrink: 0;
 }
-:is(.item-list, #items, .carry) [data-item='void'] .token {
+:is(.item-list, #items, .carry, .practice-kit) [data-item='void'] .token {
   --ix: 777;
 }
-:is(.item-list, #items, .carry) [data-item='feather'] .token {
+:is(.item-list, #items, .carry, .practice-kit) [data-item='feather'] .token {
   --ix: 523;
 }
-:is(.item-list, #items, .carry) [data-item='charm'] .token {
+:is(.item-list, #items, .carry, .practice-kit) [data-item='charm'] .token {
   --ix: 26;
   --iy: 743;
 }
@@ -288,7 +288,7 @@ body .tile svg {
   font: 400 21px var(--display);
 }
 .tile::after,
-:is(.item-list, #items, .carry) .token::after,
+:is(.item-list, #items, .carry, .practice-kit) .token::after,
 .casting #back-home::after,
 .tools button:not(#eclipse)::after,
 .kit #edit-dice::after,

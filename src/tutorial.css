@@ -597,3 +597,54 @@ dialog:has(.tutorial) #heading:focus {
 .tutorial .tutorial-wager ~ .tutorial-actions:has(button + button) .action {
   font-size: clamp(15px, 4.65vw, 20px);
 }
+
+#panel .tutorial .practice-kit .token { width: 26px }
+.practice-heal {
+  display: grid;
+  grid-template-columns: 102px 1fr;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  color: var(--lesson-note);
+  text-align: center;
+}
+#tutorial-potion {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+}
+.practice-heal [role=meter] i {
+  display: block;
+  margin-top: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--lesson-rim);
+  padding: 1px;
+  background: #140f0b;
+}
+.practice-heal [role=meter] i::before {
+  content: '';
+  display: block;
+  height: 6px;
+  border-radius: inherit;
+  width: var(--health);
+  background: linear-gradient(#f6ffcf, #8ecbb7 60%, #427b70);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .practice-heal [role=meter] i::before { transition: width .65s var(--out) }
+}
+.tutorial .practice-heal ~ .tutorial-actions {
+  column-gap: 16px;
+  grid-template-columns: 1.16fr 1fr;
+  margin-inline: 3px;
+}
+.tutorial .practice-heal ~ .tutorial-actions .action {
+  font-size: clamp(15px, 4.65vw, 20px);
+}
+@media (max-height: 640px) {
+  #panel .tutorial:has(.practice-heal) { gap: 5px }
+  .tutorial .tutorial-items { gap: 0 }
+  .tutorial .tutorial-items > div { min-height: 31px }
+}

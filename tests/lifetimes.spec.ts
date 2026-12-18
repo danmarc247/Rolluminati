@@ -198,3 +198,28 @@ for (const count of [4, 8]) for (const side of [0,1] as const) {
     }
   })
 }
+
+test('queued Fire hits show just the current source and one loss beside the same Grass clock', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const state = createGame([defaultTray, defaultTray], six)
+  act(state, 1, { type: 'throw', slot: 2 }, six)
+  advance(state, 2100, six)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await openSaved(page, state)
+  for (const slot of [1, 5]) await page.locator(`.slot[data-slot="${slot}"]`).press('Enter')
+  const target = page.locator('.theirs .landing')
+  for (const value of [5, 4]) {
+    await page.clock.runFor(1250)
+    for (let frame = 0; frame < 20 && await target.getAttribute('aria-label') !== 'grass ' + value; frame++) {
+      await page.clock.runFor(20)
+    }
+    await expect(target).toHaveAccessibleName('grass ' + value)
+    await expect(target.locator('.contact-loss')).toHaveText('−1')
+    await expect(page.locator('.mine .contact-origin')).toHaveCount(1)
+    await expect(page.locator('.mine .spot:not(.in-air)').last().locator('.contact-origin')).toHaveCount(1)
+  }
+  await page.clock.runFor(250)
+  await expect(target.locator('.contact-loss')).toHaveText('−1')
+  await page.clock.runFor(1300)
+  await expect(page.locator('.contact-origin, .contact-loss')).toHaveCount(0)
+})

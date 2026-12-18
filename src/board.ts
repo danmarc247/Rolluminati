@@ -91,6 +91,15 @@ export class Board {
   private diceView?: { dice: Die[]; flight?: Flight }
   private slots: HTMLButtonElement[] = []
   private cooldowns: HTMLElement[] = []
+  private contactMarks: HTMLElement[] = []
+  private contactTimer = 0
+
+  private clearContacts() {
+    clearTimeout(this.contactTimer)
+    for (const mark of this.contactMarks) mark.remove()
+    this.contactMarks.length = 0
+  }
+
   private spots = new Map<number, Spot>()
 
   private lanes: HTMLElement[]
@@ -344,6 +353,7 @@ export class Board {
     )
   }
   destroy() {
+    this.clearContacts()
     this.trayResize.disconnect()
     this.wagerMotion.stop()
     this.renderer?.destroy()
@@ -897,17 +907,29 @@ export class Board {
         })
       } else this.syncDice(s.dice)
     }
-    for (const pair of contacts) {
-      for (const id of [pair.source, pair.target]) {
-        const node = this.spots.get(id)?.die
-        if (!node) continue
-        const mark = document.createElement('i')
-        mark.className = id === pair.source ? 'contact-origin' : 'contact-loss'
-        mark.ariaHidden = 'true'
-        if (id === pair.target) mark.textContent = '−1'
-        node.append(mark)
-        window.setTimeout(() => mark.remove(), 1420)
+    if (contacts.length) {
+      // Queued throws can land before the previous glint finishes. Retire
+      // its whole pair together, keeping all contacts in this update.
+      this.clearContacts()
+      const sources = new Set<number>()
+      const losses = new Map<number, number>()
+      for (const { source, target } of contacts) {
+        sources.add(source)
+        losses.set(target, (losses.get(target) ?? 0) + 1)
       }
+      const markDie = (id: number, loss = 0) => {
+        const node = this.spots.get(id)?.die
+        if (!node) return
+        const mark = document.createElement('i')
+        mark.className = loss ? 'contact-loss' : 'contact-origin'
+        mark.ariaHidden = 'true'
+        if (loss) mark.textContent = '−' + loss
+        node.append(mark)
+        this.contactMarks.push(mark)
+      }
+      for (const id of sources) markDie(id)
+      for (const [id, loss] of losses) markDie(id, loss)
+      this.contactTimer = window.setTimeout(() => this.clearContacts(), 1420)
     }
     this.progress(s)
     const full = queueFull(s)

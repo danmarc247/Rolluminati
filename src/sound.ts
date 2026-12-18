@@ -1,3 +1,4 @@
+import { TakeRotation } from './take-rotation'
 import { effectRoomResponse } from './effect-room'
 import { Chamber, slotSeconds, type Call } from './chimes'
 import { WildlifeRotation, takeShape, wildlifeLevel, type GestureCue } from './wildlife'
@@ -346,8 +347,7 @@ class Sound {
   private controlRequest = 0
   private chamber = new Chamber()
   private cueTimes = new Map<Cue, number>()
-  private lastTakes = new Map<GameplayAsset, number>()
-  private nextTakes = new Map<GameplayAsset, number>()
+  private rotations = new Map<GameplayAsset, TakeRotation>()
   private diceBags = new Map<Theme, number[]>()
   private lastDiceTake = new Map<Theme, number>()
   private generation = 0
@@ -1073,15 +1073,14 @@ class Sound {
     for (let index = 0; index < 5; index++) {
       choices.push({ file: `${base}-takes`, offset: index * slot, duration: slot })
     }
-    const prior = this.lastTakes.get(base)
-    const next = this.nextTakes.get(base) ?? 0
-    const offsets = Array.from({ length: choices.length }, (_, step) => (next + step) % choices.length)
-    const index = offsets.find((i) => i !== prior && this.readyBuffers.has(choices[i].file)) ?? prior ?? 0
-    const chosen = choices[index]
-    if (index === next || prior === undefined) {
-      this.nextTakes.set(base, (index + 1) % choices.length)
+    let rotation = this.rotations.get(base)
+    if (!rotation) {
+      rotation = new TakeRotation()
+      this.rotations.set(base, rotation)
     }
-    const upcoming = choices[this.nextTakes.get(base) ?? 0]
+    const { index, preload } = rotation.next(choices.length, i => this.readyBuffers.has(choices[i].file))
+    const chosen = choices[index]
+    const upcoming = choices[preload]
     if (upcoming.file !== chosen.file) void this.buffer(upcoming.file, context)
     void this.buffer(chosen.file, context)
       .then((sample) => {
@@ -1094,7 +1093,6 @@ class Sound {
         )
           return
         if (name === 'click' && this.lastControlAt >= requested) return
-        this.lastTakes.set(base, index)
         this.playGameplayCue(name, sample, context, effectsBus, chosen.offset, chosen.duration, strength)
       })
       .catch(() => {})

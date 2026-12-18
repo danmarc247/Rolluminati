@@ -17,7 +17,7 @@ async function resume(page: Page, state: State, campaign?: ReturnType<typeof cre
   expect(parseSoloSnapshot(save, 4)).toBeTruthy()
   await page.setViewportSize({width:390,height:844})
   await page.addInitScript(({key, save})=>{
-    localStorage.setItem(key, save)
+    if (!localStorage.getItem(key)) localStorage.setItem(key, save)
     Math.random = () => .99
   }, {key: soloSaveKey, save})
   await page.goto('/')
@@ -86,4 +86,28 @@ test('RI-001 and RI-009 last gem grants and late Void do not carry over',async (
   await page.clock.runFor(120)
   await expect(page.locator('#round')).toHaveText('Round 2')
   await picture(page,'fresh-tray')
+})
+
+test('RI-012 reloading a sixth-gem receipt resumes the settled duel without the recap', async ({page}) => {
+  const state = createGame([defaultTray, defaultTray], six)
+  advance(state, 50000, six)
+  act(state, 0, {type: 'throw', slot: 0}, six)
+  advance(state, 10000, six)
+  const damage = state.wager!.damage
+  await resume(page, state)
+  await page.locator('#cash').press('Enter')
+  await expect(page.locator('#wager-continue')).toBeVisible()
+  await expect(page.locator('#panel')).toContainText(`You dealt ${damage} HP damage.`)
+  await picture(page, 'unread-receipt')
+  await page.reload()
+  await page.locator('#solo').press('Enter')
+  await page.locator('#continue').press('Enter')
+  await page.clock.fastForward(3100)
+  await page.clock.runFor(90)
+  await expect(page.locator('.board.live')).toBeVisible()
+  await expect(page.locator('#round')).toHaveText('Round 2')
+  await expect(page.locator('#wager-continue, #keep-dice')).toHaveCount(0)
+  const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).state as State, soloSaveKey)
+  expect(saved.hp[1]).toBe(100 - damage)
+  await picture(page, 'receipt-resumed')
 })

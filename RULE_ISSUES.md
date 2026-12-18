@@ -4,7 +4,7 @@
 
 Initial review at build 112. Question 9 rechecked at build 117. **No proposed change below is active.** The current answers describe the implementation. Only a designer ruling changes the intended behavior. To reply, give the question number and yes or no. Questions 4 and 5 need a reproduction if the answer is yes.
 
-**Open decisions** · [1](#ri-001) · [2](#ri-002) · [3](#ri-003) · [9](#ri-009) · [10](#ri-010) · [11](#ri-011)
+**Open decisions** · [1](#ri-001) · [2](#ri-002) · [3](#ri-003) · [9](#ri-009) · [10](#ri-010) · [11](#ri-011) · [12](#ri-012)
 
 **Prototype evidence needed** · [4](#ri-004) · [5](#ri-005)
 
@@ -128,6 +128,21 @@ The tiny die beside the gem counter marks the pending Void. The inventory is alr
 **Evidence.** [advanceCampaign](src/campaign.ts) excludes only the player. The [consecutive-rival test](tests/campaign.test.ts) draws opponent 1 twice for player 0.
 
 **Option for review.** Keep independent draws for equal odds on each match. Excluding the last rival would improve variety, but would leave only two possible opponents after each win.
+
+<a id="ri-012"></a>
+## 12. Should resuming a solo duel restore an unread wager result and any pending round recap?
+
+**Current answer — No.** In build 131, claim gem six in round one, choose Safe Strike and reload while the result still says **Continue**. Select **Resume duel** and continue the saved match. Round two begins after the countdown. The result, recap and opportunity to change the tray have all been skipped. Staying on the original page and pressing **Continue** would have opened the recap.
+
+**What persists.** In this example Corbeau takes 21 damage and remains at 79 HP. The strike is applied once. The [match controller](src/match.ts) saves the next round before displaying the result. The [snapshot](src/snapshot.ts) holds the resolved game but lacks the pending acknowledgement and previous six gems. This concerns an interrupted solo session, separate from [Campaign inventory replacement](#ri-002).
+
+| Before reloading | After resuming |
+| --- | --- |
+| <img src="docs/issues/unread-receipt.png" width="240" alt="Round one Safe Strike receipt with Continue still available"> | <img src="docs/issues/receipt-resumed.png" width="240" alt="Live round two with Corbeau still at 79 HP"> |
+
+**Evidence.** The [reload test](tests/rule-issues.spec.ts) reproduces the skip in Firefox, Chromium and mobile WebKit. The [uninterrupted round test](tests/rounds.spec.ts) verifies the normal path.
+
+**Option for review.** Save a validated summary of the already resolved wager and previous round alongside the duel. Restore those screens in order before restarting the clock. Clear each summary on acknowledgement without rolling, granting prizes or dealing damage again.
 
 ## Review procedure
 

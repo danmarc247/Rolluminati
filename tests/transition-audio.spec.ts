@@ -286,8 +286,8 @@ test('the live table swaps to the matching duel palette after its bridge', async
   await page.locator('#solo').click()
   await page.locator('#begin').click()
   await expect(page.locator('.board')).toHaveClass(/\blive\b/)
-  const duelNight = /^(nocturne|nocturne[3-9])\.(ogg|mp3)$/
-  const duelDay = /^(elation|elation[2-5789])\.(ogg|mp3)$/
+  const duelNight = /^(nocturne|nocturne[3-9]|nocturne10)\.(ogg|mp3)$/
+  const duelDay = /^(elation|elation[2-5789]|elation10)\.(ogg|mp3)$/
   await expect
     .poll(async () => (await capture(page)).ramps.some((ramp) => ramp.to === 1 && duelNight.test(ramp.file)))
     .toBe(true)

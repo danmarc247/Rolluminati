@@ -1,12 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { guideStamp } from '../scripts/guide-stamp'
 
 test('the illustrated guide matches this build and links each portrait', () => {
   const docs = ['README.md','RULES.md','RULE_ISSUES.md'].map(path => readFileSync(path,'utf8')).join('\n')
   const paths = new Set([...docs.matchAll(/src="(docs\/(?:screens|issues)\/[^"]+\.png)"/g)].map(match => match[1]))
-  assert.equal(paths.size,16)
+  const pictures = ['docs/screens', 'docs/issues'].flatMap(dir =>
+    readdirSync(dir).filter(name => name.endsWith('.png')).map(name => dir + '/' + name),
+  )
+  assert.ok(pictures.length >= 18)
+  assert.deepEqual(paths, new Set(pictures), 'Every published portrait needs a guide link')
   for (const path of paths) {
     const png = readFileSync(path)
     assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)], [390,844], path)
@@ -21,7 +25,7 @@ test('both guides link to numbered decisions, with stable anchors for prior ruli
   }
   const register = readFileSync('RULE_ISSUES.md','utf8')
   const entries = [...register.matchAll(/<a id="ri-(\d+)"><\/a>\n## (\d+)\. (.+)\?$/gm)]
-  assert.ok(entries.length >= 11)
+  assert.ok(entries.length >= 12)
   entries.forEach(([,id,number],i)=>{
     assert.equal(id,String(i+1).padStart(3,'0'))
     assert.equal(Number(number),i+1)

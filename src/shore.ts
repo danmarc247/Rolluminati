@@ -1,3 +1,5 @@
+import { PaintClock } from './paint-clock'
+
 // The visible lake has a different horizon and silhouette in each painting.
 // Keep the two masks in native print coordinates, in front of the hills and
 // behind the moving ears, muzzle, beak, lace and fingers.
@@ -36,7 +38,8 @@ export function lakeVisitors(cover: HTMLElement, print: HTMLElement, wide: Media
   const bodies = [new Path2D(heronBody), new Path2D(eagleBody)]
   const masks = views.map(v => [new Path2D(v.sky),new Path2D(v.water)])
   const panel = document.querySelector('#panel')!
-  let timer = 0, frame = 0, elapsed = 0, last = 0
+  const cadence = new PaintClock()
+  let timer = 0, frame = 0, elapsed = 0
   let bird = 0, duration = 0, remaining = 0, wake = 0
   const noise = () => crypto.getRandomValues(new Uint16Array(1))[0] / 65536
   const still = () => !cover.isConnected || quiet() || panel.hasAttribute('open')
@@ -90,6 +93,9 @@ export function lakeVisitors(cover: HTMLElement, print: HTMLElement, wide: Media
     c.globalAlpha = .76
     c.drawImage(sprite,-22,-18,44,36)
     c.restore()
+    // The left bank is entirely behind the fox. Include the full wing
+    // span and ripple displacement before skipping the 18 reflected strips.
+    if (x + 24 < (sun ? 363 : 349)) return
     c.save()
     c.clip(masks[sun][1])
     c.translate(x,2*v.horizon-y)
@@ -104,10 +110,10 @@ export function lakeVisitors(cover: HTMLElement, print: HTMLElement, wide: Media
   function tick(time:number) {
     frame = 0
     if (still()) return
-    if (last) elapsed += Math.min(60,time-last)
-    last = time
+    const delta = cadence.step(time)
+    if (delta !== undefined) elapsed += delta * 1000
     if (elapsed < duration) {
-      paint(time)
+      if (delta !== undefined) paint(elapsed)
       frame = requestAnimationFrame(tick)
     } else {
       scene!.clearRect(210,views[Number(wide.matches)].top,lake.width,lake.height)
@@ -122,7 +128,8 @@ export function lakeVisitors(cover: HTMLElement, print: HTMLElement, wide: Media
     if (timer) remaining = Math.max(0,wake-performance.now())
     clearTimeout(timer)
     cancelAnimationFrame(frame)
-    frame = timer = last = 0
+    frame = timer = 0
+    cadence.reset()
     if (still()) return
     if (duration) {
       if (daylight() || !cover.dataset.restingPlate) frame = requestAnimationFrame(tick)

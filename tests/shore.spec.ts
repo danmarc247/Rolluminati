@@ -4,6 +4,19 @@ test('shore visitors arrive only by day and respect reduced motion', async ({ pa
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.clock.install()
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage
+    Object.defineProperty(CanvasRenderingContext2D.prototype, 'drawImage', {
+      value(this: CanvasRenderingContext2D, ...args: unknown[]) {
+        if (this.canvas.classList.contains('lake-visitors')) {
+          const key = args.length === 5 ? 'birds' : 'strips'
+          const counts = this.canvas.dataset
+          counts[key] = String(Number(counts[key] ?? 0) + 1)
+        }
+        return Reflect.apply(draw, this, args)
+      },
+    })
+  })
   await page.goto('/')
   const cover = page.locator('.cover.paired')
   const visitors = cover.locator('.lake-visitors')
@@ -21,6 +34,30 @@ test('shore visitors arrive only by day and respect reduced motion', async ({ pa
   await expect(visitors).toHaveAttribute('data-visitor', 'heron')
   await expect(visitors).toHaveCSS('opacity', '1')
 
+  const paints = async () => Number(await visitors.getAttribute('data-birds'))
+  const before = await paints()
+  await page.clock.runFor(1000)
+  const frames = await paints() - before
+  expect(frames).toBeGreaterThanOrEqual(29)
+  expect(frames).toBeLessThanOrEqual(31)
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  const parked = await paints()
+  await page.clock.runFor(12000)
+  expect(await paints()).toBe(parked)
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, 'hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await page.clock.runFor(100)
+  expect(await paints()).toBeGreaterThan(parked)
+  await expect(visitors).toHaveAttribute('data-visitor', 'heron')
+  await page.clock.runFor(3800)
+  const strips = Number(await visitors.getAttribute("data-strips"))
+  expect(strips).toBeGreaterThan(0)
+  expect(strips).toBeLessThan((await paints()) * 18)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(visitors).toBeHidden()
 })

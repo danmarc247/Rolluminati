@@ -147,7 +147,7 @@ function forecast(s: State) {
   return { dice, at, tick, segment, bank }
 }
 
-function bestElement(s: State, dice: Die[], slots: number[], hard: boolean, rng: () => number) {
+function bestElement(s: State, dice: Die[], tick: number, slots: number[], hard: boolean, rng: () => number) {
   const front = dice.at(-1)
   const rival = available(s, 0).map((i) => s.trays[0][i])
   const tray = s.trays[1]
@@ -157,6 +157,9 @@ function bestElement(s: State, dice: Die[], slots: number[], hard: boolean, rng:
   for (const slot of slots) {
     const element = tray[slot]
     const target = counterTarget(board, 1, element)
+    // A counter on an expiring die cannot change the next sample. Still
+    // respect contact at landing, since a hit on our new die persists.
+    const scoresCounter = target && (!hard || target.expires >= tick)
     const exposed = front?.side === 0 && beats(front.element, element)
     // Keep counters for the remaining opposition and expose the least
     // vulnerable face when there is no immediate elemental opportunity.
@@ -165,7 +168,7 @@ function bestElement(s: State, dice: Die[], slots: number[], hard: boolean, rng:
     const duplicate = slots.filter((i) => tray[i] === element).length
     const reserve = hard ? -0.75 * risk - 0.21 * counters : 0
     const score =
-      (target ? 8 : exposed ? -8 : 0) +
+      (scoresCounter ? 8 : exposed ? -8 : 0) +
       reserve +
       0.25 * duplicate +
       (element === 'generic' ? 0.7 : 0) +
@@ -264,9 +267,9 @@ function decide(s: State, hard: boolean, rng: () => number): number | 'void' | u
     samples >= 3 &&
     (slots.length > future || !enemyLeft || samples >= 7)
   )
-    return bestElement(s, dice, slots, hard, rng)
+    return bestElement(s, dice, tick, slots, hard, rng)
 
-  const slot = bestElement(s, dice, slots, hard, rng)
+  const slot = bestElement(s, dice, tick, slots, hard, rng)
   const entry = { side: 1 as const, slot, element: s.trays[1][slot] }
   const charm = s.charm[1] > 0 || s.inventory[1].includes('charm')
   let gain = 0

@@ -381,3 +381,37 @@ test('RI-013 rolling again never increases steal risk compared with holding', ()
   }
   assert.equal(checked, 2274)
 })
+
+test('Hard saves Water when Fire will vanish before scoring but counters on an exact sample', () => {
+  for (const delay of [0, 349, 350]) {
+    const s = game()
+    moveReward(s, 0, 'heal')
+    moveReward(s, 1, 'damage')
+    s.trays = [Array(8).fill('fire'), ['water', ...Array(7).fill('ground')]]
+    advance(s, delay, six)
+    land(s, 0, 0, 6)
+    assert.equal(s.dice[0].expires, 10650 + delay)
+    advance(s, 9150 - s.elapsed, six)
+    createCpu('hard', six)(s, 50)
+    assert.equal(s.rolling?.element, delay === 350 ? 'water' : 'ground')
+    advance(s, 1850, six)
+    assert.deepEqual(s.gems[1].control, [0, 1])
+  }
+})
+
+test('Hard still avoids a hit from a Fire die that expires before scoring', () => {
+  const s = game()
+  moveReward(s, 0, 'heal')
+  moveReward(s, 1, 'damage')
+  s.trays = [['fire', ...Array(7).fill('water')], ['ground', ...Array(7).fill('grass')]]
+  land(s, 0, 0, 6)
+  advance(s, 9150 - s.elapsed, six)
+  const alternative = structuredClone(s)
+  land(alternative, 1, 1, 1)
+  advance(alternative, 550, six)
+  assert.deepEqual(alternative.gems[1].control, [0, 0])
+  createCpu('hard', six)(s, 50)
+  assert.equal(s.rolling?.element, 'ground')
+  advance(s, 1850, face(1))
+  assert.deepEqual(s.gems[1].control, [0, 1])
+})

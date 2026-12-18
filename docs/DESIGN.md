@@ -45,6 +45,8 @@ The bundled Fontsource packages supply these Google Fonts locally.
 - The clock belongs at the viewport midpoint between the two pairs of controls. Keep the control time directly below the name on each team plaque.
 - At compact landscape heights, the cast and kit use two columns. The board compresses portrait and health into a horizontal strip and places the dice in a single row. Test the maximum eleven-slot tray with the queue full. A resize changes geometry in place, preserving the match and WebGL scene.
 
+Fire uses ruby enamel (#cf1935 on flat faces, #f51636 before 3D lighting). Ground keeps its saddle brown (#8b4513). Fire’s inset glaze preserves the brass rim and ivory flame. Compare both [dice editors](../RULES.md#combat-clock-and-dice) after changes to lighting or materials.
+
 The zone uses blue for the local seat and orange-red for the rival in both palettes. On a tie it returns to grey. The strength of the light is the difference in pip totals divided by their sum. The two numbers and caption always identify the leader independently of colour. The strip below the totals instead records banked control seconds.
 
 ## Animation and sound

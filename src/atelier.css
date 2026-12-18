@@ -440,7 +440,7 @@
   background: #25414b;
 }
 .atelier .atelier-die[data-element='fire'] {
-  background: #702b2b;
+  background: var(--fire-enamel);
 }
 .atelier .atelier-die[data-element='grass'] {
   background: #36482e;

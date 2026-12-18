@@ -1,3 +1,4 @@
+import { capturePath } from '../scripts/portraits'
 import { test, expect } from '@playwright/test'
 
 // The original picker's purple Ground label differs from the brown combat face.
@@ -12,14 +13,14 @@ function resolvedDieColor(el: Element) {
 
 const colors = {
   water: '#66aaff',
-  fire: '#ff6666',
+  fire: '#cf1935',
   grass: '#228b22',
   ground: '#8b4513',
   electric: '#ffff00',
   generic: '#cccccc',
 }
 
-test('practice and loadout retain the combat palette in both lights', async ({ page }) => {
+test('practice and loadout retain the combat palette in both lights', async ({ page, browserName }) => {
   test.setTimeout(60_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 390, height: 844 })
@@ -52,7 +53,13 @@ test('practice and loadout retain the combat palette in both lights', async ({ p
     await press('#close')
     await press('#solo')
     await press('#edit-dice')
+    if (process.env.DOC_SHOTS && browserName === 'firefox') {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({path: capturePath(`docs/screens/${light}-palette.png`)})
+    }
     await capture(light + '-palette')
+    await expect(page.locator('.palette .tile.fire .ruby-glaze')).toHaveCSS('mix-blend-mode', 'screen')
+    await expect(page.locator('.palette .tile.ground .ruby-glaze')).toHaveCount(0)
     for (const [name, color] of Object.entries(colors)) {
       const tile = page.locator('.palette .tile.' + name)
       expect(await tile.evaluate(resolvedDieColor)).toBe(color)
@@ -109,6 +116,7 @@ for (const day of [false, true]) {
     expect((await silver.boundingBox())!.x).toBeLessThan((await grass.boundingBox())!.x)
     await press('#tutorial-fire')
     await expect(field.locator('.fire i')).toHaveCount(1)
+    expect(await field.locator('.fire').first().evaluate(resolvedDieColor)).toBe(colors.fire)
     await expect(grass.locator('i')).toHaveCount(2)
     await expect(silver.locator('i')).toHaveCount(5)
     await expect(page.locator('.tutorial-result')).toContainText('Raven leads 7 to 1')

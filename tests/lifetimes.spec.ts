@@ -263,7 +263,7 @@ test('contact light rises with WebGL recoil and settles back on the die', async 
   await page.clock.runFor(90)
   expect(await target.evaluate(node => {
     const light = getComputedStyle(node, '::after')
-    return light.animationName !== 'none' && parseFloat(light.width) <= node.offsetWidth * 1.55
+    return light.animationName !== 'none' && parseFloat(light.width) <= node.getBoundingClientRect().width * 1.55
   })).toBe(true)
   const offset = () => target.evaluate(node => {
     const transform = getComputedStyle(node, '::after').transform
@@ -272,4 +272,43 @@ test('contact light rises with WebGL recoil and settles back on the die', async 
   expect(await offset()).toBeLessThan(-0.5)
   await page.clock.runFor(350)
   expect(await offset()).toBe(0)
+})
+
+test('lit Fire stays redder than Ground in both skies', async ({page}, testInfo) => {
+  await page.setViewportSize({width:390,height:844})
+  const state = createGame([defaultTray, defaultTray], six)
+  for (const slot of [1,3]) {
+    act(state, 0, {type:'throw', slot}, six)
+    advance(state, 1500, six)
+  }
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await openSaved(page, state)
+  for (const sky of ['night','day']) {
+    if (sky === 'day') await page.locator('#light').press('Enter')
+    await page.clock.runFor(250)
+    const path = process.env.TUTORIAL_CAPTURES ? `.cache/lessons/${testInfo.project.name}-${sky}-dice.png` : undefined
+    const shot = await page.screenshot({path})
+    // Sample the central enamel, ignoring the six ivory pips and brass rim.
+    const hues = await page.evaluate(async data => {
+      const img = new Image()
+      img.src = 'data:image/png;base64,' + data
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 9
+      const ctx = canvas.getContext('2d')!
+      return ['fire','ground'].map(name => {
+        const rect = document.querySelector('.mine .spot.' + name + ' .landing')!.getBoundingClientRect()
+        const scale = img.width / innerWidth
+        ctx.drawImage(img, (rect.x + rect.width/2)*scale-4, (rect.y + rect.height/2)*scale-4, 9,9,0,0,9,9)
+        const pixels = ctx.getImageData(0,0,9,9).data
+        let red = 0, green = 0
+        for (let i=0; i<pixels.length; i+=4) {
+          red += pixels[i]
+          green += pixels[i+1]
+        }
+        return green / red
+      })
+    },shot.toString('base64'))
+    expect(hues[1] - hues[0], sky).toBeGreaterThan(.12)
+  }
 })

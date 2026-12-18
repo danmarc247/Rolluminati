@@ -1,6 +1,6 @@
 # Rolluminati V1 rules
 
-*Portraits from build 262 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 263 · Firefox · 390 × 844* <!-- portraits -->
 
 [Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
 
@@ -72,6 +72,12 @@ In **How to play → Counter an element**, tap any of the five rival elements to
 | --- | --- | --- |
 | <img src="docs/screens/contact.png" width="238" alt="Counter a die"> | <img src="docs/screens/shield.png" width="238" alt="The silver 5 between Fire and Grass blocks the counter"> | <img src="docs/screens/wait.png" width="238" alt="Keep a die"> |
 | Fire rolls 1. The rival’s Grass falls from 2 to 1. The silver Generic die stays at 5. | In lesson two, choose **Swap order** after the second Fire. The rival plays Generic last. Your Fire rolls 1 again, but Grass keeps both pips. | The rival’s 5 expires in one second. Your 2 lasts six. Waiting takes the lead once the 5 leaves. |
+
+Fire has a ruby face and a flame. Ground has a brown face and two peaks. The symbols stay the same in daylight and at night.
+
+| Night · Choose your dice | Day · Choose your dice |
+| --- | --- |
+| <img src="docs/screens/night-palette.png" width="238" alt="Night editor with ruby Fire and brown Ground"> | <img src="docs/screens/day-palette.png" width="238" alt="Day editor with the same flame and mountain symbols"> |
 
 | Die | Beats | Is beaten by |
 | --- | --- | --- |

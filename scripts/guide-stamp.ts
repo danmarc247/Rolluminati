@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { folders, guides } from './portraits'
 
 // Keep the capture suite and its fingerprint on the same list of scenarios.
-export const walkthroughs = ['atelier', 'illustrations', 'rule-issues', 'rounds', 'hints']
+export const walkthroughs = ['atelier', 'illustrations', 'rule-issues', 'rounds', 'hints', 'element-colors']
   .map(name => 'tests/' + name + '.spec.ts')
 
 export function guideInputs() {

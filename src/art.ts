@@ -59,7 +59,7 @@ export function pipFace(value: number) {
 }
 
 export function tile(element: Element) {
-  return `<span class="tile ${element}">${icon(element)}</span>`
+  return `<span class="tile ${element}">${element === 'fire' ? '<span aria-hidden="true" class="ruby-glaze"></span>' : ''}${icon(element)}</span>`
 }
 export function cycle() {
   return `<div class="cycle">${elements

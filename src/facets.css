@@ -17,7 +17,9 @@
 .jewel.strike {
   --gleam: #ffb862;
 }
-.tile.fire,
+.tile.fire {
+  --gleam: #ff5269;
+}
 .jewel.double,
 .jewel.grant-counter {
   --gleam: #ff8266;

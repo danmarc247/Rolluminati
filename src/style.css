@@ -6,6 +6,7 @@
   --brass: #cea56b;
   --muted: #c5af8d;
   --red: #953424;
+  --fire-enamel: #cf1935;
   --jade: #86d3c7;
   --rust: #ff9870;
   --hair: #ab88566b;
@@ -724,7 +725,7 @@ dialog p b {
   --die: #66aaff;
 }
 .fire {
-  --die: #ff6666;
+  --die: var(--fire-enamel);
 }
 .grass {
   --die: #228b22;

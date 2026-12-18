@@ -243,6 +243,16 @@ body .tile,
 .tile.fire {
   --ix: 270;
 }
+/* Glaze the inset only. Screen blend preserves the pale flame and the
+   original atlas stays readable by the pointer relief renderer. */
+.tile.fire > .ruby-glaze {
+  position: absolute;
+  inset: 8%;
+  border-radius: 17%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, #95001f99 45%, #87001a80 85%, transparent 119%);
+  mix-blend-mode: screen;
+}
 .tile.grass {
   --ix: 523;
 }

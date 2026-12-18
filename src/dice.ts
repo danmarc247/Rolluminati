@@ -33,7 +33,7 @@ import {
 // Reference combat face pigments, before table lighting and the brass ridge.
 const enamel: Record<Element, string> = {
   water: '#1e90ff',
-  fire: '#ff4500',
+  fire: '#f51636', // Ruby under warm table lighting, distinct from ochre Ground.
   grass: '#228b22',
   ground: '#8b4513',
   electric: '#ffff00',

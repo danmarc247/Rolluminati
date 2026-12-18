@@ -1,8 +1,12 @@
 # Rolluminati agent handover
 
-*Portraits from build 262 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 263 · Firefox · 390 × 844* <!-- portraits -->
 
 [Setup and player guide](README.md) · [Combat rules](RULES.md) · [Designer decisions](RULE_ISSUES.md) · [Architecture](docs/ARCHITECTURE.md)
+
+## Build 263
+
+Fire uses ruby enamel throughout both skies. Check the lit face in dice.ts, the flat pigment in style.css, the inset glaze in inlay.css and the matching highlight in facets.css together. Ground retains its original brown. Compare the two side by side in the dice editor.
 
 ## Build 262
 

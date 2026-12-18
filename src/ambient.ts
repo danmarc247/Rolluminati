@@ -353,7 +353,59 @@ function dust(ctx: Ink, trails: Trail[], t: number, day: number) {
   }
 }
 
-export function atmosphere(cover: HTMLElement): void {
+// Alternate prints have their own painted light sources. Coordinates use
+// the same 390 × 844 art space as the other portrait effects.
+const vespersStars: Point[] = [[169,152],[185,146],[230,139],[250,147],[320,174],[355,157]]
+const vespersWax: Point[] = [[154,395],[139,411],[118,459],[283,405],[273,422]]
+const posterIvory: Point[] = [[163,469],[198,495],[248,476]]
+const midnightGlass: Point[] = [[124,157],[185,153],[211,141],[270,158],[343,189]]
+
+function studyLight(ctx: Ink, plate: string, t: number, fade: number, phone: boolean) {
+  if (!phone) {
+    // The landscape studies have independent compositions. Let dust pass
+    // through the margin without superimposing the Nocturne's moon.
+    for (let i = 0; i < 9; i++) {
+      const phase = t * .38 + i * 2.4
+      gleam(ctx, 22 + i * 41 + 2 * Math.sin(phase), 56 + 23 * Math.cos(phase * .7 + i),
+        1.6, fade * .24 * Math.max(0, Math.sin(phase)), '#ffe3ad')
+    }
+    return
+  }
+  if (plate === 'affiche') {
+    // A soft pass of light on the paper and the ivory, with no celestial ring.
+    const sweep = .5 - .5 * Math.cos(t * .41)
+    gleam(ctx, 129 + 114 * sweep, 488, 65, fade * (.06 + .09 * sweep), '#ffe9b8')
+    twinkles(ctx, posterIvory, t, fade * .56, '255, 246, 202', true)
+    gleam(ctx, 76, 165, 34, fade * (.08 + .04 * Math.sin(t * .84)), '#ffb467')
+  } else if (plate === 'vespers') {
+    ctx.save()
+    ctx.translate(206, 166)
+    ctx.scale(.59, .60)
+    ctx.translate(-191.6, -218.3)
+    eclipse(ctx, t, fade * .83, true)
+    ctx.restore()
+    twinkles(ctx, vespersStars, t, fade * .67, '255, 213, 159')
+    vespersWax.forEach(([x, y], i) => {
+      const flicker = .66 + .14 * Math.sin(t * 5 + i) + .09 * Math.sin(t * 8.3 + i * 3)
+      gleam(ctx, x, y, i ? 14 : 25, fade * flicker * .49, '#ff962e')
+      gleam(ctx, x, y - 1, 4, fade * flicker, '#fff3bb')
+    })
+    smoke(ctx, 154, 391, t, fade * .45, true)
+  } else if (plate === 'midnight') {
+    eclipse(ctx, t, fade, true)
+    twinkles(ctx, midnightGlass, t, fade * .74, '255, 235, 181')
+    gleam(ctx, 259, 147, 32, fade * (.17 + .07 * Math.sin(.73 * t)), '#fff0ae')
+    gleam(ctx, 311, 390, 26, fade * (.32 + .07 * Math.sin(5.2 * t)), '#ffad4b')
+    smoke(ctx, 311, 384, t, fade, false)
+    vessel(ctx, 90, 430, t, fade, false)
+    ctx.save()
+    ctx.translate(-35, 10)
+    lake(ctx, t, fade)
+    ctx.restore()
+  }
+}
+
+export function atmosphere(cover: HTMLElement, nightCover: string): void {
   if (!cover.classList.contains('paired') || cover.querySelector('canvas[data-atmosphere]')) return
   const canvas = document.createElement('canvas')
   canvas.dataset.atmosphere = ''
@@ -411,7 +463,9 @@ export function atmosphere(cover: HTMLElement): void {
       ctx.clearRect(0, 0, width, height)
       const night = 1 - dayOpacity
       const phone = portrait.matches
-      if (night > 0.008) {
+      if (night > 0.008 && cover.classList.contains('custom-ready')) {
+        studyLight(ctx, nightCover, time, night, phone)
+      } else if (night > 0.008) {
         sky(ctx, time, night, phone)
         eclipse(ctx, time, night, phone)
         if (phone) {

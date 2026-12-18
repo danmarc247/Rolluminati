@@ -214,7 +214,7 @@ export function home() {
     if (event.isTrusted && event.target instanceof Element && !event.target.closest('button,a,input'))
       sound.unlock()
   })
-  atmosphere(cover)
+  atmosphere(cover, nightCover)
 }
 prelude(() => {
   home()

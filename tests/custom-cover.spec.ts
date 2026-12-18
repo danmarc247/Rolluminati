@@ -158,3 +158,41 @@ test('daylight performers still exchange gestures after a custom night selection
   await page.clock.fastForward(4000)
   await expect(cover).not.toHaveAttribute('data-attend')
 })
+
+for (const [plate, steps] of [['midnight', 1], ['affiche', 2], ['vespers', 3]] as const) {
+  test(`${plate} places light only on the chosen portrait's painted sources`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.route('**/audio/**', route => route.abort())
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.locator('#art').click()
+    for (let i = 0; i < steps; i++) await page.getByRole('button', { name: 'Previous cover' }).click()
+    await page.getByRole('button', { name: 'Set as cover' }).click()
+    await page.getByRole('button', { name: 'Main menu', exact: true }).click()
+    await expect(page.locator('.custom-ready .custom-cover img')).toHaveAttribute('src', '/art/' + plate + '.webp')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const sky = page.locator('canvas[data-atmosphere]')
+    await expect(sky).toBeVisible()
+    await expect.poll(() => sky.evaluate((canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext('2d')!
+      const lit = (x: number, y: number, size: number) => {
+        const sx = canvas.width / 390, sy = canvas.height / 844
+        const data = ctx.getImageData(x * sx, y * sy, size * sx, size * sy).data
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 4) return true
+        return false
+      }
+      return {
+        original: lit(165, 211, 13),
+        castleSky: lit(190, 161, 9),
+        taper: lit(151, 392, 6),
+        paper: lit(73, 162, 6),
+      }
+    })).toEqual({
+      original: plate === 'midnight',
+      castleSky: plate === 'vespers',
+      taper: plate === 'vespers',
+      paper: plate === 'affiche',
+    })
+  })
+}

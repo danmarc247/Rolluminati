@@ -745,25 +745,23 @@ export class Board {
     this.ownership[0].style.transform = 'scaleX(' + gem.control[mine] / 10 + ')'
     this.ownership[1].style.transform = 'scaleX(' + gem.control[enemy] / 10 + ')'
     write(this.dialNumbers, seconds(remain))
-    // Zone strength can reverse before the captured seconds catch up.
-    // Only expand the call while the two indicators disagree.
+    // Tied pips stop both sides earning time. They never erase a lead.
     const bank = gem.control[mine] - gem.control[enemy]
-    const split = leading * bank < 0
-    const lead = split
-      ? leading > 0
-        ? `You control · ${this.remoteName} leads on time`
-        : `${this.remoteName} controls · You lead on time`
-      : leading === 0
-        ? s.dice.length
-          ? 'Tied · clock running'
-          : s.rolling
-            ? 'Rolling…'
-            : s.spent[mine].length === s.trays[mine].length
-              ? 'Your tray is empty'
-              : 'Tap a die to throw'
-        : leading > 0
-          ? 'You control the zone'
-          : this.remoteName + ' controls the zone'
+    let lead: string
+    if (leading > 0) {
+      lead = bank < 0 ? `You control · ${this.remoteName} leads on time` : 'You control the zone'
+    } else if (leading < 0) {
+      lead = bank > 0 ? `${this.remoteName} controls · You lead on time` : this.remoteName + ' controls the zone'
+    } else if (bank !== 0) {
+      const field = s.dice.length ? 'Dice tied' : 'Zone empty'
+      lead = field + (bank > 0 ? ' · You lead on time' : ` · ${this.remoteName} leads on time`)
+    } else if (s.dice.length) {
+      lead = 'Dice tied · No time gained'
+    } else if (s.rolling) {
+      lead = 'Rolling…'
+    } else {
+      lead = s.spent[mine].length === s.trays[mine].length ? 'Your tray is empty' : 'Tap a die to throw'
+    }
     const sign = Math.sign(leading)
     if (sign !== this.leadSign || !live || s.phase !== 'play') {
       clearTimeout(this.leadTimer)

@@ -727,3 +727,47 @@ for (const holder of [0, 1] as const) {
     await expect(lead).toHaveText(holder === 0 ? 'You control the zone' : 'Corbeau controls the zone')
   })
 }
+
+for (const first of [0, 1] as const) {
+  test('equal pips preserve the time leader on a neutral field, first throw ' + first, async ({page}) => {
+    await page.setViewportSize({width:320,height:568})
+    const six = () => .99
+    const state = createGame([defaultTray, defaultTray], six)
+    act(state, first, {type:'throw', slot:0}, six)
+    advance(state, 1500, six)
+    act(state, first === 0 ? 1 : 0, {type:'throw', slot:0}, six)
+    advance(state, 1300, six)
+    state.spent[1] = defaultTray.map((_, slot) => slot)
+    await resumeCounter(page, state)
+    if (first === 1) await page.locator('#light').press('Enter')
+    await page.clock.runFor(1500)
+    await expect(page.locator('.zone')).toHaveAttribute('data-control','neutral')
+    const lead = page.locator('#lead')
+    await expect(lead).toHaveText(first === 0 ? 'Dice tied · You lead on time' : 'Dice tied · Corbeau leads on time')
+    await expect(page.locator('.total.mine span')).toHaveText(first === 0 ? '2 s' : '0 s')
+    await expect(page.locator('.total.theirs span')).toHaveText(first === 1 ? '2 s' : '0 s')
+    expect(await lead.evaluate(node => node.scrollWidth <= node.clientWidth &&
+      node.clientHeight < 1.5 * parseFloat(getComputedStyle(node).lineHeight))).toBe(true)
+    if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/neutral-'+first+'-'+test.info().project.name+'.png'})
+    await page.clock.runFor(5900)
+    await expect(lead).toHaveText('Dice tied · No time gained')
+  })
+}
+
+test('Void clears the dice while the banked time remains visible until the next gem', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six, [['void'], []])
+  act(state, 1, {type:'throw', slot:0}, six)
+  advance(state, 2400, six)
+  expect(act(state, 0, {type:'use', slot:0}, six)).toBe(true)
+  advance(state, 1300, six)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, state)
+  await page.clock.runFor(250)
+  await expect(page.locator('.landing')).toHaveCount(0)
+  await expect(page.locator('#lead')).toHaveText('Zone empty · Corbeau leads on time')
+  await expect(page.locator('.total.theirs span')).toHaveText('3 s')
+  await page.clock.runFor(6350)
+  await expect(page.locator('#lead')).toHaveText('Tap a die to throw')
+})

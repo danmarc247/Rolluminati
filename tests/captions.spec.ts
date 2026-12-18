@@ -86,9 +86,7 @@ const settingsLabels = `${header}, ${panel} label.level > span, #skill, ${panel}
 
 test.use({
   reducedMotion: 'reduce',
-  launchOptions: { firefoxUserPrefs: { 'media.volume_scale': '0.0' } },
 })
-test.skip(({ browserName }) => browserName !== 'firefox', 'Portrait captions use Firefox as the baseline.')
 
 for (const viewport of phones)
   for (const theme of ['night', 'day'] as const) {
@@ -112,7 +110,7 @@ for (const viewport of phones)
         await captions(page, 'main menu', '.menu-links button')
         await open(page, '#learn', 'How to win')
         const lessonLabels = `${header}, ${panel} .eyebrow`
-        await captions(page, 'intro lesson', lessonLabels)
+        await captions(page, 'intro lesson', lessonLabels + ', #tutorial-sort')
         await page.locator('#panel [data-slot="0"]').click()
         await open(page, '#tutorial-next', 'Counter an element')
         await captions(page, 'counter lesson', `${lessonLabels}, ${actions}, .counter-key small, .counter-key strong`)

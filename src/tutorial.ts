@@ -170,8 +170,37 @@ export function tutorial(back: () => void, play: () => void): void {
       <div class="tutorial-tray" role="group" aria-label="Practice tray">
         ${defaultTray.map((element, slot) => `<button type="button" data-slot="${slot}" aria-label="Throw ${element} die ${slot + 1}">${tile(element)}</button>`).join('')}
       </div>
-      <p class="tutorial-result" role="status">The zone starts neutral. The top row shows what the CPU has left. Tap any die in your tray.</p>
-      <div class="tutorial-actions"></div>`)
+      <p class="tutorial-result" role="status">The zone starts neutral. Compare the CPU’s dice above with yours below. Tap any die to throw.</p>
+      <div class="tutorial-actions">${button('sort', 'Sort dice', false)}</div>`)
+    const sort = get('#tutorial-sort', panel)
+    const reserve = get('.practice-reserve', panel)
+    const hand = get('.tutorial-tray', panel)
+    const theirs = [...reserve.querySelectorAll('.tile')]
+    const mine = [...hand.querySelectorAll('button')]
+    let sorted = false
+    sort.setAttribute('aria-pressed', 'false')
+    on('#tutorial-sort', () => {
+      sorted = !sorted
+      sort.setAttribute('aria-pressed', String(sorted))
+      sort.textContent = sorted ? 'Original' : 'Sort dice'
+      // Keep the original buttons and engine slots paired through every reorder.
+      const order = defaultTray.map((_, slot) => slot)
+      if (sorted) order.sort((a, b) => elements.indexOf(defaultTray[a]) - elements.indexOf(defaultTray[b]))
+      reserve.append(...order.map(slot => theirs[slot]))
+      hand.append(...order.map(slot => mine[slot]))
+      write(get('.tutorial-result', panel), sorted
+        ? 'Both hands now group matching elements. Tap any die below to take control.'
+        : 'Back in the original order. Tap any die below to take control.')
+      if (!motionReduced()) {
+        for (const [index, slot] of order.entries()) {
+          for (const face of [theirs[slot], get('.tile', mine[slot])]) {
+            for (const effect of face.getAnimations()) if (effect.id === 'lesson-sort') effect.cancel()
+            face.animate([{ translate: '0 2px', opacity: .68 }, { translate: '0 0', opacity: 1 }],
+              { id: 'lesson-sort', duration: 230, delay: index * 16, easing: 'ease-out', fill: 'backwards' })
+          }
+        }
+      }
+    }, panel)
     for (const [slot, element] of defaultTray.entries()) {
       on(
         `button[data-slot="${slot}"]`,

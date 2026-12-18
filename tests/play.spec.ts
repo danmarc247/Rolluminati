@@ -422,3 +422,35 @@ test('the left bonus light respects the live hints switch', async ({page}) => {
     else await expect(track).not.toHaveClass(/bonus-left/)
   }
 })
+
+for (const sorted of [false,true]) {
+  test('a second bonus preserves the first die and its hotkey, sorted=' + sorted, async ({page}) => {
+    await page.setViewportSize({width:320,height:568})
+    const game = createGame([defaultTray,defaultTray],six)
+    for (const [i,reward] of ['grant-generic','grant-random'].entries()) {
+      const index = game.gems.findIndex(g => g.reward === reward)
+      ;[game.gems[i],game.gems[index]] = [game.gems[index],game.gems[i]]
+    }
+    game.spent[1] = defaultTray.map((_,i) => i)
+    act(game,0,{type:'throw',slot:7},six)
+    advance(game,9800,six)
+    await load(page,game)
+    await page.clock.fastForward(245)
+    const tray = page.locator('.board .tray')
+    const first = tray.locator('[data-slot="8"]')
+    await expect(first).toBeEnabled()
+    if (sorted) await page.locator('#sort-hand').press('Enter')
+    const order = () => tray.locator('button').evaluateAll(nodes => nodes.map(n => Number(n.getAttribute('data-slot'))))
+    const before = await order()
+    await tap(page,String(before.indexOf(0)+1))
+    await first.focus()
+    await page.clock.runFor(10100)
+    await expect(tray.locator('[data-slot="9"]')).toBeEnabled()
+    expect(await order()).toEqual(before.map(slot => slot === 0 ? 9 : slot))
+    await expect(first).toBeFocused()
+    const position = before.indexOf(8)+1
+    await expect(first).toHaveAccessibleName('Throw generic die ' + position)
+    await tap(page,String(position))
+    expect((await snapshot(page)).spent[0]).toEqual([7,0,8])
+  })
+}

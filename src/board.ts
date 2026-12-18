@@ -3,7 +3,7 @@ import { gemOwner } from './recap'
 import { duplicateNumber, missesRound } from './hints'
 import { TableGuide } from './guide'
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
-import { elements, flightDuration } from './types'
+import { elements, flightDuration, traySize } from './types'
 import { castMotion, deliveries, dissolveDuration, type Flight } from './flight'
 import { potionHealing, queueFull, scores } from './engine'
 import { pipFace, icon, names, muteStroke, portrait, rewardName, tile } from './art'
@@ -242,7 +242,7 @@ export class Board {
     // without pulling the tray away from a tap in progress.
     this.traceBonuses = () => {
       let left = false, right = false
-      if (this.localTray.length > 8 && prefs.hints && this.tray.scrollWidth > this.tray.clientWidth) {
+      if (this.localTray.length > traySize && prefs.hints && this.tray.scrollWidth > this.tray.clientWidth) {
         const bounds = this.tray.getBoundingClientRect()
         for (const button of this.slots) {
           if (!button.hasAttribute('data-granted') || button.classList.contains('away')) continue
@@ -839,18 +839,23 @@ export class Board {
     }
     const redealt = this.localRound !== s.round || !sameList(this.localTray, s.trays[mine])
     if (redealt) {
+      // Grants append to the engine hand. Rebuilding every recess from
+      // scratch would move an earlier grant if a lower slot was just spent.
+      const extending = this.localRound === s.round && this.localTray.length < s.trays[mine].length &&
+        this.localTray.every((element, index) => element === s.trays[mine][index])
+      const firstGrant = extending ? this.localTray.length : traySize
       this.localRound = s.round
       this.localTray = s.trays[mine].slice()
       this.trayKey = this.localTray.join() + '!' + s.round
       // Replace empty recesses with granted dice first. Keep keyboard and touch
       // labels stable even when an early grant puts a ninth die in the hand.
-      this.traySlots = Array.from({ length: 8 }, (_, i) => i)
-      for (let extra = 8; extra < s.trays[mine].length; extra++) {
-        const free = this.traySlots.findIndex((n) => s.spent[mine].includes(n) && n < 8)
+      if (!extending) this.traySlots = Array.from({ length: traySize }, (_, i) => i)
+      for (let extra = firstGrant; extra < s.trays[mine].length; extra++) {
+        const free = this.traySlots.findIndex((n) => s.spent[mine].includes(n) && n < traySize)
         if (free < 0) this.traySlots.push(extra)
         else this.traySlots[free] = extra
       }
-      this.tray.classList.toggle('extended', this.traySlots.length > 8)
+      this.tray.classList.toggle('extended', this.traySlots.length > traySize)
       const buttons = this.traySlots.map((slot, i) => {
         const e = s.trays[mine][slot]
         const existing = this.slots[i]
@@ -860,7 +865,7 @@ export class Board {
         b.className = `slot ${e}`
         b.dataset.slot = String(slot)
         b.dataset.element = e
-        if (slot >= 8) b.dataset.granted = ''
+        if (slot >= traySize) b.dataset.granted = ''
         b.style.setProperty('--position', String(i))
         b.disabled = true
         b.ariaLabel = `Throw ${e} die ${i + 1}`
@@ -874,7 +879,11 @@ export class Board {
       this.trayResize.disconnect()
       this.trayResize.observe(this.tray)
       this.slots = buttons
-      this.orderHand(s.spent[mine])
+      if (extending) {
+        // replaceWith already seated the new die in the visible order.
+        // Leave the other targets in place until the next deliberate sort.
+        this.numberHand([...this.tray.querySelectorAll<HTMLButtonElement>('.slot')])
+      } else this.orderHand(s.spent[mine])
       this.cooldowns = this.slots.map((slot) => get('b', slot))
     }
     const reserve = !live && !this.online && s.phase === 'play' && s.elapsed === 0 && s.spent[mine].length < 3
@@ -996,7 +1005,7 @@ export class Board {
         next?.focus()
       }
     }
-    if (redealt || (this.localTray.length > 8 && (spentChanged || this.trayHints !== prefs.hints))) {
+    if (redealt || (this.localTray.length > traySize && (spentChanged || this.trayHints !== prefs.hints))) {
       this.trayHints = prefs.hints
       this.traceBonuses()
     }
@@ -1102,10 +1111,15 @@ export class Board {
     order.forEach((button, index) => {
       const current = this.tray.children[index]
       if (current !== button) this.tray.insertBefore(button, current)
-      button.ariaLabel = button.ariaLabel!.replace(/\d+$/, String(index + 1))
     })
+    this.numberHand(order)
     if (focused instanceof HTMLButtonElement && focused.parentElement === this.tray && focused !== document.activeElement)
       focused.focus({ preventScroll: true })
+  }
+  private numberHand(order: HTMLButtonElement[]) {
+    order.forEach((button, index) => {
+      button.ariaLabel = `Throw ${button.dataset.element} die ${index + 1}`
+    })
   }
   throwAt(i: number) {
     const button = this.tray.children[i] as HTMLButtonElement | undefined

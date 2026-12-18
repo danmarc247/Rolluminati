@@ -1,6 +1,6 @@
 # Rolluminati V1 rules
 
-*Portraits from build 216 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 217 · Firefox · 390 × 844* <!-- portraits -->
 
 [Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
 
@@ -44,7 +44,7 @@ Selections can repeat an element. The original editor begins with zero counted d
 
 ## Combat clock and dice
 
-**Read the table.** Both sides’ dice show their remaining seconds, rounded up. The tab turns red for the last two seconds. The narrow bar shows the time between whole seconds as it drains. Your items sit above your dice at the bottom left. On a portrait phone, swipe across the tray to see more dice. **Sort dice** brings unused dice to the front, grouped by element. In solo play it groups the CPU’s remaining dice in the same order so you can compare hands. Each throw leaves your other dice in place. **Original** restores both orders. In solo play the upper right shows the CPU’s remaining dice, followed by its items. A die leaves that row as soon as the CPU commits it. Private hands stay hidden.
+**Read the table.** Both sides’ dice show their remaining seconds, rounded up. The tab turns red for the last two seconds. The narrow bar shows the time between whole seconds as it drains. Your items sit above your dice at the bottom left. On a portrait phone, swipe across the tray to see more dice. **Sort dice** brings unused dice to the front, grouped by element. In solo play it groups the CPU’s remaining dice in the same order so you can compare hands. Each throw leaves your other dice in place. During a live round, a bonus fills an empty starting slot when possible. A later bonus leaves the earlier one in place, even in a sorted hand. To regroup new dice, switch to **Original** and sort again. **Original** restores both orders. In solo play the upper right shows the CPU’s remaining dice, followed by its items. A die leaves that row as soon as the CPU commits it. Private hands stay hidden.
 
 Each settled gem shows **You**, **CPU** (or **Rival**), **Tie**, or **–** for no control. The percentage under a won gem shows how long its winner led. A stolen wager changes who gets the item. The gem still records who controlled the segment.
 

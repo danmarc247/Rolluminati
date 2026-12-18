@@ -38,8 +38,7 @@ export class TableGuide {
   private recipient?: HTMLElement
   private note: HTMLElement
   private message = ''
-  private shieldUntil = 0
-  private shieldRound = 0
+  private shield?: { id: number; prefix: string; suffix: string; round: number; until: number }
   constructor(zone: HTMLElement, private spots: ReadonlyMap<number, { die: HTMLElement }>) {
     this.note = document.createElement('span')
     this.note.className = 'opening-note'
@@ -112,29 +111,40 @@ export class TableGuide {
     }
     // Keep the explanation readable after the glow ends. Use duel time so
     // pauses freeze the hold, and a new hint or throw takes priority.
-    const wasShield = this.shieldUntil !== 0
+    const previousShield = this.shield
     if (block && s.rolling) {
-      const ours = block.protectedDie.side === side
-      const target = capitalize(block.protectedDie.element) + duplicateNumber(s.dice, block.protectedDie.id)
-      message = `Silver shields ${ours ? 'your' : 'their'} ${target} from ${ours ? 'their' : 'your'} ${capitalize(block.element)}.`
-      this.shieldRound = s.round
-      this.shieldUntil = Math.min(s.elapsed + s.rolling.remain + 1500,
-        (s.segment + 1) * segmentDuration, block.protectedDie.expires, block.shield.expires)
-    } else if (this.shieldUntil) {
-      if (active && !message && !s.rolling && !s.queue.length && s.phase === 'play' &&
-          s.round === this.shieldRound && s.elapsed < this.shieldUntil) {
-        message = this.message
-      } else this.shieldUntil = 0
+      const die = block.protectedDie
+      if (previousShield?.id !== die.id || previousShield.round !== s.round) {
+        const ours = die.side === side
+        // At an exact boundary the engine resolves the gem before landing.
+        const landing = s.elapsed + s.rolling.remain
+        const gemEnd = (Math.floor(landing / segmentDuration) + 1) * segmentDuration
+        this.shield = {
+          id: die.id,
+          prefix: `Silver shields ${ours ? 'your' : 'their'} ${capitalize(die.element)}`,
+          suffix: ` from ${ours ? 'their' : 'your'} ${capitalize(block.element)}.`,
+          round: s.round,
+          until: Math.min(landing + 1500, gemEnd, die.expires, block.shield.expires),
+        }
+      }
+    } else if (previousShield && (!active || message || s.rolling || s.queue.length || s.phase !== 'play' ||
+        s.round !== previousShield.round || s.elapsed >= previousShield.until)) {
+      this.shield = undefined
     }
-    if (wasShield || this.shieldUntil)
-      this.note.classList.toggle('shield-fade', !!this.shieldUntil && this.shieldUntil - s.elapsed <= 260)
-    if (wasShield !== Boolean(this.shieldUntil)) this.note.classList.toggle('shield-note', Boolean(this.shieldUntil))
+    const shield = this.shield
+    if (shield) {
+      // The order badge can change when an older die expires after landing.
+      message = shield.prefix + duplicateNumber(s.dice, shield.id) + shield.suffix
+    }
+    if (previousShield || shield)
+      this.note.classList.toggle('shield-fade', !!shield && shield.until - s.elapsed <= 260)
+    if (!!previousShield !== !!shield) this.note.classList.toggle('shield-note', !!shield)
     const changed = this.message !== message
     this.message = message
-    this.note.classList.toggle('wait-note', Boolean(advice || hold || this.shieldUntil))
+    this.note.classList.toggle('wait-note', Boolean(advice || hold || shield))
     if (this.suggested !== next || changed || this.marked?.disabled) {
       this.suggested = next
-      this.alignHint()
+      this.alignHint(!!shield && shield === previousShield)
     }
     this.marked?.classList.toggle('counter', Boolean(recipient))
   }
@@ -154,7 +164,7 @@ export class TableGuide {
 
   // Read geometry only on a new suggestion, a scroll, a sort or a resize.
   // Never scroll the player's hand out from under a finger.
-  alignHint() {
+  alignHint(renumbering = false) {
     let button = this.suggested
     let swipe = ''
     let message = this.message
@@ -191,7 +201,7 @@ export class TableGuide {
     else delete this.note.dataset.swipe
     const previous = this.note.textContent
     this.note.textContent = message
-    if (previous && message && !motionReduced()) {
+    if (previous && message && !renumbering && !motionReduced()) {
       this.note.animate([{ opacity: .46 }, { opacity: 1 }], { duration: 230, easing: 'ease-out' })
     }
   }

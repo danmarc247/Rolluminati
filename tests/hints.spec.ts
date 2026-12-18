@@ -798,3 +798,64 @@ test('Silver names the protected hand even if the other side threw the shield', 
   if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/shield194-'+test.info().project.name+'.png'})
   expect(top).toBeGreaterThan(bottom)
 })
+
+test('Silver follows the protected die when an older copy expires during the explanation', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six)
+  state.trays[1][0] = 'generic'
+  const heal = state.gems.findIndex(gem => gem.reward === 'heal')
+  ;[state.gems[0], state.gems[heal]] = [state.gems[heal], state.gems[0]]
+  advance(state, 2000, six)
+  for (const slot of [2,7,0]) {
+    expect(act(state, 1, {type:'throw', slot}, six)).toBe(true)
+    advance(state, 1300, six)
+  }
+  // Fire lands at 12.6s. The older Grass expires at 13.3s and the
+  // protected copy lasts through the end of the explanation at 14.1s.
+  advance(state, 11300 - state.elapsed, six)
+  expect(act(state, 0, {type:'throw', slot:1}, six)).toBe(true)
+  advance(state, 550, six)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, state)
+  const note = page.locator('#opening-tip')
+  const grass = page.locator('.theirs .spot.grass')
+  await page.clock.runFor(950)
+  await expect(grass).toHaveCount(2)
+  await expect(note).toHaveText('Silver shields their Grass #2 from your Fire.')
+  await page.clock.runFor(750)
+  await expect(grass).toHaveCount(1)
+  await expect(grass).toHaveAttribute('data-order','1')
+  await expect(note).toHaveText('Silver shields their Grass from your Fire.', {timeout: 750})
+  await page.clock.runFor(750)
+  await expect(note).toBeEmpty()
+})
+
+test('Silver stays readable across a scoring boundary when the throw lands on it', async ({page}) => {
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six)
+  state.trays[1][0] = 'generic'
+  const heal = state.gems.findIndex(gem => gem.reward === 'heal')
+  ;[state.gems[0], state.gems[heal]] = [state.gems[heal], state.gems[0]]
+  advance(state, 3000, six)
+  for (const slot of [2,0]) {
+    expect(act(state, 1, {type:'throw', slot}, six)).toBe(true)
+    advance(state, 1300, six)
+  }
+  advance(state, 8700 - state.elapsed, six)
+  expect(act(state, 0, {type:'throw', slot:1}, six)).toBe(true)
+  advance(state, 550, six)
+  expect(state.elapsed + state.rolling!.remain).toBe(10000)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, state)
+  const note = page.locator('#opening-tip')
+  await page.clock.runFor(500)
+  await expect(note).toContainText('Silver')
+  await expect(note).not.toHaveClass(/shield-fade/)
+  await page.clock.runFor(600)
+  await expect(page.locator('.theirs .gem-count')).toHaveText('1 gem')
+  await expect(page.locator('.silver-shield')).toHaveCount(0)
+  await expect(note).toHaveText('Silver shields their Grass from your Fire.')
+  await page.clock.runFor(1400)
+  await expect(note).not.toContainText('Silver')
+})

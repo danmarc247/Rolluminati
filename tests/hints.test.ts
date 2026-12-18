@@ -208,6 +208,9 @@ test('a silver shield is explained only for a live, otherwise effective contact'
     s.dice[0].side = rival
     s.dice[0].expires = 11000
     s.elapsed = 10000 - s.rolling!.remain
+    s.gems[0].reward = 'heal'
+    assert.ok(flightShield(s))
+    s.gems[0].reward = 'wager'
     assert.equal(flightShield(s), undefined)
     advance(snapshot, 1300, six)
     assert.deepEqual(snapshot.dice.map(d => d.value), [6,6,6])
@@ -238,4 +241,41 @@ test('one-pip removal forecasts match real landings for both sides and all eleme
     }
   }
   assert.equal(removals, 20)
+})
+
+test('cross-gem contact follows the final sample, knockout, feather, wager and round reset', () => {
+  for (const delta of [0, 300]) {
+    const s = setup()
+    advance(s, 4500, six)
+    act(s, 1, {type:'throw', slot:2}, six)
+    advance(s, 4200 + delta, six)
+    act(s, 0, {type:'throw', slot:1}, six)
+    advance(s, 550, six)
+    s.gems[0].reward = 'heal'
+    const check = (lands: boolean) => {
+      const copy = structuredClone(s)
+      assert.equal(Boolean(flightContact(s)), lands)
+      assert.deepEqual(s, copy)
+      advance(copy, 750, six)
+      assert.equal(copy.dice.some(d => d.element === 'grass' && d.value === 5), lands)
+    }
+    check(true)
+    s.hp[0] = 1
+    check(false)
+    s.inventory[0] = ['feather']
+    check(true)
+    s.gems[0].reward = 'wager'
+    check(false)
+    // The tenth sample ties the gem so the wager is never opened.
+    s.gems[0].control = [5,4]
+    check(true)
+    s.inventory[0] = []
+    check(false)
+    s.hp[0] = 100
+    s.segment = 5
+    s.elapsed += 50000
+    s.dice[0].expires += 50000
+    s.gems[5].reward = 'heal'
+    check(false)
+  }
 })

@@ -577,3 +577,29 @@ for (const incoming of [false, true]) {
     if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/last-pip-'+test.info().project.name+'.png'})
   })
 }
+
+test('the same Grass die stays lit across a gem change until Fire lands', async ({page}) => {
+  await page.setViewportSize({width:375, height:667})
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six)
+  const heal = state.gems.findIndex(gem => gem.reward === 'heal')
+  ;[state.gems[0], state.gems[heal]] = [state.gems[heal], state.gems[0]]
+  advance(state, 4500, six)
+  act(state, 1, {type:'throw', slot:2}, six)
+  advance(state, 4500, six)
+  act(state, 0, {type:'throw', slot:1}, six)
+  advance(state, 550, six)
+  state.spent[1] = defaultTray.map((_, i) => i)
+  await resumeCounter(page, state)
+  await page.clock.runFor(100)
+  const target = page.locator('.theirs .counter-recipient')
+  await expect(target).toHaveAccessibleName('grass 6')
+  const original = await target.elementHandle()
+  await page.clock.runFor(450)
+  await expect(page.locator('.theirs .gem-count')).toHaveText('1 gem')
+  await expect(page.locator('#opening-tip')).toHaveText('Your Fire → their Grass −1')
+  expect(await target.evaluate((node, before) => node === before, original)).toBe(true)
+  await page.clock.runFor(300)
+  await expect(page.locator('.theirs .landing')).toHaveAccessibleName('grass 5')
+  await expect(page.locator('.theirs .contact-loss')).toHaveText('−1')
+})

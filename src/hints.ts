@@ -1,6 +1,6 @@
 import type { Item, Side, State } from './types'
 import { boardLimit, roundDuration, segmentDuration, standardRollDuration } from './types'
-import { beats, counterTarget, queueFull, scores } from './engine'
+import { beats, counterTarget, gemDamage, gemGrade, queueFull, scores } from './engine'
 
 // Advice is read-only. No unrevealed roll, CPU plan or random draw is used.
 export function openingDie(s: State, side: Side): number | undefined {
@@ -65,11 +65,30 @@ function fieldAtLanding(s: State, at: number): Pick<State, 'dice'> | undefined {
   if (dice.length && dice.length < boardLimit) return { dice }
 }
 
+// Revealed flights last at most 800 ms. Only the closing sample can
+// intervene, and dice expiring exactly then still count for that sample.
+function flightContinues(s: State, at: number) {
+  const end = (s.segment + 1) * segmentDuration
+  if (at < end) return true
+  if (at >= roundDuration || end - s.elapsed > 1000) return false
+  const gem = s.gems[s.segment]
+  const [a, b] = gem.control
+  let lead = 0
+  for (const die of s.dice) {
+    if (die.expires >= end) lead += die.side === 0 ? die.value : -die.value
+  }
+  const grade = gemGrade([a + Number(lead > 0), b + Number(lead < 0)])
+  if (grade.winner !== null && gem.reward === 'wager') return false
+  const damage = gemDamage(grade)
+  return s.hp.every((hp, side) =>
+    side === grade.winner || hp > damage || s.inventory[side as Side].includes('feather'))
+}
+
 export function flightContact(s: State) {
   const roll = s.rolling
   if (s.phase !== 'play' || !roll || roll.rolled === null || roll.element === 'void') return
   const at = s.elapsed + roll.remain
-  if (at >= (s.segment + 1) * segmentDuration) return
+  if (!flightContinues(s, at)) return
   const field = fieldAtLanding(s, at)
   if (!field) return
   const target = counterTarget(field, roll.side, roll.element)
@@ -91,7 +110,7 @@ export function flightShield(s: State) {
   const protectedDie = s.dice.at(-2)
   if (shield?.element !== 'generic' || !protectedDie || protectedDie.side === roll.side) return
   const at = s.elapsed + roll.remain
-  if (at >= (s.segment + 1) * segmentDuration || protectedDie.expires <= at || shield.expires <= at) return
+  if (protectedDie.expires <= at || shield.expires <= at || !flightContinues(s, at)) return
   if (!beats(roll.element, protectedDie.element) || !fieldAtLanding(s, at)) return
   return { shield, protectedDie, element: roll.element }
 }

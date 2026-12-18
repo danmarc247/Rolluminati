@@ -579,3 +579,21 @@ dialog:has(.tutorial) #heading:focus {
 @media (prefers-reduced-motion: no-preference) {
   html:not(.still) .practice-life:has(.fire) .practice-fuse { animation: lesson-settle .35s var(--out) backwards }
 }
+
+/* Reserve the result and action rows while Raven rolls. */
+.tutorial .tutorial-wager ~ .tutorial-result {
+  min-height: 3.84em;
+  align-content: center;
+}
+.tutorial .tutorial-wager ~ .tutorial-actions:empty {
+  display: block;
+  min-height: 46px;
+}
+.tutorial .tutorial-wager ~ .tutorial-actions:has(button + button) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+  column-gap: 16px;
+  margin-inline: 3px;
+}
+.tutorial .tutorial-wager ~ .tutorial-actions:has(button + button) .action {
+  font-size: clamp(15px, 4.65vw, 20px);
+}

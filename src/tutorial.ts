@@ -441,22 +441,75 @@ export function tutorial(back: () => void, play: () => void): void {
     const before = [...game.hp]
     render(`<p>Take the Safe Strike to deal ${offer.damage} damage without a prize. If you wager, use up to three rolls to reach exactly ${target}.</p>
       <div class="tutorial-wager">
+        <div class="practice-score"><span id="practice-roller">You · 0</span><span>Target <b>${target}</b></span></div>
         ${jewelTrail('tutorial-target', target, 'Wager total')}
         <div class="tutorial-throw-wells" role="group" aria-label="Practice rolls">${throwWells()}</div>
       </div>
       <p class="tutorial-result" role="status">Win the wager to deal ${offer.damage} damage and claim a ${prizes[offer.prize]}.</p>
       <div class="tutorial-actions">${button('stake', 'Stake')}${button('cash', 'Safe Strike', false)}</div>`)
 
-    function showRolls(rolls: number[], total: number) {
+    function showRolls(rolls: number[], total: number, roller = 'You') {
+      write(get('#practice-roller', panel), `${roller} · ${total}`)
       lightJewels(get('#tutorial-target', panel), total, `${total} rolled, target ${target}`)
-      get('.tutorial-throw-wells', panel).innerHTML = throwWells(rolls)
+      const wells = get('.tutorial-throw-wells', panel)
+      wells.innerHTML = throwWells(rolls)
+      if (rolls.length && !motionReduced()) wells.children[rolls.length - 1].animate([
+        { opacity: .3, transform: 'translateY(-5px) rotate(-17deg)' },
+        { opacity: 1, transform: 'translateY(1px) rotate(3deg)', offset: .74 },
+        { transform: 'none' },
+      ], { duration: 380, easing: 'ease-out' })
     }
 
     function finish(message: string, offerPractice = true) {
       result(message, button('next', 'Next lesson') +
-        (offerPractice ? button('steal', 'Practice stealing', false) : ''), 'next')
+        (offerPractice ? button('steal', 'Practice stealing', false) : button('failed', 'Failed steal', false)), 'next')
       if (offerPractice) on('#tutorial-steal', practiceSteal, panel)
+      else on('#tutorial-failed', () => {
+        practiceOffer(0)
+        act(game, 0, { type: 'wager' }, low)
+        act(game, 0, { type: 'roll' }, six)
+        act(game, 0, { type: 'hold' }, low)
+        showRolls([6], 6)
+        ravenSteal(false)
+      }, panel)
       next()
+    }
+
+    function ravenSteal(success = true, bustTotal = 0) {
+      const wager = game.wager!
+      const bank = wager.bank
+      const why = bank ? `You banked your ${bank}.` : `You busted at ${bustTotal}.`
+      const rule = bank ? `Beat ${bank} without going over ${target}.` : `Hit ${target} exactly.`
+      const status = get('.tutorial-result', panel)
+      write(get('.tutorial > p', panel), `${why} Raven has three fresh rolls to steal the item. ${rule}`)
+      write(status, 'Raven’s turn to steal.')
+      get('.tutorial-actions', panel).replaceChildren()
+      const faces = success ? (bank ? [4, 3] : [4, 6]) : [2, 2, 2]
+      let step = 0
+      timer = window.setInterval(() => {
+        if (!status.isConnected || !panel.open) return stopTimer()
+        const value = faces[step++]
+        if (!act(game, 1, { type: 'roll' }, () => (value - .5) / 6)) return stopTimer()
+        sound.cue('throw', .65)
+        const total = wager.rolls.reduce((sum, roll) => sum + roll, 0)
+        showRolls(wager.rolls, total, 'Raven')
+        if (game.wager) {
+          const left = 3 - step
+          write(status, `Raven rolled ${value}. ${left} ${left === 1 ? 'roll' : 'rolls'} left.`)
+          return
+        }
+        stopTimer()
+        if (!game.inventory[1].includes(wager.prize)) {
+          sound.accent('draw', .58)
+          result(`Raven only matched your ${bank}. The steal failed. Neither duelist won the item or lost HP.`,
+            button('next', 'Next lesson'), 'next')
+          next()
+          return
+        }
+        sound.accent('stolen', .72)
+        const outcome = bank ? `rolled ${total}` : `hit ${total} exactly`
+        finish(`${why} Raven ${outcome} and stole the ${prizes[wager.prize]}. Neither duelist lost HP.`)
+      }, 780)
     }
 
     function practiceSteal() {
@@ -464,6 +517,7 @@ export function tutorial(back: () => void, play: () => void): void {
       act(game, 1, { type: 'wager' }, low)
       act(game, 1, { type: 'roll' }, six)
       act(game, 1, { type: 'roll' }, five)
+      write(get('.tutorial > p', panel), `Raven busted. You have three fresh rolls to hit ${target} exactly. A steal wins the item alone.`)
       showRolls([], 0)
       result(`Raven busted at 11. Roll to hit ${target} exactly and take the item.`,
         button('roll', 'Roll'), 'roll')
@@ -512,10 +566,7 @@ export function tutorial(back: () => void, play: () => void): void {
             showRolls(rolls, total)
             if (total > target) {
               sound.accent('bust', 0.74)
-              // Show an exact-target steal after the deterministic 6 + 5 bust.
-              act(game, 1, { type: 'roll' }, () => 0.6)
-              act(game, 1, { type: 'roll' }, () => 0.95)
-              finish(`You busted at ${total}. Raven hit ${target} exactly and stole the ${prizes[offer.prize]}. Neither duelist lost HP.`)
+              ravenSteal(true, total)
               return
             }
             write(
@@ -530,11 +581,7 @@ export function tutorial(back: () => void, play: () => void): void {
           '#tutorial-hold',
           () => {
             if (!act(game, 0, { type: 'hold' }, low)) return
-            const bank = game.wager!.bank
-            act(game, 1, { type: 'roll' }, () => 0.5)
-            act(game, 1, { type: 'roll' }, () => 0.35)
-            sound.accent('stolen', 0.72)
-            finish(`You banked your ${bank}. Raven rolled 7 and stole the ${prizes[offer.prize]}. Neither duelist lost HP.`)
+            ravenSteal()
           },
           panel,
         )

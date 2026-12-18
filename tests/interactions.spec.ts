@@ -256,6 +256,7 @@ test('tutorial resets on dismissal and a practice bust can lead directly to setu
   await page.locator('#tutorial-stake').click()
   await page.locator('#tutorial-roll').click()
   await page.locator('#tutorial-roll').click()
+  await expect(panel(page).locator('#practice-roller')).toHaveText('Raven · 10')
   await expect(panel(page).getByRole('status')).toContainText(/busted.*hit 10 exactly.*stole.*neither duelist lost HP/i)
   await next.click()
   await page.locator('#tutorial-potion').click()

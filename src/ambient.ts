@@ -1,8 +1,9 @@
+import { PaintClock } from './paint-clock'
+
 /** Procedural highlights in the painted cover's coordinate space. */
 const width = 390
 const height = 844
 const tau = 2 * Math.PI
-const frameInterval = 1000 / 30
 type Point = readonly [number, number]
 type Trail = { x: number; y: number; start: number; direction: number; grain: number }
 type Ink = CanvasRenderingContext2D
@@ -445,14 +446,14 @@ export function lightProof(image: HTMLImageElement, plate: string) {
   let stopped = false
   let frame = 0
   let time = 0
-  let last = 0
+  const clock = new PaintClock()
   const day = plate === 'vitrail' ? 1 : 0
   const alternate = plate !== 'nocturne' && !day
   function draw(now: number) {
     if (!canvas.isConnected) return stop()
-    if (!last || now - last >= frameInterval - 1) {
-      if (last) time += Math.min(now - last, 50) / 1000
-      last = now
+    const delta = clock.step(now)
+    if (delta !== undefined) {
+      time += delta
       context!.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0)
       context!.clearRect(0, 0, width, height)
       paintPlate(context!, plate, time, 1 - day, day, canvas.width < canvas.height, alternate)
@@ -461,7 +462,7 @@ export function lightProof(image: HTMLImageElement, plate: string) {
   }
   function sync() {
     cancelAnimationFrame(frame)
-    last = 0
+    clock.reset()
     canvas.hidden = reduced.matches || document.documentElement.classList.contains('still')
     if (stopped || !visible || document.hidden || canvas.hidden || !image.naturalWidth) return
     const scale = Math.min(1, 660 / image.naturalHeight, 1000 / image.naturalWidth)
@@ -504,8 +505,7 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const trails: Trail[] = []
   let raf = 0
-  let lastFrame = 0
-  let nextPaint = 0
+  const clock = new PaintClock()
   let time = 0
   let imageScaleX = 1
   let imageScaleY = 1
@@ -530,11 +530,9 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
   function paint(now: number) {
     raf = 0
     if (!cover.isConnected || !cover.classList.contains('paired')) return dispose()
-    const frameGap = now - lastFrame
-    if (now + 0.5 >= nextPaint) {
-      nextPaint = Math.max(nextPaint + frameInterval, now + frameInterval - 3)
-      time += lastFrame ? Math.min(frameGap, 50) / 1000 : 0
-      lastFrame = now
+    const delta = clock.step(now)
+    if (delta !== undefined) {
+      time += delta
       const day = Number(cover.classList.contains('day'))
       // Use the glass layer's real opacity during the dissolve. The delayed
       // entrance, reverse easing and a suspended tab then agree with the
@@ -555,8 +553,7 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
       // Wide daylight motion lives on the figures. Sleep the clear canvas
       // until a touch, theme change or resize brings it back into use.
       if (!phone && dayOpacity === 1 && day && !trails.length) {
-        lastFrame = 0
-        nextPaint = 0
+        clock.reset()
         return
       }
     }
@@ -591,8 +588,7 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
     if (canvas.hidden || document.hidden || cover.hasAttribute('data-motion-asleep')) {
       cancelAnimationFrame(raf)
       raf = 0
-      lastFrame = 0
-      nextPaint = 0
+      clock.reset()
     } else if (wasHidden) {
       resize()
     } else if (!raf) {

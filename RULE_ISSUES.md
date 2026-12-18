@@ -24,7 +24,7 @@ The pictures are Firefox captures of the actual game at 390 × 844. The [browser
 | <img src="docs/issues/late-void.png" width="246" alt="Sixth gem promises Generic, Water leads six to zero with eight seconds banked"> | <img src="docs/issues/fresh-tray.png" width="246" alt="Round two with the original eight slots and Corbeau at 79 HP"> |
 | The highlighted sixth gem promises a Generic die. Renard already has eight samples. | The ninth sample dealt 21 damage. The eight starting dice are ready again. There is no ninth die. |
 
-**Why.** [The engine](src/engine.ts) records the grant in resolveGem, then nextGem trims both hands to eight if the duel continues. A knockout ends play before that reset. The [browser test](tests/rule-issues.spec.ts) checks the grant event and the new hand in the same save. This is a timing issue even when there is room for the grant.
+**Why.** [The engine](src/engine.ts) records the grant in resolveGem, then nextGem trims both hands to eight if the duel continues. A knockout ends play before that reset. The [browser test](tests/rule-issues.spec.ts) checks the grant event and the new hand in the same save. The grant always appends a die. The round reset removes it before the winner can throw it.
 
 **Option for review.** Preserve the current payout and label the final grant as expiring at round end. If Dillon wants the die to be usable, carrying just the sixth-gem award into the next round would give its winner an opening advantage and would need a ruling on what happens when the player edits their tray.
 

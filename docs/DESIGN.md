@@ -62,11 +62,14 @@ Start the built server. Then run the profile in a separate terminal without comp
 
 ```sh
 PROFILE_URL=http://127.0.0.1:4173 node scripts/profile.mjs firefox
+PROFILE_DPR=2 PROFILE_VIEWPORTS=390x844 PROFILE_URL=http://127.0.0.1:4173 node scripts/profile.mjs firefox webkit
 PROFILE_DPR=3 PROFILE_URL=http://127.0.0.1:4173 node scripts/profile.mjs firefox
 URL=http://127.0.0.1:4173 node scripts/portraits.mjs 390x844 firefox
 ```
 
-The profile reports animation-frame callback spacing through the first and return lighting changes, casting into a duel and rolling dice. Look for an average near 60 FPS and a p95 below 33.3 ms. Inspect individual stalls too. The canvas atmosphere has a separate cadence, the shared server ticks every 50 ms, and the duel clock uses elapsed time. The frame survey cannot certify hardware refresh, background scheduling, battery throttling or a physical phone's sustained frame rate. The [film guide](FILM.md) records an actual portrait session with the sound mix.
+The profile reports animation-frame callback spacing through the first and return lighting changes, casting into a duel and rolling dice. Each sample starts on the first touch, after Playwright has waited for the target to settle. The two lighting windows each span four seconds. Check `observedMs` for the duration captured and `firstFrameMs` for the delay from touch to the next animation callback. That delay is reported separately from the gaps between callbacks. Each entry in `slowFrames` gives the start time relative to the touch and the duration of a gap over 33.5 ms. Builds through 194 measured from before the simulated mouse click, which could miss the end of a transition. Rerun a baseline with the same script before comparing versions.
+
+Look for an average near 60 FPS and a p95 below 33.3 ms. Inspect individual stalls too. The canvas atmosphere has a separate cadence, the shared server ticks every 50 ms, and the duel clock uses elapsed time. The frame survey cannot certify hardware refresh, background scheduling, battery throttling or a physical phone's sustained frame rate. The [film guide](FILM.md) records an actual portrait session with the sound mix.
 
 ### Edges and focus
 

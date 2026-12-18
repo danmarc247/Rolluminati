@@ -784,3 +784,10 @@
     transform: rotate(-0.27deg);
   }
 }
+
+/* Hold the almost invisible figures in their current pose through the
+   ends of the dissolve. Eye glints and atmospheric light remain live. */
+.cover[data-faint-plate='day'] .day-print .players :is(.joint, .digit, .poppy-head i),
+.cover[data-faint-plate='night'] .paper > .players :is(.joint, .digit, .poppy-head i) {
+  animation-play-state: paused;
+}

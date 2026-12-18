@@ -146,3 +146,37 @@ test('day figures rest during the eclipse delay and wake as the glass appears', 
   await expect(cover).not.toHaveAttribute('data-dawn-delay','')
   await expect(cover).toHaveAttribute('data-resting-plate','day',{timeout:8000})
 })
+
+test('masked figures rest at the faint ends of the dissolve and share the middle', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.route('**/audio/**', route => route.abort())
+  await page.goto('/')
+  const cover = page.locator('.cover.paired')
+  const night = cover.locator('.paper > .players .portrait-motion .joint').first()
+  const day = cover.locator('.day-print .portrait-motion .joint').first()
+  await expect(cover).toHaveAttribute('data-faint-plate','day')
+  await cover.locator('#eclipse').press('Enter')
+  const veil = cover.locator('.sunrise')
+  const fade = await veil.evaluateHandle(node => {
+    const animation = node.getAnimations().find(a => (a as CSSTransition).transitionProperty === 'opacity')!
+    animation.pause()
+    return animation
+  })
+  const seek = async (position:number) => fade.evaluate((animation, progress) => {
+    const { delay = 0, duration } = animation.effect!.getTiming()
+    animation.currentTime = delay + Number(duration) * progress
+  }, position)
+  await seek(.08)
+  await expect(cover).not.toHaveAttribute('data-dawn-delay','')
+  await expect(day).toHaveCSS('animation-play-state','paused')
+  await expect(night).toHaveCSS('animation-play-state','running')
+  await seek(.5)
+  await expect(day).toHaveCSS('animation-play-state','running')
+  await expect(night).toHaveCSS('animation-play-state','running')
+  await seek(.92)
+  await expect(night).toHaveCSS('animation-play-state','paused')
+  await expect(day).toHaveCSS('animation-play-state','running')
+  await fade.evaluate(animation => animation.finish())
+  await expect(cover).toHaveAttribute('data-resting-plate','day')
+})

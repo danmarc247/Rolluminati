@@ -46,33 +46,57 @@ function summarize(entries) {
 
 async function beginFrames(page, milliseconds) {
   await page.evaluate((duration) => {
-    performance.clearResourceTimings()
+    // Playwright may wait for a moving control to settle. Arm the probe now,
+    // but measure from the trusted pointer event, before the game's handlers.
     window.rolluminatiProfile = new Promise((resolve) => {
-      const start = performance.now()
-      const deltas = []
-      let previous
-      function draw(now) {
-        if (previous !== undefined) deltas.push(now - previous)
-        previous = now
-        if (now - start < duration) requestAnimationFrame(draw)
-        else resolve(deltas)
-      }
-      requestAnimationFrame(draw)
+      const deadline = setTimeout(() => resolve({timeout:true}), duration + 10000)
+      window.addEventListener('pointerdown', event => {
+        performance.clearResourceTimings()
+        const start = performance.now()
+        const intervals = []
+        const slowFrames = []
+        let firstFrameMs
+        let previous
+        function draw() {
+          const now = performance.now()
+          if (previous === undefined) firstFrameMs = now - start
+          else {
+            const interval = now - previous
+            intervals.push(interval)
+            if (interval > 33.5)
+              slowFrames.push({ startMs: Math.round(previous - start), durationMs: Math.round(interval) })
+          }
+          previous = now
+          if (now - start < duration) requestAnimationFrame(draw)
+          else {
+            clearTimeout(deadline)
+            resolve({ intervals, slowFrames, firstFrameMs, observedMs: now - start, pointer: event.pointerType })
+          }
+        }
+        requestAnimationFrame(draw)
+      }, { capture: true, once: true })
     })
   }, milliseconds)
 }
 
 async function endFrames(page) {
-  const intervals = await page.evaluate(() => window.rolluminatiProfile)
+  const probe = await page.evaluate(() => window.rolluminatiProfile)
+  if (probe.timeout || probe.pointer !== 'touch' || !probe.intervals.length)
+    throw new Error('Expected a complete frame sample beginning with a touch')
+  const { intervals, slowFrames, firstFrameMs, observedMs } = probe
   const sorted = [...intervals].sort((a, b) => a - b)
   const mean = intervals.reduce((sum, duration) => sum + duration, 0) / intervals.length
   return {
+    pointer: probe.pointer,
     samples: intervals.length,
+    firstFrameMs: round(firstFrameMs),
+    observedMs: round(observedMs),
     fps: sorted.length ? round(1000 / mean) : null,
     p95FrameMs: sorted.length ? round(sorted[Math.ceil(sorted.length * 0.95) - 1]) : null,
     p99FrameMs: sorted.length ? round(sorted[Math.ceil(sorted.length * 0.99) - 1]) : null,
     worstFrameMs: sorted.length ? round(sorted.at(-1)) : null,
-    framesOverBudget: intervals.filter((duration) => duration > 33.5).length,
+    framesOverBudget: slowFrames.length,
+    slowFrames,
     framesOver50ms: intervals.filter((duration) => duration > 50).length,
   }
 }
@@ -225,7 +249,7 @@ async function profile(browser, name, viewport) {
       phase = toDay ? 'night-to-day' : 'day-to-night'
       await beginFrames(page, 4000)
       const switcher = page.locator('#eclipse')
-      await switcher.click()
+      await switcher.tap()
       await expect(switcher).toHaveAccessibleName(toDay ? 'Switch to night' : 'Switch to day')
       await expect(switcher).toBeEnabled({ timeout: 6000 })
       const frames = await endFrames(page)
@@ -238,11 +262,11 @@ async function profile(browser, name, viewport) {
 
     phase = 'match-entry'
     await beginFrames(page, 2400)
-    await page.locator('#solo').click()
+    await page.locator('#solo').tap()
     const casting = page.locator('.casting')
     await expect(casting.locator('button.animal')).toHaveCount(4)
-    await casting.locator('[data-level="easy"]').click()
-    await casting.locator('#begin').click()
+    await casting.locator('[data-level="easy"]').tap()
+    await casting.locator('#begin').tap()
     await expect(page.locator('.board')).toBeVisible()
     await expect(page.locator('.board button.slot')).toHaveCount(8)
     const matchEntry = {
@@ -259,7 +283,7 @@ async function profile(browser, name, viewport) {
     let throws = 0
     for (let index = 0; index < 3; index++) {
       if (!(await availableDice.count())) break
-      await availableDice.first().click()
+      await availableDice.first().tap()
       throws++
       // Pace the input across several animation intervals rather than queuing it all at once.
       if (index < 2) await page.waitForTimeout(540)

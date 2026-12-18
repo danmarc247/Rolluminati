@@ -266,7 +266,14 @@ test('wrist, fingertip, gaze and gilt each have an independent motion track', as
         (s) => getComputedStyle(root.querySelector(s)!).animationName,
       ),
     )
-    expect(names).toEqual(['rest-fingers', 'flex-index', 'flex-index', 'watch'])
+    const day = panel.startsWith('.day')
+    expect(names).toEqual(['rest-fingers', day ? 'gather-fingers' : 'flex-index', 'flex-index', 'watch'])
+    const fingers = motion.locator('.knuckle .digit')
+    await expect(fingers.first()).toHaveCSS('animation-play-state', 'running')
+    if (day) {
+      const delays = await fingers.evaluateAll(nodes => nodes.map(n => getComputedStyle(n).animationDelay))
+      expect(delays).toEqual(['-1.2s', '-0.89s'])
+    }
     await page.mouse.move(110, 220)
     await expect
       .poll(() =>

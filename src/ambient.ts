@@ -511,6 +511,13 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
   let imageScaleY = 1
   let lastDay = Number(cover.classList.contains('day'))
   let dayOpacity = lastDay
+  // Reuse the opacity sampled for the glints. Only wake the masked
+  // painting when it contributes enough light to see a gesture.
+  function syncFigures() {
+    const faint = dayOpacity < .12 ? 'day' : dayOpacity > .88 ? 'night' : ''
+    if (cover.dataset.faintPlate !== faint) cover.dataset.faintPlate = faint
+  }
+  syncFigures()
   let sunrise: HTMLElement | null = null
   let disposed = false
 
@@ -540,6 +547,7 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
       if (day !== lastDay || dayOpacity !== day) {
         sunrise ??= cover.querySelector('.sunrise')
         dayOpacity = sunrise ? Number(getComputedStyle(sunrise).opacity) : day
+        syncFigures()
         lastDay = day
       }
 

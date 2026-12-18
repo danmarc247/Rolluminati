@@ -2,7 +2,7 @@ import './hints.css'
 import { preferredCharm } from './charm-choice'
 import { counterAdvice, flightContact, flightShield, openingDie, usefulItem, waitingAdvice } from './hints'
 import { prefs, motionReduced } from './preferences'
-import type { Side, State } from './types'
+import { segmentDuration, type Side, type State } from './types'
 
 // One small chased brass pointer, inside the button so it never consumes a tap.
 const hand = `<svg class="suggestion" viewBox="0 0 56 40" aria-hidden="true" focusable="false">
@@ -37,6 +37,8 @@ export class TableGuide {
   private recipient?: HTMLElement
   private note: HTMLElement
   private message = ''
+  private shieldUntil = 0
+  private shieldRound = 0
   constructor(zone: HTMLElement, private spots: ReadonlyMap<number, { die: HTMLElement }>) {
     this.note = document.createElement('span')
     this.note.className = 'opening-note'
@@ -88,10 +90,25 @@ export class TableGuide {
       const other = flight.source.side === side ? 'their' : 'your'
       message = `${owner} ${capitalize(face)} → ${other} ${capitalize(contact.element)} −1`
     }
-    if (block) message = 'Silver shields ' + capitalize(block.protectedDie.element) + ' from ' + capitalize(block.element) + '.'
+    // Keep the explanation readable after the glow ends. Use duel time so
+    // pauses freeze the hold, and a new hint or throw takes priority.
+    const wasShield = this.shieldUntil !== 0
+    if (block && s.rolling) {
+      message = 'Silver shields ' + capitalize(block.protectedDie.element) + ' from ' + capitalize(block.element) + '.'
+      this.shieldRound = s.round
+      this.shieldUntil = Math.min(s.elapsed + s.rolling.remain + 1500,
+        (s.segment + 1) * segmentDuration, block.protectedDie.expires, block.shield.expires)
+    } else if (this.shieldUntil) {
+      if (active && !message && !s.rolling && !s.queue.length && s.phase === 'play' &&
+          s.round === this.shieldRound && s.elapsed < this.shieldUntil) {
+        message = this.message
+      } else this.shieldUntil = 0
+    }
+    if (wasShield || this.shieldUntil)
+      this.note.classList.toggle('shield-fade', !!this.shieldUntil && this.shieldUntil - s.elapsed <= 260)
     const changed = this.message !== message
     this.message = message
-    this.note.classList.toggle('wait-note', Boolean(advice || block))
+    this.note.classList.toggle('wait-note', Boolean(advice || this.shieldUntil))
     if (this.suggested !== next || changed || this.marked?.disabled) {
       this.suggested = next
       this.alignHint()

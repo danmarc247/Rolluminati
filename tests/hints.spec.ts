@@ -359,7 +359,7 @@ test('two available Charms guide the player to the shorter reserve without locki
 })
 
 for (const day of [false, true]) {
-  test('silver shows a blocked counter only during flight, day ' + day, async ({page}) => {
+  test('silver glow ends at landing and its explanation yields to the next throw, day ' + day, async ({page}) => {
     await page.setViewportSize({width:320,height:568})
     const six = () => .99
     const state = createGame([defaultTray, defaultTray], six)
@@ -381,8 +381,48 @@ for (const day of [false, true]) {
     await expect(page.locator('.counter-recipient, .suggestion')).toHaveCount(0)
     if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/block-'+day+'-'+test.info().project.name+'.png'})
     await page.clock.runFor(800)
-    await expect(note).not.toContainText('Silver')
+    await expect(note).toHaveText('Silver shields Grass from Fire.')
     await expect(page.locator('.silver-shield')).toHaveCount(0)
     await expect(page.locator('.theirs .grass .landing')).toHaveAccessibleName('grass 6')
+    await page.clock.runFor(600)
+    await expect(note).toContainText('Silver')
+    if (day) {
+      await page.locator('.tray [data-slot="0"]').press('Enter')
+      await page.clock.runFor(100)
+    } else {
+      await page.clock.runFor(570)
+      await expect(note).toHaveClass(/shield-fade/)
+      await page.clock.runFor(350)
+    }
+    await expect(note).not.toContainText('Silver')
+    await expect(note).not.toHaveClass(/shield-fade/)
   })
 }
+
+test('a late silver explanation cannot spill into the next gem', async ({page}) => {
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six)
+  state.trays[1][0] = 'generic'
+  // Keep the gem contested through the final sample so a decided-gem
+  // hint cannot clear the message before the boundary under test.
+  advance(state, 4300, six)
+  act(state, 0, {type:'throw', slot:2}, six)
+  advance(state, 1300, six)
+  for (const slot of [2,0]) {
+    act(state, 1, {type:'throw', slot}, six)
+    advance(state, 1300, six)
+  }
+  act(state, 0, {type:'throw', slot:1}, six)
+  advance(state, 550, six)
+  state.spent[1] = defaultTray.map((_, i) => i)
+  await resumeCounter(page, state)
+  const note = page.locator('#opening-tip')
+  await page.clock.runFor(100)
+  await expect(note).toContainText('Silver')
+  await page.clock.runFor(800)
+  await expect(page.locator('.silver-shield')).toHaveCount(0)
+  await expect(note).toContainText('Silver')
+  await page.clock.runFor(550)
+  await expect(note).not.toContainText('Silver')
+  await expect(page.locator('.silver-shield, .shield-fade')).toHaveCount(0)
+})

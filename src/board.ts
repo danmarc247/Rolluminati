@@ -951,6 +951,10 @@ export class Board {
     if (redealt || queueChanged || locked !== this.handLocked || !sameList(this.localSpent, s.spent[mine])) {
       this.handLocked = locked
       this.localSpent = s.spent[mine].slice()
+      const focused = document.activeElement
+      const follow = !locked && focused instanceof HTMLButtonElement &&
+        focused.parentElement === this.tray && focused.matches(':focus-visible') &&
+        this.localSpent.includes(Number(focused.dataset.slot))
       this.slots.forEach((button, i) => {
         const slot = this.traySlots[i]
         const spent = s.spent[mine].includes(slot)
@@ -960,6 +964,15 @@ export class Board {
         const waiting = spent && pending.some((d) => d.side === mine && d.slot === slot)
         write(this.cooldowns[i], waiting ? '…' : '')
       })
+      // Native disabled buttons lose keyboard focus. Follow the visible
+      // sorted order, falling back to the left only at the end of the hand.
+      if (follow) {
+        const dice = [...this.tray.querySelectorAll<HTMLButtonElement>('button[data-slot]')]
+        const index = dice.indexOf(focused)
+        const next = dice.slice(index + 1).find(die => !die.disabled)
+          ?? dice.slice(0, index).reverse().find(die => !die.disabled)
+        next?.focus()
+      }
     }
     const inventory = s.inventory[mine]
     const lateVoid = playing && prefs.hints && inventory.includes('void') && missesRound(s)

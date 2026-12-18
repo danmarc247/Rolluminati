@@ -47,6 +47,8 @@ export function guardTraySwipes(tray: HTMLElement) {
     if (drag?.mouse && event.target === tray) track(event)
   })
   tray.addEventListener('keydown', event => {
+    // A held Enter must never spend the die that just received focus.
+    if (event.repeat && event.key === 'Enter') event.preventDefault()
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const key = event.key
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return

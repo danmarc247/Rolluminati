@@ -405,3 +405,22 @@ for (const scene of ['practice','combat']) {
     await expect(dice.last()).toBeDisabled()
   })
 }
+
+test('keyboard throws keep focus in the sorted hand without repeating a held Enter', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const state = createGame([defaultTray, defaultTray], six)
+  state.spent[0] = [0,1,2,3,4]
+  await openSaved(page,state)
+  await page.locator('#sort-hand').press('Enter')
+  const dice = page.locator('.tray .slot')
+  await dice.nth(1).focus()
+  await page.keyboard.down('Enter')
+  await expect(dice.nth(1)).toBeDisabled()
+  await expect(dice.nth(2)).toBeFocused({timeout:1500})
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(dice.nth(2)).toBeEnabled()
+  await page.keyboard.press('Space')
+  await expect(dice.nth(2)).toBeDisabled()
+  await expect(dice.first()).toBeFocused()
+})

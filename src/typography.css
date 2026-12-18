@@ -133,3 +133,9 @@
     text-wrap: pretty;
   }
 }
+
+@media (orientation: portrait) and (max-height: 640px) {
+  #panel .item-list { margin-block: 6px; gap: 2px }
+  #panel .item-list .row { padding-block: 4px; min-height: 48px }
+  #panel article:has(.item-list) #random-items { margin-block: 6px }
+}

@@ -862,7 +862,7 @@ export class Board {
     const inventory = s.inventory[mine]
     const lateVoid = playing && prefs.hints && inventory.includes('void') && missesRound(s)
     const itemKey =
-      inventory.join() + s.charm[mine] + ':' + s.charmSlot[mine] + playing + (s.hp[mine] === 100) + full + lateVoid
+      inventory.join() + s.charm[mine] + ':' + s.charmSlot[mine] + playing + (s.hp[mine] === 100) + full + lateVoid + (s.charmReserve?.[mine].join() ?? '')
     if (this.itemKey !== itemKey) {
       this.itemKey = itemKey
       inventory.forEach((item, slot) => {
@@ -884,6 +884,7 @@ export class Board {
           (item === 'charm' && !!s.charm[mine]) ||
           (item === 'void' && full)
         const charges = s.charm[mine]
+        const carried = s.charmReserve?.[mine][slot]
         const warning = item === 'void' && lateVoid && !full
         const hint = warning ? 'Too late' :
           item === 'feather'
@@ -899,7 +900,7 @@ export class Board {
                   : !playing
                     ? 'On hold'
                     : item === 'charm'
-                      ? 'Tap to arm'
+                      ? carried ? `Arm · ${carried} left` : 'Tap to arm'
                       : 'Tap to use'
         const effect = {
           potion: 'Restore up to 20 HP',

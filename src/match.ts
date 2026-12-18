@@ -425,6 +425,8 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
             next.playerItems,
             (items, slots) => launch(() => startChallenger(home, { ...next, playerItems: items }, { state: s, slots })),
             'Endless items',
+            next.playerItems.map((_, slot) =>
+              s.charmSlot[0] === slot ? s.charm[0] : s.charmReserve?.[0][slot] ?? 3),
           )
         } else launch(() => startChallenger(home, next))
       }

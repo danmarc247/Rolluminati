@@ -309,12 +309,13 @@ export function itemSelection(
     back()
   },
   title = 'Your items',
+  carriedCharges: readonly number[] = [],
 ) {
   const draft = [...initial]
   const slots: Array<number | null> = initial.map((_, slot) => slot)
   popup(
     title,
-    `<p>Tap a selected item to remove it. To collect a wager prize, leave a slot open or use an item first.</p><div class="stack item-list">
+    `<p>Tap again to remove an item. A wager prize needs a free slot.</p><div class="stack item-list">
   ${items.map((item) => `<button class="row" data-item="${item}"><i class="token" aria-hidden="true"></i><span><strong>${itemNames[item]}</strong><small>${itemsText[item]}</small></span></button>`).join('')}</div>
   <button class="action minor-enamel" id="random-items">Random items</button>
   <button class="action primary" id="save">Save items</button>`,
@@ -339,7 +340,23 @@ export function itemSelection(
   })
   function render() {
     for (const { item, button } of choices) {
-      const selected = draft.includes(item)
+      const index = draft.indexOf(item)
+      const selected = index >= 0
+      const duplicate = selected && draft.lastIndexOf(item) !== index
+      const remaining = (position: number) => {
+        const original = slots[position]
+        return original == null ? 3 : carriedCharges[original] ?? 3
+      }
+      const detail = get('small', button)
+      if (duplicate) {
+        detail.textContent = item === 'charm'
+          ? `Two Charms · ${remaining(0)} and ${remaining(1)} charges. Tap to remove the first.`
+          : 'Two copies. Tap to remove one.'
+      } else if (item === 'charm' && selected && remaining(index) < 3) {
+        detail.textContent = remaining(index) === 1
+          ? 'Arm for one throw of at least 3.'
+          : 'Arm for two throws of at least 3.'
+      } else detail.textContent = itemsText[item]
       button.disabled = draft.length >= 2 && !selected
       button.ariaPressed = String(selected)
     }

@@ -400,13 +400,15 @@ function reconcileGestures() {
   const modal = document.querySelector<HTMLDialogElement>('#panel[open]')
   const now = performance.now()
   for (const [portrait, state] of performing) {
-    // Keep an idle sitter in its exact pose under the kit editor. The
-    // old identity also belongs to a pending voice cue, so retire it.
-    if (state.scene === 'casting' && modal && !modal.contains(portrait) &&
-        allowed && portrait.isConnected && visibleActors.has(portrait)) {
+    // Hold the pose only where play actually stops. A private room keeps
+    // running behind its menu and can return with a different combat mood.
+    const editing = state.scene === 'casting' && modal && !modal.contains(portrait)
+    const paused = state.scene === 'match' && portrait.closest('.board.quick-pause .fighter')
+    if ((editing || paused) && allowed && portrait.isConnected && visibleActors.has(portrait)) {
       if (state.pausedAt === undefined) {
         for (const animation of state.animations)
           if (animation.playState === 'running') animation.pause()
+        // Retire the identity used by any pending gesture sound.
         performing.set(portrait, { ...state, pausedAt: now })
         portrait.removeAttribute('data-moving')
       }

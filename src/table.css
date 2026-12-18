@@ -1273,6 +1273,8 @@ dialog .palette .tile {
    finite entrance, exit and theme transitions free to finish. */
 .board.quick-pause :is(.rail button, .jewel, .hp i, .ownership i, .wager-time i,
   .beat, .total, .tile, .token, .recommended, .counter-recipient)::after,
+.board.quick-pause .tray-track::before,
+.board.quick-pause .tray-track::after,
 .board.quick-pause :is(.tile, .opening-note[data-swipe])::before,
 .board.quick-pause .opening-note[data-swipe]::after,
 .board.quick-pause :is(.refraction, .queued.rolling .tile, .suggestion, .fighter[data-mood='battered'] .hp) {

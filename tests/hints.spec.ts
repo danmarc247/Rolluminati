@@ -500,6 +500,17 @@ test('a healing gem shows its capped gain on the rival while the player takes da
   act(state, 1, {type:'throw', slot:1}, six)
   advance(state, 9100, six)
   state.spent[1] = defaultTray.map((_, i) => i)
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (...args) {
+      const fx = animate.apply(this, args)
+      if (fx.id === 'tally-change') {
+        fx.pause()
+        fx.currentTime = 0
+      }
+      return fx
+    }
+  })
   await resumeCounter(page, state)
   await page.locator('#light').press('Enter')
   if (process.env.HINT_CAPTURE) await page.waitForTimeout(3800)
@@ -523,6 +534,16 @@ test('a healing gem shows its capped gain on the rival while the player takes da
   await expect(flash).toHaveCSS('opacity', '1')
   await page.clock.runFor(1600)
   await expect(lead).toHaveCSS('opacity', '0')
+  await expect(page.locator('.total.theirs b')).toHaveText('0')
+  const readable = await page.locator('.total.theirs b, .fighter > b').evaluateAll(nodes =>
+    nodes.map(node => {
+      const tally = node.getAnimations().find(a => a.id === 'tally-change')
+      return tally && [0, 60, 115, 240, 359].every(ms => {
+        tally.currentTime = ms
+        return getComputedStyle(node).opacity === '1'
+      })
+    }))
+  expect(readable).toEqual([true, true, true])
   if (process.env.HINT_CAPTURE) {
     await page.locator('.faces em').evaluateAll(nodes => nodes.forEach(node =>
       node.getAnimations().forEach(a => { a.pause(); a.currentTime = 600 })))

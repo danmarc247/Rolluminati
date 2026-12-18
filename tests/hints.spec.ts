@@ -1025,3 +1025,22 @@ test('the counter light retires when contact can no longer affect a sample', asy
   await page.clock.runFor(700)
   await expect(note).toHaveText('Your Fire → their Grass −1')
 })
+
+test('lost gem still points out a survival counter at 320px',async ({page})=>{
+  await page.setViewportSize({width:320,height:568})
+  const six = () => .99
+  const s = createGame([defaultTray,defaultTray],six)
+  s.hp[0] = 18
+  act(s,1,{type:'throw',slot:2},six)
+  advance(s,6200,six)
+  s.spent[1] = defaultTray.map((_,slot)=>slot)
+  await resumeCounter(page,s)
+  const tip = page.locator('#opening-tip')
+  await expect(tip).toHaveText('Fire vs Grass · KO risk')
+  await expect(tip).toBeInViewport({ratio:1})
+  await expect(page.locator('.theirs .counter-recipient')).toHaveCount(1)
+  await expect(page.locator('.tray .suggestion')).toHaveCount(1)
+  await page.clock.runFor(1600)
+  await expect(tip).toHaveText('Knockout risk this gem.')
+  await expect(page.locator('.suggestion, .counter-recipient')).toHaveCount(0)
+})

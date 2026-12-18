@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 244 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 245 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -418,7 +418,7 @@ For a human playtest, exhaust one hand early. Watch whether the opponent spaces 
 
 The Playwright server runs in Vite test mode. Its final audio outputs are silent while the decoding, scheduling and gain controls still run. Use the ordinary development server for listening tests.
 
-### CPU playtest notebook · Build 238
+### CPU playtest notebook · Build 245
 
 Dillon reported rolling three ones, spending more dice to save the position and eventually running out. The CPU then let each die work almost to expiry. That quiet stretch was rewarding for the player in control. The open design question is whether the rival can read the resource trap early enough to avoid it.
 
@@ -433,4 +433,13 @@ Run the [knockout simulation](tests/winnability.test.ts) with `node --import tsx
 | Casual | Hard | 4 | 116 | 3.3% |
 | Veteran | Hard | 45 | 75 | 37.5% |
 
-All 480 duels reached a knockout. The veteran policy reacts faster as well as planning ahead, so this comparison cannot isolate the benefit of strategy alone. The sharp Easy-to-Normal jump warrants a human check. In paired sessions, keep the same hand and items, alternate difficulty order, and record the time of the last spend, the gem the player meant to contest and whether waiting felt intentional. Keep participant results separate from the simulated rates.
+All 480 duels reached a knockout. To check whether faster reactions explain the Hard results, we swapped the two players’ decision intervals for 240 additional duels. With 50 ms steps, a 590 ms delay becomes 600 ms.
+
+| Hard CPU · decision interval | Casual wins | Veteran wins |
+|---|---:|---:|
+| 600 ms | 5/120 | 45/120 |
+| 1,700 ms | 4/120 | 38/120 |
+
+Even the slower veteran won 33 more matches than the faster casual player. This compares whole policies, including when to wait, elemental selection, Charm use and wager decisions. It cannot tell us which choice mattered most or predict a human win rate.
+
+**Human playtest prompt.** Ask the player what they would do with one die left after losing a gem but before it settles. A timely counter can still limit damage. With Hints enabled, “KO risk” flags a possible last chance to survive. Record whether the player understood why the hint changed and whether they saved the die. The sharp Easy-to-Normal jump warrants a human check. In paired sessions, keep the same hand and items, alternate difficulty order, and record the time of the last spend, the gem the player meant to contest and whether waiting felt intentional. Keep participant results separate from the simulated rates.

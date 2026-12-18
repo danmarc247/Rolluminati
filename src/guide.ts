@@ -21,6 +21,10 @@ const hand = `<svg class="suggestion" viewBox="0 0 56 40" aria-hidden="true" foc
 </svg>`
 
 const waitMessages = {
+  healNow: 'Knockout risk · Use Potion.',
+  clearNow: 'Void can stop a knockout.',
+  danger: 'Knockout risk this gem.',
+  contest: 'Limit their time.',
   rescue: 'Void prevents a fatal tie.',
   secure: 'Gem secured. Save your dice.',
   lost: 'Save a die for the next gem.',
@@ -50,7 +54,9 @@ export class TableGuide {
   update(s: State, side: Side, live: boolean, dice: HTMLButtonElement[], items: HTMLElement, flightId: number) {
     const active = live && prefs.hints
     const rescue = active && voidSavesLead(s, side)
-    const item = rescue ? 'void' : active && s.inventory[side].length ? usefulItem(s, side) : undefined
+    const advice = rescue ? 'rescue' : active ? waitingAdvice(s, side) : undefined
+    const explainItem = rescue || advice === 'clearNow' || advice === 'healNow'
+    const item = rescue || advice === 'clearNow' ? 'void' : advice === 'danger' ? undefined : active && s.inventory[side].length ? usefulItem(s, side) : undefined
     let nextItem: HTMLButtonElement | undefined
     if (item) {
       const slot = item === 'charm' ? preferredCharm(s, side) : s.inventory[side].indexOf(item)
@@ -65,7 +71,6 @@ export class TableGuide {
       nextItem?.classList.add('recommended')
       this.recommended = nextItem
     }
-    const advice = rescue ? 'rescue' : active ? waitingAdvice(s, side) : undefined
     const clock = typeof advice === 'object' ? this.spots.get(advice.id)?.die : undefined
     if (clock !== this.expiring) {
       this.expiring?.classList.remove('expiry-guide')
@@ -73,8 +78,8 @@ export class TableGuide {
       this.expiring = clock
       clock?.classList.add('expiry-guide')
     }
-    const counter = active && !advice ? counterAdvice(s, side) : undefined
-    const hold = counter && leadLasts(s, side)
+    const counter = active && (!advice || advice === 'contest') ? counterAdvice(s, side) : undefined
+    const hold = counter && advice !== 'contest' && leadLasts(s, side)
     const index = hold ? undefined : counter?.slot ?? (active && !advice ? openingDie(s, side) : undefined)
     const next =
       index === undefined
@@ -104,8 +109,8 @@ export class TableGuide {
       recipient?.setAttribute('aria-details', this.note.id)
       this.recipient = recipient
     }
-    if (nextItem && nextItem.hasAttribute('aria-describedby') !== rescue) {
-      if (rescue) nextItem.setAttribute('aria-describedby', this.note.id)
+    if (nextItem && nextItem.hasAttribute('aria-describedby') !== explainItem) {
+      if (explainItem) nextItem.setAttribute('aria-describedby', this.note.id)
       else nextItem.removeAttribute('aria-describedby')
     }
     const face = flight?.source.element ?? (index === undefined ? '' : s.trays[side][index])
@@ -128,7 +133,8 @@ export class TableGuide {
       message = contact.value === 1 ? `${source} removes ${target}` : `${source} → ${target} −1`
     } else if (contact) {
       const target = capitalize(contact.element) + number
-      if (contact.value === 1) message = `${capitalize(face)} removes ${target}.`
+      if (advice === 'contest') message = `${capitalize(face)} vs ${target} · KO risk`
+      else if (contact.value === 1) message = `${capitalize(face)} removes ${target}.`
       else if (number) message = `${capitalize(face)} → ${target} −1.`
       else message = `${capitalize(face)} counters ${target}.`
     } else if (next) message = `Try ${capitalize(face)} to start.`

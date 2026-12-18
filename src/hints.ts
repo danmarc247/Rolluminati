@@ -1,6 +1,6 @@
 import type { Item, Side, State } from './types'
 import { boardLimit, roundDuration, segmentDuration, standardRollDuration } from './types'
-import { beats, counterTarget, gemDamage, gemGrade, queueFull, scores } from './engine'
+import { beats, counterTarget, gemDamage, gemGrade, projectLanding, queueFull, scores } from './engine'
 
 // Roll numbers follow the visible field, even when the forecast has
 // already excluded dice that will expire before landing.
@@ -191,23 +191,62 @@ export function leadLasts(s: State, side: Side): boolean {
   return margin > 0
 }
 
+// A lost gem can still be survived. Compare the visible field with a
+// hypothetical reply, including the sample just before an exact landing.
+const maxHit = gemDamage(gemGrade([10, 0]))
+function survivalAdvice(s: State, side: Side, end: number) {
+  const hp = s.hp[side]
+  const bag = s.inventory[side]
+  const gem = s.gems[s.segment]
+  if (hp > maxHit || bag.includes('feather') || gem.reward === 'heal') return
+  const arrival = s.elapsed + standardRollDuration
+  const damage = (after: State['dice']) => {
+    const control: [number, number] = [...gem.control]
+    for (let tick = (Math.floor(s.elapsed / 1000) + 1) * 1000; tick <= end; tick += 1000) {
+      let margin = 0
+      for (const die of tick <= arrival ? s.dice : after) {
+        if (die.expires >= tick) margin += die.side === 0 ? die.value : -die.value
+      }
+      if (margin) control[margin > 0 ? 0 : 1]++
+    }
+    return gemDamage(gemGrade(control))
+  }
+  if (damage(s.dice) < hp) return
+  if (bag.includes('potion')) return 'healNow'
+  if (arrival < end && damage([]) < hp) {
+    if (bag.includes('void')) return 'clearNow'
+    const counter = counterAdvice(s, side)
+    if (counter) {
+      const slot = counter.slot
+      const entry = { side, slot, element: s.trays[side][slot] }
+      if (damage(projectLanding(s, s.dice, arrival, entry, 6)) < hp) return 'contest'
+    }
+  }
+  return 'danger'
+}
+
 // Assess only the visible board between throws. Advertise the next sample a
 // player can save a die for, without making promises about the rival's reserve.
-export function waitingAdvice(s: State, side: Side): State['dice'][number] | 'secure' | 'lost' | 'lastLead' | 'lastLoss' | 'late' | undefined {
+export function waitingAdvice(s: State, side: Side): State['dice'][number] | 'secure' | 'lost' | 'lastLead' | 'lastLoss' | 'late' | 'healNow' | 'clearNow' | 'contest' | 'danger' | undefined {
   if (
     s.phase !== 'play' ||
     s.rolling ||
-    s.queue.length ||
-    s.trays[side].length <= s.spent[side].length
+    s.queue.length
   )
     return
 
-  if (missesRound(s)) return 'late'
+  const hasDie = s.trays[side].length > s.spent[side].length
   const rival = side === 0 ? 1 : 0
   const end = (s.segment + 1) * segmentDuration
   const remaining = Math.ceil((end - s.elapsed) / 1000)
   const control = s.gems[s.segment].control
   const lead = control[side] - control[rival]
+  if (-lead > remaining) {
+    const survival = survivalAdvice(s, side, end)
+    if (survival) return survival
+  }
+  if (!hasDie) return
+  if (missesRound(s)) return 'late'
   // A fresh tray replaces every remaining die at reset. A decided final
   // gem can still change in purity, so never advise saving for the next one.
   if (lead > remaining) return end === roundDuration ? 'lastLead' : 'secure'

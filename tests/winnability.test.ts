@@ -14,8 +14,7 @@ function seeded(initial: number) {
   }
 }
 
-function simulatedPlayer(style: 'casual'|'veteran', rng: () => number) {
-  const reaction = style === 'casual' ? 1700 : 590
+function simulatedPlayer(style: 'casual'|'veteran', rng: () => number, reaction = style === 'casual' ? 1700 : 590) {
   let nextThrow = reaction
   let nextWager = 350
   return (s: State, step: number) => {
@@ -117,10 +116,10 @@ function assertLiveRules(s: State) {
   }
 }
 
-function duel(seed: number, difficulty: Difficulty, style: 'casual'|'veteran') {
+function duel(seed: number, difficulty: Difficulty, style: 'casual'|'veteran', reaction?: number) {
   const tableRng = seeded(seed * 23 + 5)
   const cpu = createCpu(difficulty, seeded(seed * 101 + 71))
-  const player = simulatedPlayer(style, seeded(seed * 71 + 29))
+  const player = simulatedPlayer(style, seeded(seed * 71 + 29), reaction)
   const s = createGame([defaultTray, defaultTray], tableRng, [['charm', 'potion'], ['charm', 'potion']])
   let wagers = 0
   for (let frame = 0; frame < 36_000; frame++) {
@@ -156,6 +155,14 @@ test('seeded complete knockouts remain winnable even on the strongest CPU', cont
   assert.ok(normal > hard + trials * .03)
   assert.ok(hard > 0 && hard <= trials * .225)
   assert.ok(veteran > hard + trials * .075 && veteran < trials)
+})
+
+test('Hard benchmark separates decision policy from throw interval', context => {
+  for (const [style, interval] of [['casual', 590], ['veteran', 1700]] as const) {
+    const matches = Array.from({ length: 120 }, (_, i) => duel(i + 1, 'hard', style, interval))
+    const wins = matches.filter(match => match.winner === 0).length
+    context.diagnostic(`Hard, ${style} at ${interval} ms: ${wins}/120 player wins.`)
+  }
 })
 
 test('Hard conserves a finite tray ahead and selects the legal immediate counter', () => {

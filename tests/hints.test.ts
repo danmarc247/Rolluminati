@@ -394,3 +394,46 @@ test('counter suggestions require a scoring opportunity but an actual throw stil
     }
   }
 })
+
+test('a lost gem still merits a counter if it can prevent knockout', () => {
+  for (const side of [0,1] as const) {
+    const s = createGame([defaultTray,defaultTray],six)
+    const rival = side === 0 ? 1 : 0
+    s.hp[side] = 18
+    act(s, rival, {type:'throw', slot:2}, six)
+    advance(s, 6200, six)
+    const before = structuredClone(s)
+    assert.equal(waitingAdvice(s, side),'contest')
+    assert.deepEqual(s,before)
+    const reply = counterAdvice(s, side)!
+    assert.equal(s.trays[side][reply.slot],'fire')
+    act(s,side,{type:'throw',slot:reply.slot},six)
+    advance(s,3800,six)
+    assert.equal(s.gems[0].winner,rival)
+    assert.ok(s.hp[side] > 0)
+    advance(before,3800,six)
+    assert.equal(before.winner,rival)
+  }
+})
+
+test('survival advice respects items, the Heal safeguard and exact arrival boundaries', () => {
+  const s = createGame([defaultTray,defaultTray],six)
+  s.hp[0] = 18
+  act(s,1,{type:'throw',slot:2},six)
+  advance(s,6200,six)
+  s.inventory[0] = ['feather']
+  assert.equal(waitingAdvice(s,0),'lost')
+  s.inventory[0] = []
+  s.gems[0].reward = 'heal'
+  assert.equal(waitingAdvice(s,0),'lost')
+  s.gems[0].reward = 'damage'
+  s.spent[0] = defaultTray.map((_,slot)=>slot)
+  s.inventory[0] = ['void','potion']
+  assert.equal(waitingAdvice(s,0),'healNow')
+  s.inventory[0] = ['void']
+  assert.equal(waitingAdvice(s,0),'clearNow')
+  advance(s,1499,six)
+  assert.equal(waitingAdvice(s,0),'clearNow')
+  advance(s,1,six)
+  assert.equal(waitingAdvice(s,0),'danger')
+})

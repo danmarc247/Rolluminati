@@ -1,6 +1,6 @@
 # Rolluminati V1 rules
 
-*Portraits from build 235 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 236 · Firefox · 390 × 844* <!-- portraits -->
 
 [Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
 
@@ -80,7 +80,7 @@ In **How to play → Counter an element**, tap any of the five rival elements to
 
 A landing die makes contact with the die beside it. Opposing dice at any adjacent boundary can apply one pip of damage in the direction of the matchup. The die that lands can therefore take the hit. An incoming die can also attack the enemy at the far end of a contiguous friendly chain of the same element. A different friendly element or Generic breaks the chain. Generic neither deals nor receives elemental damage.
 
-**Reading the glow.** With hints on, the glow marks the die about to lose a pip. Read the arrow from attacker to target. “Their Fire → your Grass −1” means your Grass loses one pip, even if it is still in the air.
+**Reading the glow.** With hints on, the glow marks a settled die about to lose a pip. For a die still in flight, the message previews the hit and the red −1 appears on landing. Read the arrow from attacker to target. “Their Fire → your Grass −1” means your Grass loses one pip, even if it is still in the air.
 
 **Matching dice.** If the same side has two dice of one element, match the number in the message to the badge on the die. The badges count dice in landing order across both sides. They update as older dice leave the zone.
 

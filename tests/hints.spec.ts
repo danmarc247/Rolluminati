@@ -211,7 +211,7 @@ test('a rival throw identifies the player die it will weaken before contact', as
   await expect(page.locator('.mine .counter-recipient')).toHaveCount(0)
 })
 
-test('an incoming weak die lights up on the correct side until landing', async ({page}) => {
+test('an incoming weak die retains its warning without lighting an empty landing spot', async ({page}) => {
   const six = () => .99
   const state = createGame([defaultTray,defaultTray],six)
   act(state, 1, {type:'throw', slot:1}, six)
@@ -226,10 +226,17 @@ test('an incoming weak die lights up on the correct side until landing', async (
   await expect(page.locator('.theirs .counter-recipient')).toHaveCount(0)
   const halo = page.locator('.mine .counter-recipient')
   await expect(halo).toBeInViewport()
-  expect(await halo.evaluate(node => getComputedStyle(node, '::after').boxShadow)).not.toBe('none')
+  for (const delay of [0, 250, 250]) {
+    if (delay) await page.clock.runFor(delay)
+    expect(await halo.evaluate(node => {
+      const css = getComputedStyle(node, '::after')
+      return [css.content, css.boxShadow, css.animationName]
+    })).toEqual(['none', 'none', 'none'])
+  }
   if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/incoming-'+test.info().project.name+'.png'})
-  await page.clock.runFor(800)
+  await page.clock.runFor(300)
   await expect(page.locator('.mine .landing')).toHaveAccessibleName('grass 5')
+  await expect(page.locator('.mine .landing .contact-loss')).toHaveCount(1)
   await expect(page.locator('.mine .landing')).not.toHaveAttribute('aria-details','opening-tip')
 })
 

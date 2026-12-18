@@ -177,8 +177,10 @@
   --halo-warm: #c1e6f4a8;
   --halo-haze: #8db4d870;
 }
+/* During a throw the landing box is stationary, while the mesh or
+   fallback face follows the arc. Never outline the empty destination. */
 .board .landing.silver-shield::after,
-.board .landing.counter-recipient::after,
+.board :where(.spot:not(.in-air)) > .landing.counter-recipient::after,
 .board .landing:has(.contact-loss)::after,
 .board .contact-origin {
   content: '';
@@ -194,7 +196,7 @@
   transition: box-shadow 2.4s var(--drift);
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.still) .board .landing:is(.counter-recipient, .silver-shield)::after {
+  html:not(.still) .board :where(.spot:not(.in-air)) > .landing:is(.counter-recipient, .silver-shield)::after {
     animation: counter-breathe 2.9s ease-in-out infinite;
   }
   html:not(.still) .board .landing:has(.contact-loss):not(.counter-recipient)::after {

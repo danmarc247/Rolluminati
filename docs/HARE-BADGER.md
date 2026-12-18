@@ -34,3 +34,18 @@ Both banks stay intact. The game skips zero-based takes 9 and 17 (a hard impact 
 ### How recordings rotate
 
 Each animal has its own listening history for the current session. Selection and combat share it across both palettes. With both banks available, an unrestricted preview skips the eight most recently used distinct takes. Gesture sounds first match the movement, then set aside recent matches while keeping at least half the remaining pool available. This lets a small gesture bank keep playing without falling back to an unsuitable sound. Cancelled downloads leave the history unchanged.
+
+### Short transient balance
+
+After the base trims above, each take has one additional static adjustment of at most 2 dB. This keeps the original distance between preview, passive and gesture levels. It leaves the animal’s attack and decay intact. No sample analysis was added to the browser.
+
+Run `npm run audio:balance` with FFmpeg installed. The [measurement script](../scripts/wildlife-mix.ts) decodes both formats at 48 kHz mono and measures the strongest 20 ms RMS window of each two-second cut after the base gain. It takes the louder encoding per take, finds the species median among eligible takes, and leaves levels within 1.5 dB of that median alone. After changing recordings, review the results and regenerate the [trim table](../src/wildlife-trim.ts) with `npm run audio:balance -- --write`.
+
+| Animal | Ogg spread before → after | MP3 spread before → after |
+|---|---|---|
+| Fox | 6.5 → 3.5 dB | 6.2 → 3.2 dB |
+| Raven | 10.1 → 7.6 dB | 10.1 → 7.7 dB |
+| Hare | 7.2 → 3.3 dB | 7.1 → 3.7 dB |
+| Badger | 8.1 → 4.6 dB | 8.0 → 4.7 dB |
+
+These figures compare the quietest and loudest short peaks within each species before the room filter and reverb. They do not measure perceived loudness in a live duel.

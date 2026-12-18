@@ -1,13 +1,20 @@
+import { wildlifeTrim } from './wildlife-trim'
+
 // Each bank contains ten separate two-second edits. The jaw and body
 // groups for the hare are documented in docs/HARE-BADGER.md.
 export type Accent = 'quiet' | 'marked'
 export type GestureCue = { accent: Accent; peakMs: number; active: () => boolean }
 
-export function wildlifeLevel(level: number, balance: number, animal?: number, take?: number): number {
+export function wildlifeBaseLevel(level: number, balance: number, animal?: number, take?: number): number {
   // Collar microphones make chewing unusually close. Soften sustained bites
   // and body knocks separately, after measuring the individual recording.
   const trim = animal !== 2 ? 0 : take === 8 || take === 10 || take === 13 ? -6 : -3
   return level * balance * 10 ** ((1.5 + trim) / 20)
+}
+
+export function wildlifeLevel(level: number, balance: number, animal?: number, take?: number) {
+  const db = animal === undefined || take === undefined ? 0 : wildlifeTrim[animal]?.[take] ?? 0
+  return wildlifeBaseLevel(level, balance, animal, take) * 10 ** (db / 20)
 }
 
 // Decode each Ogg sprite to mono float PCM at 48 kHz. Within each 2 s

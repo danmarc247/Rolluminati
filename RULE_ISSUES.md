@@ -1,6 +1,6 @@
 # Questions for Dillon
 
-*Portraits from build 239 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 240 · Firefox · 390 × 844* <!-- portraits -->
 
 [Current rules](RULES.md) · [Player guide](README.md#player-rulebook) · [Prototype comparison](docs/PARITY.md)
 

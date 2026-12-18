@@ -1,6 +1,7 @@
+import { wildlifeTrim } from '../src/wildlife-trim'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { WildlifeRotation, takesFor, takeShape, wildlifeShape, wildlifeLevel } from '../src/wildlife'
+import { WildlifeRotation, takesFor, takeShape, wildlifeShape, wildlifeBaseLevel, wildlifeLevel } from '../src/wildlife'
 
 const quiet = [
   [0, 2, 4, 5, 7, 8, 11, 14, 15, 17],
@@ -83,7 +84,7 @@ test('hare trims apply to preview, gestures and whispers without changing other 
     const base = wildlifeLevel(level, .91)
     for (const animal of [0,1,3]) assert.equal(wildlifeLevel(level, .91, animal, 8), base)
     for (const take of takesFor(2, 20)) {
-      const db = 20 * Math.log10(wildlifeLevel(level, .91, 2, take) / base)
+      const db = 20 * Math.log10(wildlifeBaseLevel(level, .91, 2, take) / base)
       assert.ok(Math.abs(db + ([8,10,13].includes(take) ? 6 : 3)) < .001)
     }
   }
@@ -138,4 +139,21 @@ test('each decoded wildlife bank is read once and preserves every gain and gestu
     }
     assert.equal(reads, 1)
   }
+})
+
+test('all calls retain their take-specific balance at every distance', () => {
+  for (const animal of [0,1,2,3]) {
+    assert.equal(wildlifeTrim[animal].length, 20)
+    for (const take of takesFor(animal, 20)) {
+      const trim = wildlifeTrim[animal][take]
+      assert.ok(Math.abs(trim) <= 2)
+      for (const level of [.46, .115, .14, .20]) {
+        const gain = wildlifeLevel(level, 1.27, animal, take)
+        assert.ok(gain > 0 && gain < 1)
+        const relative = gain / wildlifeBaseLevel(level, 1.27, animal, take)
+        assert.ok(Math.abs(20 * Math.log10(relative) - trim) < .001)
+      }
+    }
+  }
+  assert.ok(wildlifeLevel(.46, 1, 2, 2) < wildlifeLevel(.46, 1, 2, 6))
 })

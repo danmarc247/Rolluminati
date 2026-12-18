@@ -1,6 +1,6 @@
 import './hints.css'
 import { preferredCharm } from './charm-choice'
-import { counterAdvice, duplicateNumber, flightContact, flightShield, openingDie, usefulItem, voidSavesLead, waitingAdvice } from './hints'
+import { counterAdvice, duplicateNumber, flightContact, flightShield, leadLasts, openingDie, usefulItem, voidSavesLead, waitingAdvice } from './hints'
 import { prefs, motionReduced } from './preferences'
 import { segmentDuration, type Side, type State } from './types'
 
@@ -67,7 +67,8 @@ export class TableGuide {
     }
     const advice = rescue ? 'rescue' : active ? waitingAdvice(s, side) : undefined
     const counter = active && !advice ? counterAdvice(s, side) : undefined
-    const index = counter?.slot ?? (active && !advice ? openingDie(s, side) : undefined)
+    const hold = counter && leadLasts(s, side)
+    const index = hold ? undefined : counter?.slot ?? (active && !advice ? openingDie(s, side) : undefined)
     const next =
       index === undefined
         ? undefined
@@ -90,6 +91,7 @@ export class TableGuide {
     }
     const face = flight?.source.element ?? (index === undefined ? '' : s.trays[side][index])
     let message = advice ? waitMessages[advice] : ''
+    if (hold) message = `You lead. Keep ${capitalize(s.trays[side][counter.slot])} in reserve.`
     if (contact) message = `${capitalize(face)} ${contact.value === 1 ? 'removes' : 'counters'} ${capitalize(contact.element)}.`
     else if (next) message = `Try ${capitalize(face)} to start.`
     const number = contact ? duplicateNumber(s.dice, contact.id) : ''
@@ -121,7 +123,7 @@ export class TableGuide {
       this.note.classList.toggle('shield-fade', !!this.shieldUntil && this.shieldUntil - s.elapsed <= 260)
     const changed = this.message !== message
     this.message = message
-    this.note.classList.toggle('wait-note', Boolean(advice || this.shieldUntil))
+    this.note.classList.toggle('wait-note', Boolean(advice || hold || this.shieldUntil))
     if (this.suggested !== next || changed || this.marked?.disabled) {
       this.suggested = next
       this.alignHint()

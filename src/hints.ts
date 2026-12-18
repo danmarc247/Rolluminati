@@ -166,6 +166,25 @@ export function counterAdvice(s: State, side: Side) {
   }
 }
 
+// A legal counter can still waste a die. With no further throws, a
+// lead can shrink only on the first sample after one of our dice expires.
+// Check those boundaries, including simultaneous rival expiries.
+export function leadLasts(s: State, side: Side): boolean {
+  const end = (s.segment + 1) * segmentDuration
+  let margin = 0
+  for (const die of s.dice) {
+    margin += die.side === side ? die.value : -die.value
+    if (die.side !== side || die.expires >= end) continue
+    const next = (Math.floor(die.expires / 1000) + 1) * 1000
+    let after = 0
+    for (const other of s.dice) {
+      if (other.expires >= next) after += other.side === side ? other.value : -other.value
+    }
+    if (after <= 0) return false
+  }
+  return margin > 0
+}
+
 // Assess only the visible board between throws. Advertise the next sample a
 // player can save a die for, without making promises about the rival's reserve.
 export function waitingAdvice(s: State, side: Side): 'expiry' | 'secure' | 'lost' | 'lastLead' | 'lastLoss' | 'late' | undefined {

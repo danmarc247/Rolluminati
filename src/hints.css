@@ -266,7 +266,8 @@
     font-size: 15px;
   }
   .board .opening-note.wait-note {
-    padding-block: 1px;
+    bottom: 2px;
+    padding-block: 0;
     font-size: 14px;
   }
 }

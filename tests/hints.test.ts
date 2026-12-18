@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, act, advance } from '../src/engine'
 import { defaultTray, elements } from '../src/types'
-import { counterAdvice, flightContact, flightShield, missesRound, openingDie, usefulItem, voidSavesLead, waitingAdvice } from '../src/hints'
+import { counterAdvice, flightContact, flightShield, leadLasts, missesRound, openingDie, usefulItem, voidSavesLead, waitingAdvice } from '../src/hints'
 
 const six = () => 0.99
 const setup = () =>
@@ -322,4 +322,51 @@ test('Void forecast counts both remaining samples through an exact ninth-second 
   s.gems[5].control = [3, 3]
   assert.equal(voidSavesLead(s, 0), false)
   assert.equal(voidSavesLead(voidPosition(0, 57699), 0), false)
+})
+
+test('save the second Fire only while the visible lead lasts through the closing sample', () => {
+  for (const side of [0, 1] as const) {
+    const s = setup()
+    act(s, side === 0 ? 1 : 0, { type: 'throw', slot: 2 }, six)
+    advance(s, 2700, six)
+    act(s, side, { type: 'throw', slot: 1 }, six)
+    advance(s, 1300, six)
+    assert.equal(counterAdvice(s, side)?.slot, 5)
+    const snapshot = structuredClone(s)
+    assert.equal(leadLasts(s, side), true)
+    advance(snapshot, 6000, six)
+    assert.equal(snapshot.gems[0].control[side] - s.gems[0].control[side], 6)
+    s.dice[1].expires = 10000
+    assert.equal(leadLasts(s, side), true)
+    s.dice[1].expires = 9999
+    assert.equal(leadLasts(s, side), false)
+    s.dice[1].expires = 10500
+    s.dice[1].value = 5
+    assert.equal(leadLasts(s, side), false)
+  }
+})
+
+test('reserve advice agrees with the engine across overlapping expiry boundaries', () => {
+  const base = setup()
+  for (const [side, slot] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+    act(base, side, { type: 'throw', slot }, six)
+    advance(base, base.rolling!.duration, six)
+  }
+  assert.equal(base.dice.length, 4)
+  const boundaries = [4999, 5000, 5001, 6999, 7000, 9999, 10000, 11000]
+  for (const first of boundaries) for (const second of boundaries) {
+    for (const side of [0, 1] as const) {
+      const s = structuredClone(base)
+      const times = [first, second, 7000, 10000].sort((a, b) => a - b)
+      s.dice.forEach((die, i) => {
+        die.expires = times[i]
+        die.value = die.side === side ? 5 : 4
+      })
+      const prediction = leadLasts(s, side)
+      const before = s.gems[0].control[side]
+      const remaining = 10 - Math.floor(s.elapsed / 1000)
+      advance(s, 10000 - s.elapsed, six)
+      assert.equal(prediction, s.gems[0].control[side] - before === remaining, times.join(','))
+    }
+  }
 })

@@ -300,3 +300,22 @@ test('the live table swaps to the matching duel palette after its bridge', async
     night.file.split('.')[0],
   )
 })
+
+test('muting during daybreak shortens the departing piano even before the next track loads', async ({ page }) => {
+  await probe(page)
+  await page.locator('#settings').click()
+  await expect.poll(async () => !!select((await capture(page)).ramps, 'moonlight', 1)).toBe(true)
+  const before = (await capture(page)).ramps.length
+  // Issue both changes in one task, before the next media playing event.
+  await page.evaluate(async () => {
+    const path = '/src/sound.ts'
+    const { sound } = await import(path)
+    sound.setDay(true)
+    sound.setMusic(false)
+  })
+  const ramps = (await capture(page)).ramps.slice(before)
+  const departure = select(ramps, 'moonlight', 0)!
+  expect(departure.time - departure.scheduledAt).toBeCloseTo(.15, 2)
+  await expect.poll(async () => (await capture(page)).media.every(m => m.paused)).toBe(true)
+  expect(select((await capture(page)).ramps.slice(before), 'vesper-waltz', 1)).toBeUndefined()
+})

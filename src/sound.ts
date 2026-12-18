@@ -166,6 +166,7 @@ type MusicPlayer = {
   fade?: GainNode
   level?: GainNode
   stopTimer?: ReturnType<typeof setTimeout>
+  silentAt?: number
   roomNodes?: AudioNode[]
 }
 type AmbienceVoice = { source: AudioBufferSourceNode; gain: GainNode }
@@ -1483,13 +1484,13 @@ class Sound {
   private syncMusic(): void {
     if (!this.unlocked) return
     if (!this.musicEnabled || !this.audible()) {
-      if (this.activeTrack !== undefined) {
-        this.activeTrack = undefined
-        for (const player of this.players.values()) this.fadePlayer(player, 0, 0.15)
-      } else {
-        for (const player of this.players.values()) {
-          if (player.stopTimer === undefined && !player.media.paused) this.fadePlayer(player, 0, 0.15)
-        }
+      // During a theme change activeTrack is empty until the destination plays.
+      // Shorten any outstanding handoff, without extending an earlier fade.
+      this.activeTrack = undefined
+      const deadline = (this.context?.currentTime ?? 0) + 0.15
+      for (const player of this.players.values()) {
+        if (player.media.paused || (player.silentAt !== undefined && player.silentAt <= deadline)) continue
+        this.fadePlayer(player, 0, 0.15)
       }
       return
     }
@@ -1549,6 +1550,7 @@ class Sound {
   ): void {
     if (player.stopTimer !== undefined) clearTimeout(player.stopTimer)
     player.stopTimer = undefined
+    player.silentAt = undefined
     if (!player.fade || !this.context) {
       if (target === 0) {
         player.media.pause()
@@ -1572,9 +1574,11 @@ class Sound {
     }
     gain.linearRampToValueAtTime(target, now + end)
     if (target === 0 && !player.media.paused) {
+      player.silentAt = now + end
       player.stopTimer = setTimeout(
         () => {
           player.stopTimer = undefined
+          player.silentAt = undefined
           player.media.pause()
           if (
             Number.isFinite(player.media.duration) &&

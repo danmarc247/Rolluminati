@@ -186,14 +186,23 @@ test('settled gems identify both sides, a tie and neutral while the tray sorts i
     const tray = page.locator('.tray')
     await expect(tray).toBeVisible()
     if (width === 320) {
-      await expect(page.locator('.tray-track')).toBeVisible()
+      const rail = page.locator('.tray-track')
+      await expect(rail).toBeVisible()
+      await expect(rail).toHaveClass(/more-right/)
+      await expect(rail).not.toHaveClass(/more-left/)
       await tray.evaluate(node => { node.scrollLeft = node.scrollWidth })
       await expect(tray.locator('[data-slot="7"]')).toBeInViewport({ ratio: .95 })
       await expect(tray.locator('.away')).toHaveCount(0)
+      await expect(rail).toHaveClass(/more-left/)
+      await expect(rail).not.toHaveClass(/more-right/)
+      if (process.env.HAND_SHOTS) await page.screenshot({path:'.cache/end152-'+test.info().project.name+'.png'})
     }
     await sort.press('Enter')
+    await expect(sort).toHaveAccessibleName('Original dice order')
+    if (width === 320) await expect(page.locator('.tray-track')).toHaveClass(/more-right/)
     expect(await order()).toEqual(['0','6','1','5','2','7','3','4'])
     await sort.press('Enter')
+    await expect(sort).toHaveAccessibleName('Sort dice by element')
     expect(await order()).toEqual(original)
   }
   await sort.press('Enter')
@@ -296,3 +305,19 @@ test('a short tray swipe cannot spend a die or swallow the next tap', async ({ p
   await expect(die).toBeDisabled()
   await expect(tray.locator('.away')).toHaveCount(1)
 })
+
+for (const reduced of [true, false]) {
+  test('sorting keeps touch targets still and respects reduced motion ' + reduced, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' })
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openSaved(page, createGame([defaultTray, defaultTray], six))
+    const result = await page.locator('#sort-hand').evaluate(button => {
+      button.click()
+      button.click()
+      const slots = [...document.querySelectorAll('.tray .slot')]
+      const count = (node: Element) => node.getAnimations().filter(a => a.id === 'hand-sort').length
+      return slots.map(slot => [count(slot), count(slot.querySelector('.tile')!)])
+    })
+    expect(result).toEqual(Array(8).fill([0, reduced ? 0 : 1]))
+  })
+}

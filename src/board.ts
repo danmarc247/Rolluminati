@@ -186,10 +186,22 @@ export class Board {
     sort.onclick = () => {
       this.sorted = !this.sorted
       sort.setAttribute('aria-pressed', String(this.sorted))
+      sort.ariaLabel = this.sorted ? 'Original dice order' : 'Sort dice by element'
       sort.textContent = this.sorted ? 'Original' : 'Sort dice'
       this.orderHand()
       this.tray.scrollLeft = 0
-      this.guide.alignHint()
+      trace()
+      // Keep hit targets fixed while the enamel catches the light.
+      if (!motionReduced()) {
+        for (const [index, slot] of Array.from(this.tray.children).entries()) {
+          if (slot.classList.contains('away')) continue
+          const enamel = slot.querySelector('.tile')!
+          for (const animation of enamel.getAnimations())
+            if (animation.id === 'hand-sort') animation.cancel()
+          enamel.animate([{ translate: '0 2px', opacity: .68 }, { translate: '0 0', opacity: 1 }],
+            { id: 'hand-sort', duration: 230, delay: index * 16, easing: 'ease-out', fill: 'backwards' })
+        }
+      }
     }
     this.cpuSupply = this.surface.querySelector('.cpu-supply')
     this.tray = get('.tray', this.root)
@@ -201,6 +213,8 @@ export class Board {
       this.guide.alignHint()
       track.hidden = scrollWidth <= clientWidth
       if (track.hidden) return
+      track.classList.toggle('more-left', scrollLeft > 1)
+      track.classList.toggle('more-right', scrollWidth - clientWidth - scrollLeft > 1)
       thumb.style.width = 100 * clientWidth / scrollWidth + '%'
       thumb.style.transform = 'translateX(' + 100 * Math.max(0, Math.min(scrollWidth - clientWidth, scrollLeft)) / clientWidth + '%)'
     }

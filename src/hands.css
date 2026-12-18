@@ -144,3 +144,20 @@
   clip-path:inset(50%);
   white-space:nowrap;
 }
+
+/* Keep the scroll cues in the rail, clear of the dice and their labels. */
+.tray-track::before, .tray-track::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  width: 10px;
+  height: 9px;
+  background: linear-gradient(#a56a31, #fff2bb 45%, #ce9045);
+  clip-path: polygon(0 0, 100% 50%, 0 100%, 28% 50%);
+  opacity: 0;
+  transition: opacity .2s ease-out;
+  pointer-events: none;
+}
+.tray-track::before { left: 0; transform: scaleX(-1) }
+.tray-track::after { right: 0 }
+.tray-track.more-left::before, .tray-track.more-right::after { opacity: 1 }

@@ -226,6 +226,7 @@ function currentMood(portrait: HTMLElement) {
 }
 
 function foreground(portrait: HTMLElement) {
+  if (portrait.closest('.quick-pause')) return false
   const parent = portrait.parentElement
   if (parent?.matches('.faces, .atelier-portrait-image')) {
     const top = parent.matches('.top .faces, [data-top="true"] .atelier-portrait-image')
@@ -462,7 +463,7 @@ function observePortraits() {
       if (change.type === 'attributes') {
         if (
           change.target instanceof HTMLElement &&
-          change.target.matches('.portrait, .fighter, .atelier-portrait, #panel')
+          change.target.matches('.portrait, .fighter, .atelier-portrait, .board, #panel')
         )
           refresh = true
         continue

@@ -119,19 +119,19 @@ export class TableGuide {
         ? 'Fresh dice next round.'
         : `Keep ${capitalize(s.trays[side][counter.slot])} for a reply.`
     }
-    if (contact) message = `${capitalize(face)} ${contact.value === 1 ? 'removes' : 'counters'} ${capitalize(contact.element)}.`
-    else if (next) message = `Try ${capitalize(face)} to start.`
     const number = contact ? duplicateNumber(s.dice, contact.id) : ''
-    if (number && contact) {
-      message = `${capitalize(face)} → ${capitalize(contact.element)}${number} ${contact.value === 1 ? 'removed' : '−1'}.`
-    }
     if (flight && contact) {
       const owner = flight.source.side === side ? 'Your' : 'Their'
       const other = flight.source.side === side ? 'their' : 'your'
       const source = owner + ' ' + capitalize(face) + sourceNumber
       const target = other + ' ' + capitalize(contact.element) + number
       message = contact.value === 1 ? `${source} removes ${target}` : `${source} → ${target} −1`
-    }
+    } else if (contact) {
+      const target = capitalize(contact.element) + number
+      if (contact.value === 1) message = `${capitalize(face)} removes ${target}.`
+      else if (number) message = `${capitalize(face)} → ${target} −1.`
+      else message = `${capitalize(face)} counters ${target}.`
+    } else if (next) message = `Try ${capitalize(face)} to start.`
     // Keep the explanation readable after the glow ends. Use duel time so
     // pauses freeze the hold, and a new hint or throw takes priority.
     const previousShield = this.shield

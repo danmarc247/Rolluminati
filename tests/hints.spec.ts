@@ -970,3 +970,27 @@ test('wait advice lights only the rival clock that will give you the lead', asyn
   await expect(page.locator('.expiry-guide')).toHaveCount(0)
   await expect(page.locator('.theirs .spot.grass')).toHaveCount(1)
 })
+
+test('a one-pip duplicate stays a forecast until the counter lands', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const six = () => .99
+  const state = createGame([['ground','fire','grass','ground','fire','generic','grass','electric'], defaultTray], six)
+  for (const slot of [0,6]) {
+    const roll = slot === 0 ? six : () => 0
+    expect(act(state, 1, {type:'throw', slot}, roll)).toBe(true)
+    advance(state, state.rolling!.duration, roll)
+  }
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, state)
+  await page.clock.runFor(730)
+  const note = page.locator('#opening-tip')
+  await expect(note).toHaveText('Electric removes Water #2. Swipe left.')
+  await expect(page.locator('.theirs .counter-recipient')).toHaveAccessibleName('water 1')
+  expect(await note.evaluate(el => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))).toBeLessThan(1.1)
+  await page.locator('.tray [data-slot="7"]').press('Enter')
+  await page.clock.runFor(720)
+  await expect(note).toHaveText('Your Electric removes their Water #2')
+  await page.clock.runFor(780)
+  await expect(page.locator('#flash')).toHaveText('Your Electric removed their Water')
+  await expect(page.locator('.theirs .landing')).toHaveAccessibleName('water 6')
+})

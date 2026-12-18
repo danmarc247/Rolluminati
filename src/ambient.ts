@@ -156,6 +156,13 @@ function vessel(ctx: Ink, x: number, y: number, t: number, fade: number, wide: b
 
 /** The two illustrations have different eclipse shapes in screen space.
  * Work on a unit disc so the entire corona follows the printed limb. */
+// Only the tips bend. Keep each root and the stream beneath it fixed
+// in the rotating corona's coordinates.
+const filaments = Array.from({ length: 24 }, (_, i) => {
+  const root = (i * tau) / 24 + Math.sin(i * 3.13) * 0.046
+  return { root, c: Math.cos(root), s: Math.sin(root), stream: Math.max(0, Math.cos(root * 2 - 0.64)) }
+})
+
 function eclipse(ctx: Ink, t: number, fade: number, phone: boolean) {
   const [x, y, rx, ry] = phone ? [191.6, 218.3, 20.8, 20.85] : [104.55, 169.5, 12.9, 44]
   ctx.save()
@@ -204,20 +211,18 @@ function eclipse(ctx: Ink, t: number, fade: number, phone: boolean) {
   ctx.restore()
   ctx.rotate(orbit)
   // Long filament tips drift out of phase. The hot knots follow the rim.
-  for (let i = 0; i < 24; i++) {
-    const root = (i * tau) / 24 + Math.sin(i * 3.13) * 0.046
+  for (let i = 0; i < filaments.length; i++) {
+    const { root, c, s, stream } = filaments[i]
     const twist = Math.sin(t * 0.4 + i * 1.71) * 0.09
-    const stream = Math.max(0, Math.cos(root * 2 - 0.64))
     const reach = 1.23 + bloom * 0.21 + stream * 0.34 + Math.sin(t * 0.48 + i * 3.1) * 0.054
-    const c = Math.cos(root)
-    const s = Math.sin(root)
     const ex = Math.cos(root + twist) * reach
     const ey = Math.sin(root + twist) * reach
     const strength = (0.075 + light * 0.115 + stream * 0.17 + Math.sin(t * 0.61 + i * 1.23) * 0.042) * fade
     const plume = ctx.createLinearGradient(c, s, ex, ey)
     plume.addColorStop(0, 'transparent')
-    plume.addColorStop(0.17, `rgba(255, 197, 128, ${strength * 1.5})`)
-    plume.addColorStop(0.52, `rgba(238, 134, 54, ${strength})`)
+    ctx.globalAlpha = strength * 1.5
+    plume.addColorStop(0.17, '#ffc580')
+    plume.addColorStop(0.52, '#ee8636aa')
     plume.addColorStop(1, 'transparent')
     ctx.strokeStyle = plume
     ctx.lineWidth = i % 4 === 0 ? 0.052 : 0.027
@@ -227,6 +232,7 @@ function eclipse(ctx: Ink, t: number, fade: number, phone: boolean) {
     ctx.stroke()
   }
 
+  ctx.globalAlpha = 1
   for (let i = 0; i < 4; i++) {
     const phase = i * 1.58 + 0.2
     const pulse = 0.55 + Math.sin(t * 0.7 + phase * 1.7) * 0.2
@@ -298,7 +304,8 @@ function lake(ctx: Ink, t: number, fade: number) {
     const spread = 4 + wave * 10 + i * 0.75
     const reflection = ctx.createLinearGradient(x - spread, 0, x + spread, 0)
     reflection.addColorStop(0, 'transparent')
-    reflection.addColorStop(0.46, `rgba(255, 243, 181, ${Math.sin(wave * Math.PI) ** 2 * fade * 0.44})`)
+    ctx.globalAlpha = Math.sin(wave * Math.PI) ** 2 * fade * 0.44
+    reflection.addColorStop(0.46, '#fff3b5')
     reflection.addColorStop(1, 'transparent')
     ctx.strokeStyle = reflection
     ctx.lineWidth = 0.8 + wave * 0.39

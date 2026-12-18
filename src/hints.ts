@@ -2,6 +2,16 @@ import type { Item, Side, State } from './types'
 import { boardLimit, roundDuration, segmentDuration, standardRollDuration } from './types'
 import { beats, counterTarget, gemDamage, gemGrade, queueFull, scores } from './engine'
 
+// Roll numbers follow the visible field, even when the forecast has
+// already excluded dice that will expire before landing.
+export function duplicateNumber(dice: State['dice'], id: number | null): string {
+  if (id === null) return ''
+  const index = dice.findIndex(die => die.id === id)
+  const target = dice[index]
+  return target && dice.some(die => die.id !== id && die.side === target.side && die.element === target.element)
+    ? ' #' + (index + 1) : ''
+}
+
 // Advice is read-only. No unrevealed roll, CPU plan or random draw is used.
 export function openingDie(s: State, side: Side): number | undefined {
   if (

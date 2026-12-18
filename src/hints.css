@@ -300,7 +300,7 @@
 }
 
 /* Lift the roll number with its target, keeping the pips unobstructed. */
-.board .spot:not(:only-child):has(.counter-recipient)::before {
+.board .spot:not(:only-child):has(.counter-recipient, .contact-loss)::before {
   color: #fff9db;
   background: #193736;
   border-radius: 50%;

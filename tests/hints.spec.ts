@@ -630,6 +630,8 @@ test('two matching enemy dice identify the numbered target on a narrow phone', a
     act(state, 1, { type: 'throw', slot }, six)
     advance(state, state.rolling!.duration, six)
   }
+  // The earlier copy leaves during the result, after the second die is hit.
+  state.dice[0].expires = state.elapsed + 2650
   state.spent[1] = defaultTray.map((_, i) => i)
   await resumeCounter(page, state)
   await page.clock.runFor(730)
@@ -644,5 +646,12 @@ test('two matching enemy dice identify the numbered target on a narrow phone', a
   await expect(target).toHaveAttribute('data-order', '2')
   await page.clock.runFor(780)
   await expect(page.locator('.theirs .landing').first()).toHaveAccessibleName('grass 6')
+  await expect(page.locator('#flash')).toHaveText('Your Fire → their Grass #2 · 6→5')
+  await page.clock.runFor(200)
+  await expect(page.locator('#flash')).toHaveCSS('opacity', '1')
+  if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/impact-'+test.info().project.name+'.png'})
   await expect(page.locator('.theirs .landing').last()).toHaveAccessibleName('grass 5')
+  await page.clock.runFor(520)
+  await expect(page.locator('.theirs .landing')).toHaveCount(1)
+  await expect(page.locator('#flash')).toHaveText('Your Fire → their Grass 6→5')
 })

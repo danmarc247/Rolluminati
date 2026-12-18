@@ -1,6 +1,6 @@
 import { guardTraySwipes } from './tray-touch'
 import { gemOwner } from './recap'
-import { missesRound } from './hints'
+import { duplicateNumber, missesRound } from './hints'
 import { TableGuide } from './guide'
 import type { Action, Die, GameEvent, Pair, Side, State } from './types'
 import { elements, flightDuration } from './types'
@@ -80,6 +80,7 @@ export class Board {
   private handLocked = true
   private traySlots: number[] = []
   private flashTimer = 0
+  private numberedHit?: { id: number; prefix: string; change: string }
   private leadTimer = 0
   private leadSign = 0
   private quietUntil = 0
@@ -361,11 +362,12 @@ export class Board {
     clearTimeout(this.flashTimer)
     clearTimeout(this.leadTimer)
   }
-  private event(e: GameEvent) {
+  private event(e: GameEvent, dice: State['dice']) {
     const local = e.side === this.me
     const name = local ? 'You' : this.remoteName
     const say = (text: string) => {
       const flash = this.flashes
+      this.numberedHit = undefined
       flash.classList.remove('exchange')
       write(flash, text)
       this.flashAnimation?.cancel()
@@ -462,9 +464,12 @@ export class Board {
           const title = (element: string) => element[0].toUpperCase() + element.slice(1)
           const source = (local ? 'Your ' : 'Their ') + title(from)
           const target = (local ? 'their ' : 'your ') + title(to)
-          say(e.amount === 0
-            ? `${source} removed ${target}`
-            : `${source} → ${target}  ${e.amount + 1}→${e.amount}`)
+          const id = e.contact.target
+          const number = duplicateNumber(dice, id)
+          const prefix = `${source} → ${target}`
+          const change = `  ${e.amount + 1}→${e.amount}`
+          say(e.amount === 0 ? `${source} removed ${target}` : prefix + (number && number + ' ·') + change)
+          if (number) this.numberedHit = { id, prefix, change }
           this.flashes.classList.add('exchange')
         } else say((local ? 'Counter' : 'Countered') + ' · −1 pip')
         break
@@ -692,7 +697,7 @@ export class Board {
     if (this.lastEvent !== undefined) {
       for (const event of s.events) {
         if (event.id <= this.lastEvent) continue
-        this.event(event)
+        this.event(event, s.dice)
         if (event.kind === 'counter' && event.contact) contacts.push(event.contact)
         if (event.kind === 'segment') settledGem = event.amount
         if (event.kind === 'roll') finalFace = event.amount
@@ -883,6 +888,14 @@ export class Board {
       flightId
     if (signature !== this.signature) {
       this.signature = signature
+      // An older die can expire while the receipt is still fading.
+      // Keep its number in sync without starting the animation again.
+      if (this.numberedHit) {
+        const { id, prefix, change } = this.numberedHit
+        const number = duplicateNumber(s.dice, id)
+        write(this.flashes, prefix + (number && number + ' ·') + change)
+        if (!number) this.numberedHit = undefined
+      }
       if (roll?.rolled != null && roll.element !== 'void') {
         const flying: Die = {
           id: flightId,

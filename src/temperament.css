@@ -13,7 +13,7 @@
   html:not(.still) :is(.fighter, .atelier-portrait)[data-temper="desperate"] .portrait-pose { translate: 0 3%; scale: 1.04 }
   html:not(.still) :is(.fighter, .atelier-portrait)[data-temper] .portrait:not([data-moving]) .portrait-turn { animation-play-state: paused }
   /* Hold the recoil for a beat as the laughing print fades away. */
-  html:not(.still) .fighter[data-temper="startled"] .portrait-turn {
+  html:not(.still) :is(.fighter, .atelier-portrait)[data-temper="startled"] .portrait-turn {
     animation: broken-laugh 1160ms cubic-bezier(.3,0,.24,1) both;
   }
   html:not(.still) :is(.fighter, .atelier-portrait)[data-temper="frustrated"] .portrait-turn { animation: bristle 2.7s steps(4) infinite }

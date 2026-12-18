@@ -248,6 +248,8 @@ test('a change of temper passes through half-light and keeps the last requested 
   await fox.scrollIntoViewIfNeeded()
   const blend = await fox.evaluate((button: HTMLElement) => {
     button.click()
+    button.click()
+    button.click()
     const stack = button.querySelectorAll<HTMLElement>('.portrait')
     const clock = stack[1].getAnimations().find((a) => a.id === 'expression-change')!
     const duration = Number(clock.effect!.getTiming().duration)
@@ -255,8 +257,7 @@ test('a change of temper passes through half-light and keeps the last requested 
     clock.currentTime = duration / 2
     const intermediate = Number(getComputedStyle(stack[1]).opacity)
     const eyes = stack[1].querySelector('.portrait-night .portrait-eye')!.getAnimations().length
-    button.click()
-    button.click()
+    for (let i = 0; i < 4; i++) button.click()
     const faces = Array.from(stack, (layer) => layer.dataset.face)
     clock.finish()
     return { duration, intermediate, eyes, faces }
@@ -409,4 +410,31 @@ test('a late Fire counter interrupts the laugh with a single recoil', async ({ p
   await expect(recoil).toHaveCSS('animation-iteration-count', '1')
   await page.clock.runFor(1300)
   await expect(fighter).not.toHaveAttribute('data-temper', 'startled')
+})
+
+test('Feather closes both prints before the rise and releases them on the next study', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#atelier')
+  const fox = page.locator('.atelier-portrait').first()
+  await fox.scrollIntoViewIfNeeded()
+  const result = await fox.evaluate((card: HTMLElement) => {
+    for (let i = 0; i < 8; i++) card.click()
+    const active = () => card.getAnimations({ subtree: true }).filter(a => a.id.startsWith('feather-'))
+    const rises = active().filter(a => a.id === 'feather-rise')
+    const lids = active().filter(a => a.id === 'feather-blink')
+    const samples = [.4, .66].map(phase => {
+      for (const motion of active()) {
+        motion.pause()
+        motion.currentTime = 1540 * phase
+      }
+      return getComputedStyle(card.querySelector('.portrait-eye')!).scale
+    })
+    card.click()
+    return { counts: [rises.length, lids.length], samples, remaining: active().length }
+  })
+  expect(result.counts).toEqual([2, 4])
+  expect(result.samples[0]).toContain('0.06')
+  expect(result.samples[1]).toContain('1.18')
+  expect(result.remaining).toBe(0)
+  await expect(fox).toHaveAttribute('data-temper', 'composed')
 })

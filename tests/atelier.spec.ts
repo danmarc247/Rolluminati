@@ -91,6 +91,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 1366, height: 850 
     await fox.press('Enter')
     await fox.press('Enter')
     await fox.press('Enter')
+    await fox.press('Enter')
     await expect(fox.locator('.portrait[aria-hidden="false"]')).toHaveAttribute('data-face', '3')
     await expect(fox).toHaveAccessibleName('Renard, desperate. Change expression')
 
@@ -129,7 +130,7 @@ test('all four studies cycle through combat poses without moving the portrait gr
     const start = await offset()
     for (let i=0; i<4; i++) {
       const card = cards.nth(i)
-      for (const mood of ['thoughtful','smug','frenzy','frustrated','composed','desperate','composed']) {
+      for (const mood of ['thoughtful','smug','frenzy','startled','frustrated','composed','desperate','revived','composed']) {
         await card.press('Enter')
         await expect(card).toHaveAttribute('data-temper',mood)
         expect(await offset()).toBe(start)
@@ -138,12 +139,12 @@ test('all four studies cycle through combat poses without moving the portrait gr
     }
     await expect(cards.locator('small')).toHaveText(['Idle','Idle','Idle','Idle'])
     if (process.env.DOC_SHOTS && test.info().project.name === 'firefox') {
-      for (const [i, steps] of [2,3,1,6].entries()) {
+      for (const [i, steps] of [2,3,1,7].entries()) {
         for (let n=0;n<steps;n++) await cards.nth(i).press('Enter')
       }
       await page.locator('.atelier-portraits').evaluate(el=>el.scrollIntoView({block:'center'}))
       await page.screenshot({path:capturePath('docs/screens/study-'+(day?'day':'night')+'.png'),animations:'disabled'})
-      for (const [i, steps] of [5,4,6,1].entries()) {
+      for (const [i, steps] of [7,6,8,2].entries()) {
         for (let n=0;n<steps;n++) await cards.nth(i).press('Enter')
       }
     }

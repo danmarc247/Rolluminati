@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 257 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 258 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -406,7 +406,7 @@ stateDiagram-v2
 
 ### Reading a performance
 
-Open **Art gallery → Portrait study** and tap any animal to cycle its performance independently. Switch the light to compare the same poses. These studies share four painted faces, with posture and timing distinguishing the seven examples. Desperation can appear while a duelist is still in the fight.
+Open **Art gallery → Portrait study** and tap any animal to cycle its performance independently. Switch the light to compare the same poses. These studies share four painted faces, with posture and timing distinguishing the nine examples. A sudden reversal interrupts the laugh. The Feather study shows the fall, stillness and return to 10 HP. Desperation can appear while a duelist is still in the fight.
 
 | Candlelight | Daylight |
 |---|---|

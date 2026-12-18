@@ -178,3 +178,35 @@ export function react(holder: HTMLElement, beat: keyof typeof beats) {
     arm.id = `sitter-${beat}-${i}`
   }
 }
+
+// Both prints follow the same collapse through a face or lighting change.
+const revivals = new WeakMap<HTMLElement, Animation[]>()
+export function revivePortrait(holder: HTMLElement, play = true) {
+  revivals.get(holder)?.forEach(animation => animation.cancel())
+  revivals.delete(holder)
+  if (!play || !canMove()) return
+  const motions: Animation[] = []
+  const timing = { duration: 1540 }
+  for (const layer of holder.querySelectorAll<HTMLElement>('.portrait-pose')) {
+    motions.push(layer.animate([
+      { easing: 'ease-in-out', translate: '0 0', rotate: '0deg' },
+      { easing: 'ease-in-out', translate: '0 9%', rotate: '8deg', offset: .26 },
+      { easing: 'ease-in-out', translate: '0 9%', rotate: '8deg', offset: .61 },
+      { easing: 'ease-in-out', translate: '0 -4%', rotate: '-3deg', offset: .76 },
+      { easing: 'ease-in-out', translate: '0 0', rotate: '0deg' },
+    ], { ...timing, id: 'feather-rise', composite: 'add' }))
+    for (const eye of layer.querySelectorAll<HTMLElement>('.portrait-eye')) {
+      motions.push(eye.animate([
+        { easing: 'ease-in-out', scale: '1 1' },
+        { easing: 'ease-in-out', scale: '1 .06', offset: .24 },
+        { easing: 'ease-in-out', scale: '1 .06', offset: .56 },
+        { easing: 'ease-in-out', scale: '1 1.18', offset: .66 },
+        { easing: 'ease-in-out', scale: '1 1' },
+      ], { ...timing, id: 'feather-blink' }))
+    }
+  }
+  revivals.set(holder, motions)
+  Promise.allSettled(motions.map(motion => motion.finished)).then(() => {
+    if (revivals.get(holder) === motions) revivals.delete(holder)
+  })
+}

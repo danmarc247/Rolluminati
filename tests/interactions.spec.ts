@@ -87,8 +87,10 @@ test('the Atelier navigates five covers with arrow keys and exposes portrait exp
 
   const portrait = page.locator('.atelier-portrait').first()
   await expect(portrait).toHaveAccessibleName(/idle/i)
-  await portrait.press('Enter')
-  await expect(portrait).toHaveAccessibleName(/maniacal/i)
+  for (const pose of ['thoughtful', 'smug', 'maniacal', 'startled', 'frustrated']) {
+    await portrait.press('Enter')
+    await expect(portrait).toHaveAccessibleName(new RegExp(pose, 'i'))
+  }
   await portrait.press('Space')
   await expect(portrait).toHaveAccessibleName(/hurt/i)
   await page.keyboard.press('Escape')

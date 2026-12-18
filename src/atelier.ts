@@ -2,7 +2,7 @@ import { lightProof } from './ambient'
 import { decodePlate } from './plate'
 import { mountIvory } from './ivory'
 import { fleuron, icon, names, portrait } from './art'
-import { expression, veil } from './expression'
+import { expression, revivePortrait, veil } from './expression'
 import { motionReduced, prefs, save } from './preferences'
 import { sound } from './sound'
 import { elements } from './types'
@@ -28,9 +28,11 @@ const studies = [
   ['Thoughtful', 'thoughtful', 0, 'A strong opposing roll gives the duelist pause.'],
   ['Smug', 'smug', 0, 'A well-timed counter brings a flash of confidence.'],
   ['Maniacal', 'frenzy', 1, 'A long, uncontested lead turns confidence into delight.'],
+  ['Startled', 'startled', 0, 'A sudden reversal cuts the laughter short.'],
   ['Frustrated', 'frustrated', 0, 'Repeated low rolls or counters test the duelist’s patience.'],
   ['Hurt', 'composed', 2, 'A heavy hit leaves its mark.'],
   ['Desperate', 'desperate', 3, 'Below 26 HP, the duelist still has a chance to recover.'],
+  ['Revived', 'revived', 0, 'A Feather brings the duelist back with 10 HP.'],
 ] as const
 const portraitLayer = (animal: number) =>
   portrait(animal)
@@ -248,8 +250,10 @@ export function atelier(
   function changeFace(button: HTMLElement, animal: number) {
     const next = (Number(button.dataset.faceIndex) + 1) % studies.length
     const [label, temper, face, note] = studies[next]
+    if (button.dataset.temper === 'revived') revivePortrait(button, false)
     button.dataset.temper = temper
     expression(button, face)
+    if (temper === 'revived') revivePortrait(button)
     write(get('.study-note', root), names[animal] + ' · ' + note)
     button.dataset.faceIndex = String(next)
     write(get('small', button), label)

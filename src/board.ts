@@ -12,7 +12,7 @@ import { pipFace, icon, names, muteStroke, portrait, rewardName, tile } from './
 import { get, many, on, stage, write } from './ui'
 import { inscribe, interruptInscription, scatter } from './lettering'
 import { typeOn } from './type-on'
-import { expression, react, veil } from './expression'
+import { expression, react, revivePortrait, veil } from './expression'
 import { portraitImpact } from './impact'
 import { sound } from './sound'
 import { motionReduced, prefs, save } from './preferences'
@@ -453,15 +453,7 @@ export class Board {
         react(actor, 'claim')
         react(opponent, 'answer')
       }
-      if (e.item === 'feather' && e.kind === 'item' && !motionReduced()) {
-        for (const layer of many('.portrait-pose', actor)) layer.animate([
-          { translate: '0 0', rotate: '0deg' },
-          { translate: '0 9%', rotate: '8deg', offset: .26 },
-          { translate: '0 9%', rotate: '8deg', offset: .61 },
-          { translate: '0 -4%', rotate: '-3deg', offset: .76 },
-          { translate: '0 0', rotate: '0deg' },
-        ], { duration: 1540, easing: 'ease-in-out', composite: 'add' })
-      }
+      if (e.item === 'feather' && e.kind === 'item') revivePortrait(actor)
       const restored = e.kind === 'heal' || (e.kind === 'item' && e.item === 'potion')
       if (restored || e.kind === 'prize') react(actor, 'heal')
       if (restored && e.amount) this.showRecovery(actor, e.amount)

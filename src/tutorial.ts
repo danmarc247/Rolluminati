@@ -76,12 +76,33 @@ function throwWells(rolls: number[] = []) {
 
 export function tutorial(back: () => void, play: () => void): void {
   let lesson = 0
-  let timer: number | undefined
+  let cancelLesson: (() => void) | undefined
   let game: State = fresh()
 
   function stopTimer() {
-    window.clearInterval(timer)
-    timer = undefined
+    cancelLesson?.()
+    cancelLesson = undefined
+  }
+
+  // A phone interruption should never skip a roll. On return, leave the
+  // current pose visible for a full beat before the next change.
+  function runLesson(anchor: HTMLElement, delay: number, step: () => void) {
+    stopTimer()
+    let timer: number | undefined
+    const tick = () => {
+      if (!panel.open || !anchor.isConnected) return stopTimer()
+      if (!document.hidden) step()
+    }
+    const sync = () => {
+      window.clearInterval(timer)
+      if (!document.hidden) timer = window.setInterval(tick, delay)
+    }
+    cancelLesson = () => {
+      document.removeEventListener('visibilitychange', sync)
+      window.clearInterval(timer)
+    }
+    document.addEventListener('visibilitychange', sync)
+    sync()
   }
 
   function exit() {
@@ -337,8 +358,7 @@ export function tutorial(back: () => void, play: () => void): void {
       write(get('.practice-count strong', panel), remaining())
       write(status, throwExtra ? 'Fire is rolling. Watch the silver 5.' : 'Watch the silver 5. Your Grass die will outlast it.')
       let seconds = 0
-      timer = window.setInterval(() => {
-        if (!status.isConnected || !panel.open) return stopTimer()
+      runLesson(status, 540, () => {
         advance(game, 1000, low)
         showSample()
         if (++seconds === 1) {
@@ -360,7 +380,7 @@ export function tutorial(back: () => void, play: () => void): void {
         )
         on('#tutorial-retry', timingLesson, panel)
         next()
-      }, 540)
+      })
     }
     on('#tutorial-wait', () => choose(false), panel)
     on('#tutorial-extra', () => choose(true), panel)
@@ -390,8 +410,7 @@ export function tutorial(back: () => void, play: () => void): void {
         const progress = get('#tutorial-control', panel)
         const [seconds, hp] = panel.querySelectorAll<HTMLElement>('.practice-score b')
         write(get('.tutorial-result', panel), 'Each light is one second won. Damage waits until the gem settles.')
-        timer = window.setInterval(() => {
-          if (!panel.open || !progress.isConnected) return stopTimer()
+        runLesson(progress, 240, () => {
           advance(game, 1000, six)
           const controlled = game.gems[0].control[0]
           write(seconds, controlled + 's')
@@ -421,7 +440,7 @@ export function tutorial(back: () => void, play: () => void): void {
             'next',
           )
           next()
-        }, 240)
+        })
       },
       panel,
     )
@@ -487,8 +506,7 @@ export function tutorial(back: () => void, play: () => void): void {
       get('.tutorial-actions', panel).replaceChildren()
       const faces = success ? (bank ? [4, 3] : [4, 6]) : [2, 2, 2]
       let step = 0
-      timer = window.setInterval(() => {
-        if (!status.isConnected || !panel.open) return stopTimer()
+      runLesson(status, 780, () => {
         const value = faces[step++]
         if (!act(game, 1, { type: 'roll' }, () => (value - .5) / 6)) return stopTimer()
         sound.cue('throw', .65)
@@ -510,7 +528,7 @@ export function tutorial(back: () => void, play: () => void): void {
         sound.accent('stolen', .72)
         const outcome = bank ? `rolled ${total}` : `hit ${total} exactly`
         finish(`${why} Raven ${outcome} and stole the ${prizes[wager.prize]}. Neither duelist lost HP.`)
-      }, 780)
+      })
     }
 
     function practiceSteal() {

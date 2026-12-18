@@ -125,7 +125,7 @@ Every accepted throw spends its slot for the round, even if the die is removed o
 
 ### Roll and Counter
 
-**Read the table.** Your items sit above your dice at the bottom left. On a portrait phone, swipe across the tray to see more dice. **Sort dice** brings unused dice to the front, grouped by element. Each throw leaves its slot in place. **Original** restores your chosen order. In solo play the upper right shows the CPU’s remaining dice, followed by its items. A die leaves that row as soon as the CPU commits it. Private hands stay hidden.
+**Read the table.** Your items sit above your dice at the bottom left. On a portrait phone, swipe across the tray to see more dice. **Sort dice** brings unused dice to the front, grouped by element. In solo play it groups the CPU’s remaining dice in the same order so you can compare hands. Each throw leaves your other dice in place. **Original** restores both orders. In solo play the upper right shows the CPU’s remaining dice, followed by its items. A die leaves that row as soon as the CPU commits it. Private hands stay hidden.
 
 Each settled gem shows **You**, **CPU** (or **Rival**), **Tie**, or **–** for no control. The percentage under a won gem shows how long its winner led. A stolen wager changes who gets the item. The gem still records who controlled the segment.
 

@@ -164,7 +164,7 @@ test('private rooms omit the CPU reserve for both seats', async ({ page, context
   }
 })
 
-test('settled gems identify both sides, a tie and neutral while the tray sorts independently', async ({page})=>{
+test('settled gems identify both sides, a tie and neutral while both visible hands sort together', async ({page})=>{
   const state = createGame([defaultTray,defaultTray],six,[['potion','charm'],['void','feather']])
   for(const control of [[6,3],[2,5],[4,4],[0,0]] as const) {
     state.gems[state.segment].control=[...control]
@@ -176,7 +176,9 @@ test('settled gems identify both sides, a tie and neutral while the tray sorts i
   await expect(page.locator('.gem-count')).toHaveText(['1 gem', '1 gem'])
   const sort=page.locator('#sort-hand')
   const order=()=>page.locator('.tray .slot').evaluateAll(nodes=>nodes.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(n=>n.getAttribute('data-slot')))
+  const reserveOrder = () => supply(page).locator('.tile').evaluateAll(nodes => nodes.map(n => n.classList[1]))
   const original=await order()
+  expect(await reserveOrder()).toEqual(defaultTray)
   for (const [width,height] of [[320,568],[390,844],[430,932]]) {
     await page.setViewportSize({width,height})
     await page.clock.runFor(250)
@@ -200,10 +202,16 @@ test('settled gems identify both sides, a tie and neutral while the tray sorts i
     await sort.press('Enter')
     await expect(sort).toHaveAccessibleName('Original dice order')
     if (width === 320) await expect(page.locator('.tray-track')).toHaveClass(/more-right/)
+    expect(await reserveOrder()).toEqual(['water','water','fire','fire','grass','grass','ground','electric'])
+    if (process.env.HAND_SHOTS) {
+      await page.locator('.tray').evaluate(row => row.getAnimations({subtree:true}).filter(a => a.id === 'hand-sort').forEach(a => a.finish()))
+      await page.screenshot({path: '.cache/sorted-' + width + '-' + test.info().project.name + '.png'})
+    }
     expect(await order()).toEqual(['0','6','1','5','2','7','3','4'])
     await sort.press('Enter')
     await expect(sort).toHaveAccessibleName('Sort dice by element')
     expect(await order()).toEqual(original)
+    expect(await reserveOrder()).toEqual(defaultTray)
   }
   await sort.press('Enter')
   const dice = page.locator('.tray .slot')

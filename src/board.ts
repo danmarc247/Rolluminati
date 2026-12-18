@@ -202,6 +202,7 @@ export class Board {
       // newly dealt button should get the staggered face and caption.
       for (const slot of this.slots) slot.dataset.seated = ''
       this.orderHand()
+      this.renderSupply()
       this.tray.scrollLeft = 0
       trace()
       // Keep hit targets fixed while the enamel catches the light.
@@ -810,14 +811,7 @@ export class Board {
     if (this.cpuSupply && (!sameList(this.supplySpent, s.spent[enemy]) || !sameList(this.supplyTray, s.trays[enemy]))) {
       this.supplyTray = s.trays[enemy].slice()
       this.supplySpent = s.spent[enemy].slice()
-      const ready = this.supplyTray.filter((_, slot) => !this.supplySpent.includes(slot))
-      this.cpuSupply.hidden = !ready.length
-      const label = `CPU reserve, ${ready.length} ${ready.length === 1 ? 'die' : 'dice'}: ${ready.join(', ')}`
-      this.cpuSupply.ariaLabel = ready.length ? label : null
-      this.cpuSupply.title = ready.length ? label : ''
-      this.cpuSupply.innerHTML = ready.length
-        ? `<span class="reserve-label" aria-hidden="true">CPU <b>${ready.length} left</b></span>${ready.map(tile).join('')}`
-        : ''
+      this.renderSupply()
     }
     const redealt = this.localRound !== s.round || !sameList(this.localTray, s.trays[mine])
     if (redealt) {
@@ -1036,6 +1030,19 @@ export class Board {
       target.prepend(result)
     }
   }
+  private renderSupply() {
+    if (!this.cpuSupply) return
+    const ready = this.supplyTray.filter((_, slot) => !this.supplySpent.includes(slot))
+    if (this.sorted) ready.sort((a, b) => elements.indexOf(a) - elements.indexOf(b))
+    this.cpuSupply.hidden = !ready.length
+    const label = `CPU reserve, ${ready.length} ${ready.length === 1 ? 'die' : 'dice'}: ${ready.join(', ')}`
+    this.cpuSupply.ariaLabel = ready.length ? label : null
+    this.cpuSupply.title = ready.length ? label : ''
+    this.cpuSupply.innerHTML = ready.length
+      ? `<span class="reserve-label" aria-hidden="true">CPU <b>${ready.length} left</b></span>${ready.map(tile).join('')}`
+      : ''
+  }
+
   private sorted = false
   private orderHand(spent = this.localSpent) {
     const order = [...this.slots]

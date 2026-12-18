@@ -1,6 +1,6 @@
 # Rolluminati V1 rules
 
-*Portraits from build 211 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 212 · Firefox · 390 × 844* <!-- portraits -->
 
 [Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
 
@@ -87,6 +87,8 @@ Here the rival has two Ground dice. Only #3 touches your incoming Electric #4. T
 Resolve the incoming die's contact and chain reach before checking older adjacent pairs from left to right. A die knocked down to zero cannot attack during the remaining checks. Each attacker can damage the same target once. A second attacker can still take another pip from that target. A die with zero pips leaves the board and is already spent. Newly exposed pairs can make contact on a subsequent landing.
 
 ## Claiming gems
+
+**Reading the timeline.** The pip totals tell you who controls the zone now. The labels on finished gems tell you who won earlier segments. If you win a wager gem and your opponent steals the item, the gem still counts as yours. See the [two illustrated recaps](#between-rounds) for the difference between tied and unclaimed gems.
 
 On each whole combat second, add the current live pips separately for both sides. The higher score takes that sample. Equal pip scores leave the sample neutral. Ten samples make a gem. The last sample belongs to the ending gem. Redux samples the existing board before a die expires or lands at that same instant. An in-progress roll can therefore miss the gem it was intended to win.
 

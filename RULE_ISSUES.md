@@ -1,6 +1,6 @@
 # Questions for Dillon
 
-*Portraits from build 211 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 212 · Firefox · 390 × 844* <!-- portraits -->
 
 [Current rules](RULES.md) · [Player guide](README.md#player-rulebook) · [Prototype comparison](docs/PARITY.md)
 
@@ -141,6 +141,8 @@ The tiny die beside the gem counter marks the pending Void. The inventory is alr
 | Before reloading | After resuming |
 | --- | --- |
 | <img src="docs/issues/unread-receipt.png" width="240" alt="Round one Safe Strike receipt with Continue still available"> | <img src="docs/issues/receipt-resumed.png" width="240" alt="Live round two with Corbeau still at 79 HP"> |
+
+**What to compare in the pictures.** Follow Corbeau’s HP across the reload and check the round number. The second picture shows the next live round. Compare it with the [normal recap](RULES.md#between-rounds), where the player can still review the six previous claims.
 
 **Evidence.** The [reload test](tests/rule-issues.spec.ts) reproduces the skip in Firefox, Chromium and mobile WebKit. The [uninterrupted round test](tests/rounds.spec.ts) verifies the normal path.
 

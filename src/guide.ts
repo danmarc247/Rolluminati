@@ -2,7 +2,7 @@ import './hints.css'
 import { preferredCharm } from './charm-choice'
 import { counterAdvice, duplicateNumber, flightContact, flightShield, leadLasts, openingDie, usefulItem, voidSavesLead, waitingAdvice } from './hints'
 import { prefs, motionReduced } from './preferences'
-import { segmentDuration, type Side, type State } from './types'
+import { roundDuration, segmentDuration, type Side, type State } from './types'
 
 // One small chased brass pointer, inside the button so it never consumes a tap.
 const hand = `<svg class="suggestion" viewBox="0 0 56 40" aria-hidden="true" focusable="false">
@@ -91,7 +91,12 @@ export class TableGuide {
     }
     const face = flight?.source.element ?? (index === undefined ? '' : s.trays[side][index])
     let message = advice ? waitMessages[advice] : ''
-    if (hold) message = `You lead. Keep ${capitalize(s.trays[side][counter.slot])} in reserve.`
+    if (hold) {
+      // Owning the zone now doesn't mean leading on banked seconds.
+      message = (s.segment + 1) * segmentDuration === roundDuration
+        ? 'Fresh dice next round.'
+        : `Keep ${capitalize(s.trays[side][counter.slot])} for a reply.`
+    }
     if (contact) message = `${capitalize(face)} ${contact.value === 1 ? 'removes' : 'counters'} ${capitalize(contact.element)}.`
     else if (next) message = `Try ${capitalize(face)} to start.`
     const number = contact ? duplicateNumber(s.dice, contact.id) : ''

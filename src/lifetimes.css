@@ -91,3 +91,12 @@
     --chip: clamp(22px, calc(5.35dvh - 2px), 36px);
   }
 }
+
+/* Share the lower edge with the lifetime clock. Keep the minus inside
+   its own column even when the previous die has ten seconds left. */
+.board .lane .spot:not(:only-child) .contact-loss {
+  left: -2px;
+  bottom: -3px;
+  padding: 1px;
+  font: 700 clamp(9px, calc(var(--play-chip) * .32), 13px)/1 var(--body);
+}

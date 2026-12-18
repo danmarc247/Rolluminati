@@ -151,10 +151,10 @@ test('both lanes show independent lifetimes without crowding the hint or changin
   await expect(page.locator('.lane.mine .landing')).toHaveAccessibleDescription('1 second remaining')
 })
 
-for (const side of [0,1] as const) {
-  test(`eight live dice leave space for every clock on side ${side}`, async ({page}) => {
+for (const count of [4, 8]) for (const side of [0,1] as const) {
+  test(`${count} live dice leave space for clocks and contact markers on side ${side}`, async ({page}) => {
     const state = createGame([defaultTray, defaultTray], six)
-    for (let slot = 0; slot < 8; slot++) {
+    for (let slot = 0; slot < count; slot++) {
       expect(act(state, side, {type:'throw', slot})).toBe(true)
       advance(state, state.rolling!.duration, six)
     }
@@ -162,20 +162,31 @@ for (const side of [0,1] as const) {
     await page.setViewportSize({width:320,height:568})
     await openSaved(page, state)
     const lane = page.locator(side ? '.lane.theirs' : '.lane.mine')
-    await expect(lane.locator('.life-seconds')).toHaveCount(8)
+    await expect(lane.locator('.life-seconds')).toHaveCount(count)
+    // Exercise every possible target together, including adjacent rows.
+    // The marker is transient in play, so pin it for the resize sweep.
+    await lane.locator('.landing').evaluateAll(dice => {
+      for (const die of dice) {
+        const marker = document.createElement('i')
+        marker.className = 'contact-loss'
+        marker.textContent = '−1'
+        die.append(marker)
+      }
+    })
     for (const [width, height] of [[320,568],[375,635],[390,844],[430,932]]) {
       await page.setViewportSize({width,height})
       await expect.poll(() => page.locator('.board').evaluate(node =>
         Math.round(node.getBoundingClientRect().height))).toBe(height)
       // Let ResizeObserver queue the drawing-buffer refit before advancing RAF.
       await page.clock.runFor(48)
-      if (process.env.LIFE_CAPTURE) await page.screenshot({path:`.cache/crowd-${side}-${width}-${test.info().project.name}.png`})
+      if (process.env.LIFE_CAPTURE) await page.screenshot({path:`.cache/crowd-${count}-${side}-${width}-${test.info().project.name}.png`})
+      await expect(lane.locator(".contact-loss")).toHaveCount(count)
       const clashes = await lane.evaluate(row => {
-        const clocks = Array.from(row.querySelectorAll('.life-seconds'))
-        const others = Array.from(document.querySelectorAll('.landing, .element-tag, .round-dial, .opponent-kit, .opening-note:not(:empty), .life-seconds'))
-        return clocks.flatMap(clock => {
+        const badges = Array.from(row.querySelectorAll('.life-seconds, .contact-loss'))
+        const others = Array.from(document.querySelectorAll('.landing, .element-tag, .round-dial, .opponent-kit, .opening-note:not(:empty), .life-seconds, .contact-loss'))
+        return badges.flatMap(clock => {
           const a = clock.getBoundingClientRect()
-          return others.filter(el => el !== clock && el.parentElement !== clock.parentElement).flatMap(el => {
+          return others.filter(el => el !== clock && !el.contains(clock) && el.parentElement !== clock.parentElement).flatMap(el => {
             const b = el.getBoundingClientRect()
             const gap = el.classList.contains('element-tag') ? 2 : 0
             return a.left < b.right && a.right > b.left && a.top < b.bottom + gap && a.bottom + gap > b.top

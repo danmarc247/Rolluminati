@@ -490,3 +490,25 @@ for (const sorted of [false,true]) test('resuming a scrolled hand on a narrower 
   expect(await theirs()).toEqual(defaultTray)
   await expect(tray.locator('.slot').first()).toBeInViewport({ratio:.95})
 })
+
+for (const scenario of [
+  { bank: true, rolls: [.4, .4], tip: 'Roll 1–4', won: true },
+  { bank: false, rolls: [.4, .4], tip: 'Roll 4', won: true },
+  { bank: false, rolls: [0, 0], tip: 'No face can win', won: false },
+]) test('last steal face guide · ' + scenario.tip, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const game = heldGem('wager', 1)
+  advance(game, 200, () => .4)
+  act(game, 1, { type: 'wager' })
+  act(game, 1, { type: 'roll' }, six)
+  act(game, 1, { type: scenario.bank ? 'hold' : 'roll' }, six)
+  for (const roll of scenario.rolls) act(game, 0, { type: 'roll' }, () => roll)
+  await load(page, game, .55)
+  const guide = page.locator('.bet-guide')
+  await expect(guide).toContainText(scenario.bank ? 'held at 6.' : 'busted at 12 (6 + 6).')
+  await expect(guide).toContainText('Last roll. ' + scenario.tip)
+  await expect(page.locator('#roll')).toBeInViewport({ ratio: .98 })
+  await tap(page, 'r')
+  await expect(page.locator('#heading')).toHaveText(scenario.won ? 'Wager stolen' : 'Steal failed')
+  expect((await snapshot(page)).hp).toEqual([100, 100])
+})

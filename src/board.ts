@@ -1357,25 +1357,39 @@ export class Board {
     const instructions = 'Match the target to win. Holding early, falling short, or going over gives your rival a chance to steal.'
     const oneShort = `Roll a 1 to win. If you hold or go over, your rival must match ${w.target} exactly to steal.`
     const showTip = prefs.hints && total === w.target - 1
-    const guide = offer
+    const rollsLeft = ['Three rolls left.', 'Two rolls left.', 'One roll left.'][w.rolls.length]
+    const baseGuide = offer
       ? full
         ? `Match ${w.target} in up to three rolls for ${w.damage} damage. Miss and your rival can steal.`
         : 'Match the target in up to three rolls to win the item and land the hit.'
       : steal
         ? claim + (afterBust
           ? mine
-            ? `Match ${w.target} in up to three rolls to ${goal}.`
+            ? `Match ${w.target} exactly to ${goal}. ${rollsLeft}`
             : `${this.remoteName} must match ${w.target} to ${goal}.`
           : mine
-            ? `Beat ${w.bank} without going over ${w.target} to ${goal}. You have up to three rolls.`
+            ? `Beat ${w.bank} without going over ${w.target} to ${goal}. ${rollsLeft}`
             : `${this.remoteName} must beat ${w.bank} without going over ${w.target} to ${goal}.`)
         : mine
           ? showTip ? oneShort : instructions
           : `${this.remoteName} must match ${w.target}. If they hold or miss, you get a chance to steal.`
+    // A bust requires an exact match. A bank requires strictly more.
+    // Only the public rolls and the six possible faces enter this hint.
+    const lastSteal = mine && steal && w.rolls.length === 2
+    const minimum = (afterBust ? w.target : w.bank + 1) - total
+    const maximum = Math.min(6, w.target - total)
+    const facesNeeded = minimum === maximum ? String(minimum) : `${minimum}–${maximum}`
+    const guide = lastSteal && prefs.hints
+      ? claim + (minimum > maximum
+        ? 'Last roll. No face can win this steal.'
+        : `Last roll. Roll ${facesNeeded} to ${goal}.`)
+      : baseGuide
     const prize = full
       ? `${mine ? 'Your' : this.remoteName + '’s'} inventory is full. ${mine ? 'You' : 'They'} can’t keep the ${items[w.prize]}.`
       : 'Prize · ' + items[w.prize]
-    const reserve = mine && !offer && !steal && prefs.hints ? (showTip ? instructions : oneShort) : ''
+    const reserve = mine && steal
+      ? baseGuide.replace(rollsLeft, 'Three rolls left.')
+      : mine && !offer && prefs.hints ? (showTip ? instructions : oneShort) : ''
     const label = (i: number) => `Roll ${i + 1} of 3, ${w.rolls[i] ? 'showing ' + w.rolls[i] : 'unused'}`
     // Preserve focus, touch targets and settled dice between rolls of a turn.
     if (!entering && !offer) {

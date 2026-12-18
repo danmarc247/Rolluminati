@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 253 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 254 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -200,7 +200,7 @@ A clear Wager gem presents a target from 6 to 16 and one independently drawn ite
 
 After your first or second roll below the target, choose **Hold** to bank your total or **Roll** to try again. A third roll below the target banks your total automatically. The rival then starts at zero and gets up to three rolls. The rival must beat the bank without going above the target. Matching the bank on the last roll fails. The rival cannot hold or pass.
 
-If the claimant exceeds the target, they lose no HP. The rival still gets up to three rolls, but must now match the target exactly. During a steal, the table shows the claimant’s dice faces, total and whether they held, banked three rolls or busted.
+If the claimant exceeds the target, they lose no HP. The rival still gets up to three rolls, but must now match the target exactly. During a steal, the table shows the claimant’s dice faces, total and whether they held, banked three rolls or busted. With Hints on, your last steal roll shows which faces would win. If none can win, you still roll to finish the attempt.
 
 A successful steal awards the item if the rival has room and deals zero damage. An overshoot or a third roll that fails to qualify ends the steal with neither damage nor an item for either player. There is only one steal attempt.
 

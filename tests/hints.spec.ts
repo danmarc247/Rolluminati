@@ -638,6 +638,8 @@ test('two matching enemy dice identify the numbered target on a narrow phone', a
   const note = page.locator('#opening-tip')
   const target = page.locator('.theirs .spot:has(.counter-recipient)')
   await expect(target).toHaveAttribute('data-order', '2')
+  await expect(target).toHaveAttribute('title', 'Roll 2, grass 6')
+  await expect(target.locator('.landing')).toHaveAccessibleDescription(/^Roll 2, .*seconds remaining/)
   await expect(note).toHaveText('Fire → Grass #2 −1. Swipe left.')
   if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/pair-'+test.info().project.name+'.png'})
   await page.locator('.tray [data-slot="7"]').press('Enter')
@@ -654,6 +656,8 @@ test('two matching enemy dice identify the numbered target on a narrow phone', a
   await page.clock.runFor(520)
   await expect(page.locator('.theirs .landing')).toHaveCount(1)
   await expect(page.locator('#flash')).toHaveText('Your Fire → their Grass 6→5')
+  await expect(page.locator('.theirs .spot')).toHaveAttribute('title', 'grass 5')
+  await expect(page.locator('.theirs .landing')).toHaveAccessibleDescription(/^\d+ seconds remaining$/)
 })
 
 test('holding a lead replaces the second Fire prompt without disabling the throw', async ({page}) => {
@@ -913,4 +917,27 @@ test('the compact day receipt identifies both copies when each hand has duplicat
   }
   if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/double198-'+test.info().project.name+'.png'})
   expect(await receipt.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+})
+
+test('a duplicate expiring mid-flight leaves one unnumbered counter target', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 568})
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six)
+  for (const slot of [2, 7]) {
+    expect(act(state, 1, {type: 'throw', slot}, six)).toBe(true)
+    advance(state, state.rolling!.duration, six)
+  }
+  state.dice[0].expires = state.elapsed + 1000
+  state.spent[1] = defaultTray.map((_, i) => i)
+  await resumeCounter(page, state)
+  await page.locator('.tray [data-slot="1"]').press('Enter')
+  await page.clock.runFor(720)
+  const target = page.locator('.theirs .counter-recipient')
+  const id = await target.getAttribute('data-id')
+  await expect(target).toHaveAccessibleDescription(/^Roll 2, /)
+  await expect(page.locator('#opening-tip')).toHaveText('Your Fire → their Grass #2 −1')
+  await page.clock.runFor(420)
+  await expect(target).toHaveAttribute('data-id', id!)
+  await expect(target).toHaveAccessibleDescription(/^\d+ seconds remaining$/)
+  await expect(page.locator('#opening-tip')).toHaveText('Your Fire → their Grass −1')
 })

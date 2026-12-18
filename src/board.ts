@@ -57,6 +57,7 @@ type Spot = {
   tag: HTMLElement
   life: HTMLElement
   lifetime: HTMLElement
+  rollLabel: string
   remainingSeconds: number
   value: number
 }
@@ -606,7 +607,7 @@ export class Board {
           spot.lifetime.classList.toggle('ending', wholeSeconds <= 2)
           spot.die.setAttribute(
             'aria-description',
-            `${wholeSeconds} ${wholeSeconds === 1 ? 'second' : 'seconds'} remaining`,
+            `${spot.rollLabel}${wholeSeconds} ${wholeSeconds === 1 ? 'second' : 'seconds'} remaining`,
           )
         }
       }
@@ -1173,6 +1174,7 @@ export class Board {
             tag: get('.element-tag', node),
             life: get('.life i', node),
             lifetime: get('.life-seconds', node),
+            rollLabel: '',
             remainingSeconds: -1,
             value: -1,
           }
@@ -1184,10 +1186,18 @@ export class Board {
         spot.node.classList.toggle('latest', latest)
         spot.node.dataset.order = String(dice.indexOf(die) + 1)
         spot.tag.hidden = die.id < 0
+        // A copy may expire between clock ticks. Re-label the survivor
+        // immediately, even when its pips and remaining seconds are unchanged.
+        const paired = die.id > 0 && own.some(other => other.id > 0 && other !== die && other.element === die.element)
+        const rollLabel = paired ? 'Roll ' + spot.node.dataset.order + ', ' : ''
+        if (rollLabel !== spot.rollLabel || spot.value !== die.value) {
+          spot.node.title = rollLabel + die.element + ' ' + die.value
+          spot.rollLabel = rollLabel
+          spot.remainingSeconds = -1
+        }
         if (spot.value !== die.value) {
           const caption = die.element + ' ' + die.value
           spot.die.ariaLabel = caption
-          spot.node.title = caption
           write(spot.pips, die.value)
           if (spot.value !== -1 && !motionReduced())
             spot.pips.animate(

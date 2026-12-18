@@ -268,3 +268,30 @@ test('a change of temper passes through half-light and keeps the last requested 
   await expect(fox.locator('.portrait[aria-hidden="false"]')).toHaveAttribute('data-face', '3')
   await expect(fox.locator('.portrait').nth(1)).toHaveCSS('opacity', '0')
 })
+
+test('casting rests under the kit dialogs while editor enamel stays alive', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await page.route('**/audio/**', route => route.abort())
+  await page.goto('/')
+  await page.locator('#solo').press('Enter')
+  const actors = page.locator('.casting .portrait[data-moving]')
+  const loops = (selector: string) => page.locator(selector).evaluate(node =>
+    node.getAnimations({subtree:true}).filter(animation =>
+      animation.playState === 'running' && animation.effect?.getTiming().iterations === Infinity
+    ).length)
+  await expect(actors).toHaveCount(4)
+  for (const id of ['edit-dice', 'edit-items', 'mode']) {
+    await page.locator('#'+id).press('Enter')
+    await expect(actors).toHaveCount(0)
+    await expect.poll(() => loops('.casting')).toBe(0)
+    if (id === 'edit-dice') {
+      await expect.poll(() => loops('#panel .palette')).toBeGreaterThan(0)
+      await page.locator('#panel-sky').press('Enter')
+      await expect(page.locator('html')).toHaveClass(/daylight/)
+      await expect.poll(() => loops('.casting')).toBe(0)
+    }
+    await page.locator('#close').press('Enter')
+    await expect(actors).toHaveCount(4)
+    await expect.poll(() => loops('.casting .kit')).toBeGreaterThan(0)
+  }
+})

@@ -464,3 +464,8 @@ button:is(:hover, :focus-visible):enabled .tile:before {
   from { opacity: .48; transform: translateY(3px) scale(.96); }
   to { opacity: 1; transform: none; }
 }
+
+/* The loadout editor owns the light while the company waits underneath. */
+body:has(#panel[open]) .casting :is(.tile, .action, #back-home, #edit-dice)::after {
+  animation-play-state: paused;
+}

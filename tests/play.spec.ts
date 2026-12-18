@@ -329,3 +329,53 @@ for (const face of [1,2,3,4,5,6]) {
     }
   })
 }
+
+for (const width of [320, 390]) {
+  test(`wager controls stay under the finger when one short at ${width}px`, async ({page, browserName}) => {
+    const touch = browserName === 'webkit'
+    if (touch) await page.emulateMedia({reducedMotion:'no-preference'})
+    await page.setViewportSize({width, height: width === 320 ? 568 : 844})
+    const game = heldGem('wager')
+    advance(game, 200, () => .28)
+    expect(game.wager?.target).toBe(9)
+    await load(page, game, .54)
+    await tap(page, 'r')
+    const roll = page.locator('#roll')
+    const hold = page.locator('#hold')
+    await page.clock.runFor(900)
+    if (touch) await expect.poll(async () => {
+      await page.clock.runFor(100)
+      return roll.evaluate(button => {
+        const r = button.getBoundingClientRect()
+        return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      })
+    }).toBe(true)
+    if (touch) await page.locator('#wager').evaluate(async box => {
+      await Promise.allSettled(box.getAnimations({subtree:true})
+        .filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished))
+    })
+    const buttons = await page.locator('.stake button').elementHandles()
+    const before = await Promise.all([roll.boundingBox(), hold.boundingBox()])
+    const rollAgain = () => touch
+      ? page.touchscreen.tap(before[0]!.x + before[0]!.width / 2, before[0]!.y + before[0]!.height / 2)
+      : roll.press('Enter')
+    await rollAgain()
+    if (touch) await page.clock.runFor(350)
+    await expect(hold).toBeEnabled()
+    const face = await page.locator('.bet-rolls span').first().elementHandle()
+    await rollAgain()
+    if (touch) await page.clock.runFor(350)
+    await expect(page.locator('.bet-total')).toHaveText('8 / 9')
+    await expect(page.locator('.stake p')).toContainText('Roll a 1 to win')
+    await page.clock.runFor(900)
+    const after = await Promise.all([roll.boundingBox(), hold.boundingBox()])
+    for (const i of [0,1]) {
+      expect.soft(Math.abs(after[i]!.y - before[i]!.y)).toBeLessThan(1)
+      expect.soft(await buttons[i].evaluate(el => el.isConnected)).toBe(true)
+    }
+    expect(await face!.evaluate(el => el.isConnected)).toBe(true)
+    if (!touch) await expect(roll).toBeFocused()
+    await hold.press('Enter')
+    await expect(page.locator('.stake')).toContainText('Steal attempt')
+  })
+}

@@ -1308,3 +1308,19 @@ dialog .palette .tile {
   color: #ceffec;
   text-shadow: 0 1px 3px #041e18, 0 0 6px #041e18, 0 0 11px #23654f;
 }
+
+/* Size both hint states with the actual font and available line width. */
+.board .bet-instructions {
+  display: grid;
+  align-items: center;
+}
+.board .bet-instructions > span {
+  grid-area: 1 / 1;
+}
+.board .bet-reserve {
+  visibility: hidden;
+  pointer-events: none;
+}
+.board .bet-reserve::before {
+  content: attr(data-text);
+}

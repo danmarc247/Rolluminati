@@ -1256,6 +1256,9 @@ export class Board {
           : 'Your roll'
         : this.remoteName + ' rolls'
     const goal = full ? 'win the steal' : 'steal the item'
+    const instructions = 'Match the target to win. Holding early, falling short, or going over gives your rival a chance to steal.'
+    const oneShort = `Roll a 1 to win. If you hold or go over, your rival must match ${w.target} exactly to steal.`
+    const showTip = prefs.hints && total === w.target - 1
     const guide = offer
       ? full
         ? `Match ${w.target} in up to three rolls for ${w.damage} damage. Miss and your rival can steal.`
@@ -1269,13 +1272,31 @@ export class Board {
             ? `Beat ${w.bank} without going over ${w.target} to ${goal}. You have up to three rolls.`
             : `${this.remoteName} must beat ${w.bank} without going over ${w.target} to ${goal}.`
           : mine
-            ? prefs.hints && total === w.target - 1
-              ? `Roll a 1 to win. If you hold or go over, your rival must match ${w.target} exactly to steal.`
-              : 'Match the target to win. Holding early, falling short, or going over gives your rival a chance to steal.'
+            ? showTip ? oneShort : instructions
             : `${this.remoteName} must match ${w.target}. If they hold or miss, you get a chance to steal.`
     const prize = full
       ? `${mine ? 'Your' : this.remoteName + '’s'} inventory is full. ${mine ? 'You' : 'They'} can’t keep the ${items[w.prize]}.`
       : 'Prize · ' + items[w.prize]
+    const reserve = mine && !offer && !steal && prefs.hints ? (showTip ? instructions : oneShort) : ''
+    const label = (i: number) => `Roll ${i + 1} of 3, ${w.rolls[i] ? 'showing ' + w.rolls[i] : 'unused'}`
+    // Preserve focus, touch targets and settled dice between rolls of a turn.
+    if (!entering && !offer) {
+      get('.bet-total', box).firstChild!.nodeValue = total + ' '
+      const message = get('.bet-guide', box)
+      write(message, guide)
+      get('.bet-reserve', box).dataset.text = reserve
+      const hold = box.querySelector<HTMLButtonElement>('#hold')
+      if (hold) hold.disabled = !total
+      many('.bet-rolls span', box).forEach((face, i) => {
+        const value = w.rolls[i]
+        face.classList.toggle('fresh', i === w.rolls.length - 1)
+        if (face.getAttribute('aria-label') === label(i)) return
+        face.classList.toggle('empty', !value)
+        face.setAttribute('aria-label', label(i))
+        face.innerHTML = pipFace(value ?? 0)
+      })
+      return
+    }
     box.innerHTML = `<article class="stake" role="region" aria-label="Wager">
       <div class="vitals"><span>You · ${s.hp[this.me]} HP</span><span>${this.remoteName} · ${s.hp[this.enemy]} HP</span></div>
       <div class="eyebrow">${steal ? 'Steal attempt' : 'Item wager'}</div>
@@ -1283,11 +1304,10 @@ export class Board {
       <div class="bet-total">${offer ? '<span>Target</span> ' + w.target : total + ' <span>/ ' + w.target + '</span>'}</div>
       <div class="bet-rolls" role="group" aria-label="Wager rolls">${[0, 1, 2].map(i => {
         const value = w.rolls[i]
-        const label = value ? `Roll ${i + 1} of 3, showing ${value}` : `Roll ${i + 1} of 3, unused`
         const pose = value ? (i === w.rolls.length - 1 ? 'fresh' : '') : 'empty'
-        return `<span role="img" aria-label="${label}" class="${pose}">${pipFace(value ?? 0)}</span>`
+        return `<span role="img" aria-label="${label(i)}" class="${pose}">${pipFace(value ?? 0)}</span>`
       }).join('')}</div>
-      <p>${guide}</p>
+      <p class="bet-instructions"><span class="bet-guide" aria-live="polite">${guide}</span><span class="bet-reserve" aria-hidden="true" data-text="${reserve}"></span></p>
       <small id="wager-prize">${prize}</small>
       ${
         mine

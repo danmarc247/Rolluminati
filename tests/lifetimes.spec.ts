@@ -7,11 +7,11 @@ import type { State } from '../src/types'
 
 const six = () => 0.99
 
-async function openSaved(page: Page, state: State) {
+async function openSaved(page: Page, state: State, reduce = true) {
   const snapshot = JSON.stringify({ state, cast: [0, 3], level: 'easy' })
   expect(parseSoloSnapshot(snapshot, 4)).toBeTruthy()
   await page.addInitScript(
-    ({ key, snapshot, tray }) => {
+    ({ key, snapshot, tray, reduce }) => {
       localStorage.setItem(key, snapshot)
       localStorage.setItem(
         'rolluminati.1',
@@ -23,7 +23,7 @@ async function openSaved(page: Page, state: State) {
           music: false,
           ambience: false,
           effects: false,
-          reduce: true,
+          reduce,
           cover: 'nocturne',
           field: 'eclipse',
           wins: 0,
@@ -33,7 +33,7 @@ async function openSaved(page: Page, state: State) {
       )
       Math.random = () => 0.99
     },
-    { key: soloSaveKey, snapshot, tray: defaultTray },
+    { key: soloSaveKey, snapshot, tray: defaultTray, reduce },
   )
   await page.goto('/')
   await page.locator('#solo').press('Enter')
@@ -241,4 +241,30 @@ test('queued Fire hits show just the current source and one loss beside the same
   await expect(target.locator('.contact-loss')).toHaveText('−1')
   await page.clock.runFor(1300)
   await expect(page.locator('.contact-origin, .contact-loss')).toHaveCount(0)
+})
+
+test('contact light rises with WebGL recoil and settles back on the die', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const state = createGame([defaultTray, defaultTray], six)
+  act(state, 1, { type: 'throw', slot: 2 }, six)
+  advance(state, 2100, six)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  await openSaved(page, state, false)
+  await page.clock.runFor(100)
+  test.skip(!await page.locator('.zone.webgl').count(), 'Native faces have no mesh recoil')
+  await page.locator('.slot[data-slot="1"]').press('Enter')
+  const target = page.locator('.theirs .landing')
+  await page.clock.runFor(1100)
+  for (let frame = 0; frame < 24 && !await target.locator('.contact-loss').count(); frame++) {
+    await page.clock.runFor(16)
+  }
+  await expect(target.locator('.contact-loss')).toHaveText('−1')
+  await page.clock.runFor(90)
+  const offset = () => target.evaluate(node => {
+    const transform = getComputedStyle(node, '::after').transform
+    return transform === 'none' ? 0 : new DOMMatrix(transform).m42
+  })
+  expect(await offset()).toBeLessThan(-0.5)
+  await page.clock.runFor(350)
+  expect(await offset()).toBe(0)
 })

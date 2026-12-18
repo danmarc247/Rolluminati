@@ -1,8 +1,12 @@
 # Rolluminati agent handover
 
-*Portraits from build 259 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 260 · Firefox · 390 × 844* <!-- portraits -->
 
 [Setup and player guide](README.md) · [Combat rules](RULES.md) · [Designer decisions](RULE_ISSUES.md) · [Architecture](docs/ARCHITECTURE.md)
+
+## Build 260
+
+The brass arrows under the lane names show placement order on every table. Keep them outside the flex flow so they cannot move a die or change wrapping. The contact light follows the projected die centre during recoil and reflow. Numbers still show the shared landing order. No combat or payout changes.
 
 ## Build 259
 

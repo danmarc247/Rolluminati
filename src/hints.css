@@ -160,8 +160,7 @@
   content: none;
 }
 
-/* A fixed light falloff around the die leaves the face and its pips clear.
-   Only opacity moves, so WebKit can reuse the small painted glow. */
+/* Soft light behind the die, without a second square silhouette. */
 .board {
   --halo-core: #fff1bbde;
   --halo-warm: #ffba52a8;
@@ -186,14 +185,13 @@
   content: '';
   position: absolute;
   pointer-events: none;
-  inset: 1px;
-  border-radius: 27%;
-  box-shadow:
-    0 0 4px 1px var(--halo-core),
-    0 0 10px 3px var(--halo-warm),
-    0 0 19px 6px var(--halo-haze),
-    inset 0 0 6px var(--halo-warm);
-  transition: box-shadow 2.4s var(--drift);
+  inset: -36%;
+  background: radial-gradient(closest-side, transparent 38%, var(--halo-core) 48%,
+    var(--halo-warm) 58%, var(--halo-haze) 68%, transparent 100%);
+}
+.board .zone.webgl .landing::after,
+.board .zone.webgl .contact-origin {
+  transform: var(--die-light, none);
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.still) .board :where(.spot:not(.in-air)) > .landing:is(.counter-recipient, .silver-shield)::after {
@@ -214,6 +212,8 @@
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 3px #100906;
 }
+.board .zone:not(.webgl) .landing > span { z-index: 1 }
+.board .landing .contact-origin { z-index: 0 }
 .contact-origin, .contact-loss {
   position: absolute;
   pointer-events: none;
@@ -242,6 +242,7 @@
 .board .zone .lane { position: relative }
 .board .zone .lane:not(:empty)::before {
   content: attr(data-owner);
+  padding-bottom: 10px;
   position: absolute;
   left: calc(50% - 47cqw);
   top: 50%;
@@ -252,6 +253,18 @@
   text-transform: uppercase;
   letter-spacing: .06em;
   pointer-events: none;
+}
+/* Incised direction mark in the owner gutter, independent of dice layout. */
+.board .zone .lane:not(:empty)::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 47cqw);
+  top: calc(50% + 2px);
+  width: clamp(22px, 7cqw, 31px);
+  height: 8px;
+  pointer-events: none;
+  background: linear-gradient(165deg, #ab7842, #ffe2a1 55%, #c48e4e);
+  clip-path: polygon(0 50%, 10% 18%, 19% 41%, 76% 41%, 66% 0, 100% 50%, 66% 100%, 76% 59%, 19% 59%, 10% 82%);
 }
 .board .zone .lane.mine::before { color: #9fe8dd }
 

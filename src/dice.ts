@@ -149,6 +149,7 @@ function carve(element: Element, anisotropy: number) {
 }
 
 type Piece = {
+  landing?: HTMLElement
   mesh: Mesh<RoundedBoxGeometry, MeshStandardMaterial>
   die: Die
   motion: ReturnType<typeof castMotion>
@@ -471,6 +472,16 @@ export function mountDice(host: HTMLElement) {
         else piece.turn = undefined
       }
       mesh.scale.setScalar(size * 0.84 + h * 0.115)
+      // Orthographic world units are CSS pixels. Follow the projected centre
+      // through recoil and row reflow, without measuring layout during paint.
+      if (!airborne && piece.landing && size > 0) {
+        const dx = mesh.position.x - piece.x
+        const dy = height - mesh.position.y - piece.y
+        const style = piece.landing.style
+        if (Math.abs(dx) + Math.abs(dy) + h > 0.01) {
+          style.setProperty('--die-light', `translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px) scale(${(1 + h / size * .72).toFixed(3)})`)
+        } else if (style.getPropertyValue('--die-light')) style.removeProperty('--die-light')
+      }
       if ((t < 1 && (!airborne || !clock.held)) || recoil < 1 || point.moving) moving = true
     }
     for (const exit of exits) {
@@ -526,6 +537,7 @@ export function mountDice(host: HTMLElement) {
     for (const spot of host.querySelectorAll<HTMLElement>('.landing')) {
       const piece = pieces.get(Number(spot.dataset.id))
       if (!piece) continue
+      piece.landing = spot
       const b = spot.getBoundingClientRect()
       const x = b.left - area.left + b.width / 2
       const y = b.top - area.top + b.height / 2

@@ -919,6 +919,14 @@ test('the compact day receipt identifies both copies when each hand has duplicat
   await page.clock.runFor(950)
   const receipt = page.locator('#flash')
   await expect(receipt).toHaveText('Their Ground #3 → your Electric #4 · 6→5')
+  for (const lane of await page.locator('.zone > .lane').all()) {
+    expect(await lane.evaluate(row => {
+      const arrow = getComputedStyle(row, '::after')
+      const [first, second] = Array.from(row.children, die => die.getBoundingClientRect().left)
+      return arrow.clipPath.startsWith('polygon') && arrow.pointerEvents === 'none' &&
+        row.getBoundingClientRect().left + parseFloat(arrow.left) + parseFloat(arrow.width) < first && first < second
+    })).toBe(true)
+  }
   if (guide) {
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({path:capturePath('docs/screens/counter-pair.png')})

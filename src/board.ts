@@ -182,7 +182,7 @@ export class Board {
             <div class="reserve-empty" role="img" aria-label="CPU reserve, 0 dice"><span aria-hidden="true">CPU <b>0 left</b></span></div>`}
             <div class="carry theirs"></div>
           </div>
-          <div class="lane theirs" role="group" aria-label="Opponent dice" data-owner="${online ? 'Rival' : 'CPU'}"></div>
+          <div class="lane theirs" role="group" aria-label="Opponent dice" aria-description="New dice join from left to right. Numbers show play order across both rows." data-owner="${online ? 'Rival' : 'CPU'}"></div>
           <div class="round-dial">
             <div class="total mine"><small>You</small><b>0</b><span>0.0 s</span></div>
             <div class="beat"><div class="dial">
@@ -192,7 +192,7 @@ export class Board {
             <div class="ownership"><i></i><i></i></div>
             <div class="commentary"><div id="lead" role="status"></div><div id="flash" role="status"></div></div>
           </div>
-          <div class="lane mine" role="group" aria-label="Your dice" data-owner="You"></div>
+          <div class="lane mine" role="group" aria-label="Your dice" aria-description="New dice join from left to right. Numbers show play order across both rows." data-owner="You"></div>
         </div>
         <div class="hand">
           <div class="item-band"><div id="items" role="group" aria-label="Use items"></div><button id="sort-hand" aria-pressed="false" aria-label="Sort dice by element">Sort dice</button></div>

@@ -348,6 +348,7 @@ class Sound {
   private controlVoice?: { source: AudioScheduledSourceNode; gain: GainNode }
   private controlRequest = 0
   private chamber = new Chamber()
+  private liveCues = new Map<AudioBufferSourceNode, GainNode>()
   private cueTimes = new Map<Cue, number>()
   private rotations = new Map<GameplayAsset, TakeRotation>()
   private diceBags = new Map<Theme, number[]>()
@@ -566,6 +567,7 @@ class Sound {
     if (before === this.scoreScene()) return
     // Keep result cues with their duel, but invalidate pending decodes on
     // departure, even if the player immediately returns to the same scene.
+    this.fadeCues(0.12)
     this.sceneVisit++
     for (const name of this.cueTimes.keys()) if (name !== 'click') this.cueTimes.delete(name)
     this.cancelScoreTimer()
@@ -1065,7 +1067,9 @@ class Sound {
       pan.pan.value = cue.pan
       trim.gain.value = this.chamber.playbackGain(context.currentTime, strength)
       source.connect(trim).connect(pan).connect(effectsBus)
+      this.liveCues.set(source, trim)
       source.onended = () => {
+        this.liveCues.delete(source)
         source.disconnect()
         trim.disconnect()
         pan.disconnect()
@@ -1203,12 +1207,15 @@ class Sound {
     const source = context.createBufferSource()
     source.buffer = sample
     const output = name === 'click' || name === 'tick' ? (this.sceneUi ?? effectsBus) : effectsBus
-    const trim = level === 1 ? undefined : context.createGain()
+    const gameplay = name !== 'click' && name !== 'tick'
+    const trim = gameplay || level !== 1 ? context.createGain() : undefined
     if (trim) {
       trim.gain.value = level
+      if (gameplay) this.liveCues.set(source, trim)
       source.connect(trim).connect(output)
     } else source.connect(output)
     source.onended = () => {
+      this.liveCues.delete(source)
       source.disconnect()
       trim?.disconnect()
     }
@@ -1500,10 +1507,25 @@ class Sound {
     }, 40)
   }
 
+  // Reopening the shared effects bus must not revive the tail of a prior
+  // throw or chamber accent. These trims have no other gain automation.
+  private fadeCues(seconds: number): void {
+    if (!this.context || !this.liveCues.size) return
+    const now = this.context.currentTime
+    const end = now + seconds
+    for (const [source, trim] of this.liveCues) {
+      trim.gain.setValueAtTime(trim.gain.value, now)
+      trim.gain.linearRampToValueAtTime(0, end)
+      source.stop(end + 0.005)
+    }
+    this.liveCues.clear()
+  }
+
   private syncEffects(): void {
     this.generation++
     if (!this.effectsEnabled || !this.audible()) {
       this.fadeWildlife(0.08)
+      this.fadeCues(0.065)
       this.closeEffectRoom()
     }
     if (this.uiBus && this.context) {

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 type ControlPlayback = { file: string; offset: number; duration: number }
-type AudioProbe = { throws: number[]; decoded: string[]; plays: ControlPlayback[] }
+type AudioProbe = { stops: { end: number; fade: number }[]; throws: number[]; decoded: string[]; plays: ControlPlayback[] }
 type Theme = 'day' | 'night'
 const fallbackBank = 'recorded-signals.mp3'
 
@@ -15,7 +15,7 @@ declare global {
 async function probeControls(page: Page) {
   await page.clock.install()
   await page.addInitScript((fallbackBank) => {
-    window.audioProbe = { throws: [], decoded: [], plays: [] }
+    window.audioProbe = { stops: [], throws: [], decoded: [], plays: [] }
     const encoded = new WeakMap<ArrayBuffer, string>()
     const decoded = new WeakMap<AudioBuffer, string>()
     const play = HTMLMediaElement.prototype.play
@@ -81,6 +81,22 @@ async function probeControls(page: Page) {
       })
     }
 
+    const fades = new WeakMap<AudioParam, number>()
+    const ramp = AudioParam.prototype.linearRampToValueAtTime
+    AudioParam.prototype.linearRampToValueAtTime = function (value, end) {
+      if (value === 0) fades.set(this, end)
+      return ramp.call(this, value, end)
+    }
+    const stop = AudioBufferSourceNode.prototype.stop
+    AudioBufferSourceNode.prototype.stop = function (when = 0) {
+      const file = this.buffer && decoded.get(this.buffer)
+      if (file?.startsWith('dice-')) {
+        const gain = trims.get(this)?.gain
+        const now = this.context.currentTime
+        window.audioProbe.stops.push({end: when - now, fade: (gain && fades.get(gain) || 0) - now})
+      }
+      return stop.call(this, when)
+    }
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
       const file = this.buffer && decoded.get(this.buffer)
@@ -602,4 +618,44 @@ test('late dice audio cannot follow the player out of a duel and back', async ({
     sound.stage('table')
   }, '/src/sound.ts')
   await expect.poll(() => page.evaluate(() => window.audioProbe.throws)).toHaveLength(1)
+})
+
+
+test('a quick pause or departure retires a live die without replaying its tail', async ({page}) => {
+  await probeControls(page)
+  await page.locator('#solo').click()
+  await page.evaluate(async url => {
+    const {sound}: typeof import('../src/sound') = await import(url)
+    sound.stage('table')
+    sound.cue('throw')
+  }, '/src/sound.ts')
+  await expect.poll(() => page.evaluate(() =>
+    window.audioProbe.decoded.some(file => file.startsWith('dice-night-')))).toBe(true)
+  for (const action of ['pause', 'leave']) {
+    await page.clock.fastForward(550)
+    const result = await page.evaluate(async ({url, action}) => {
+      const {sound}: typeof import('../src/sound') = await import(url)
+      const probe = window.audioProbe
+      probe.stops.length = 0
+      const prior = probe.throws.length
+      sound.cue('throw')
+      sound.stage('table')
+      const unchanged = probe.stops.length
+      if (action === 'pause') {
+        sound.suspend(true)
+        sound.suspend(false)
+      } else {
+        sound.stage('home')
+        sound.stage('table')
+      }
+      return {played:probe.throws.length - prior, unchanged, stops:probe.stops}
+    }, {url:'/src/sound.ts', action})
+    expect(result.played).toBe(1)
+    expect(result.unchanged).toBe(0)
+    expect(result.stops).toHaveLength(1)
+    const {end, fade} = result.stops[0]
+    expect(fade).toBeGreaterThan(0.025)
+    expect(fade).toBeLessThan(0.2)
+    expect(end - fade).toBeCloseTo(0.005, 4)
+  }
 })

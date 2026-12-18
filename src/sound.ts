@@ -483,6 +483,9 @@ class Sound {
     if (this.day === day) return
     this.coldTheme = undefined
     this.fadeWildlife()
+    // Let old dice and chamber recordings decay before the bridge begins.
+    // New play still uses the incoming bank immediately.
+    this.fadeCues(0.16)
     this.day = day
     this.closeEffectRoom()
     this.generation++
@@ -1230,7 +1233,8 @@ class Sound {
     const level = calibration * requested
     if (level === 0) return
     if (name === 'throw' || name === 'counter') this.makeForegroundSpace()
-    if (name !== 'click' && name !== 'tick') this.foregroundBusyUntil = performance.now() + 530
+    if (name !== 'click' && name !== 'tick')
+      this.foregroundBusyUntil = Math.max(this.foregroundBusyUntil, performance.now() + 530)
     const source = context.createBufferSource()
     source.buffer = sample
     const output = name === 'click' || name === 'tick' ? (this.sceneUi ?? effectsBus) : effectsBus

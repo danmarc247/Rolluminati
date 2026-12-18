@@ -622,7 +622,7 @@ test('late dice audio cannot follow the player out of a duel and back', async ({
 })
 
 
-test('a quick pause or departure retires a live die without replaying its tail', async ({page}) => {
+test('a quick pause, departure or sky change retires a live die without replaying its tail', async ({page}) => {
   await probeControls(page)
   await page.locator('#solo').click()
   await page.evaluate(async url => {
@@ -632,7 +632,7 @@ test('a quick pause or departure retires a live die without replaying its tail',
   }, '/src/sound.ts')
   await expect.poll(() => page.evaluate(() =>
     window.audioProbe.decoded.some(file => file.startsWith('dice-night-')))).toBe(true)
-  for (const action of ['pause', 'leave']) {
+  for (const action of ['pause', 'leave', 'sky']) {
     await page.clock.fastForward(550)
     const result = await page.evaluate(async ({url, action}) => {
       const {sound}: typeof import('../src/sound') = await import(url)
@@ -645,6 +645,8 @@ test('a quick pause or departure retires a live die without replaying its tail',
       if (action === 'pause') {
         sound.suspend(true)
         sound.suspend(false)
+      } else if (action === 'sky') {
+        sound.setDay(true)
       } else {
         sound.stage('home')
         sound.stage('table')
@@ -687,4 +689,34 @@ test('a quick portrait change cancels pending notes and fades the sounding phras
     expect(result.stops[0]).toBeLessThan(.16)
     expect(result.stops[2]).toBeLessThan(.01)
   }
+})
+
+test('a live throw leaves the sky transition clear of incidental hover sounds', async ({page}) => {
+  await probeControls(page)
+  await page.locator('#solo').click()
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+  await page.evaluate(async url => {
+    const {sound}: typeof import('../src/sound') = await import(url)
+    sound.stage('table')
+    sound.setDay(true)
+  }, '/src/sound.ts')
+  await page.clock.fastForward(300)
+  await page.evaluate(async url => {
+    const {sound}: typeof import('../src/sound') = await import(url)
+    sound.control('brass')
+    sound.cue('throw')
+  }, '/src/sound.ts')
+  await ready(page,'day')
+  await expect.poll(() => page.evaluate(() => window.audioProbe.throws.length)).toBe(1)
+  const hover = () => page.evaluate(async url => {
+    const {sound}: typeof import('../src/sound') = await import(url)
+    sound.control('hover')
+  }, '/src/sound.ts')
+  await page.clock.fastForward(1400)
+  const before = (await controls(page)).length
+  await hover()
+  expect(await controls(page)).toHaveLength(before)
+  await page.clock.fastForward(2200)
+  await hover()
+  expect(await controls(page)).toHaveLength(before + 1)
 })

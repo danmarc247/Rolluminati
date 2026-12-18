@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 250 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 251 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -441,6 +441,8 @@ All 480 duels reached a knockout. To check whether faster reactions explain the 
 | 1,700 ms | 4/120 | 38/120 |
 
 Even the slower veteran won 33 more matches than the faster casual player. This compares whole policies, including when to wait, elemental selection, Charm use and wager decisions. It cannot tell us which choice mattered most or predict a human win rate.
+
+**Try a lost gem.** In How to play, finish “When to wait” and choose “Try a lost gem”. Compare waiting with throwing Fire. Raven wins both times. Fire ties the field at five pips each after seven seconds of rival control, reducing the hit from 23 to 14. Starting at 18 HP, you survive with 4 HP. The practice roll is fixed. Real rolls vary.
 
 **Survival hint example.** At 3 HP, a Potion brings you to 23 HP. A rival who holds all ten seconds deals 23 damage. If Void can still clear the board in time, the guide suggests “Use Potion, then Void.” After the first tap, the highlight follows Void into the vacated slot. The rival can still reply. The forecast uses the visible dice and assumes no further rival throws.
 

@@ -495,16 +495,64 @@ export function tutorial(back: () => void, play: () => void): void {
           `You won ${earned} seconds. ` +
             (throwExtra
               ? 'Waiting would have won the same time and saved your Fire die.'
-              : 'You kept Fire. Check the rival’s die lifetimes before committing. If a gem is already lost, take the hit and save the die for the next one.'),
-          button('retry', 'Replay', false) + button('next', 'Next lesson'),
+              : 'You kept Fire. Check lifetimes before spending. Even on a lost gem, a counter can soften a lethal hit.'),
+          button('retry', 'Replay', false) + button('next', 'Next lesson') + button('survive', 'Try a lost gem', false),
           'next',
         )
+        on('#tutorial-survive', survivalLesson, panel)
         on('#tutorial-retry', timingLesson, panel)
         next()
       })
     }
     on('#tutorial-wait', () => choose(false), panel)
     on('#tutorial-extra', () => choose(true), panel)
+  }
+
+  function survivalLesson() {
+    stopTimer()
+    game = fresh()
+    placeFirstGem('damage')
+    game.hp[0] = 18
+    act(game, 1, { type: 'throw', slot: 2 }, six)
+    advance(game, 6200, six)
+    const gem = game.gems[0]
+    render(`<p>Raven has won six seconds. You cannot win this gem. Can you survive it? In this example Fire rolls a 5.</p>
+      ${duel(die('fire', 0, 'Fire ready'), die('grass', 6), contactArrow)}
+      <div class="practice-score"><span>Health <b>18 HP</b></span><span>Raven <b>6 s</b></span></div>
+      <p class="tutorial-result" role="status">Every extra second Raven controls makes the hit stronger.</p>
+      <div class="tutorial-actions">${button('hold', 'Wait', false)}${button('fire', 'Throw Fire')}</div>`)
+    const [health, held] = panel.querySelectorAll<HTMLElement>('.practice-score b')
+    const status = get('.tutorial-result', panel)
+    const choose = (counter: boolean) => {
+      for (const action of panel.querySelectorAll<HTMLButtonElement>('.tutorial-actions button')) action.disabled = true
+      if (counter) {
+        throwPractice(0, 1, five)
+        const lines = panel.querySelectorAll<HTMLElement>('.tutorial-line')
+        for (const d of game.dice) lines[d.side].innerHTML = die(d.element, d.value)
+        sound.cue('counter', .65)
+        write(held, gem.control[1] + ' s')
+        write(status, 'Fire takes one pip from Grass. At 5 against 5, neither side gains time.')
+      } else {
+        write(status, 'Grass stands alone. Raven keeps gaining time.')
+      }
+      runLesson(status, 1650, () => {
+        stopTimer()
+        advance(game, segmentDuration - game.elapsed, low)
+        write(get('.tutorial > p', panel), counter
+          ? 'Raven gained one more second while Fire was in flight. The tie stopped any further gain.'
+          : 'You saved a die, but Raven kept control until the gem settled.')
+        write(health, game.hp[0] + ' HP')
+        write(held, gem.control[1] + ' s')
+        result(game.hp[0] > 0
+          ? `Raven won the gem. You took ${gem.damage} damage and survived.`
+          : 'Raven held all ten seconds. A full hit knocked you out. Try Fire to deny Raven time.',
+          button('retry', 'Replay', false) + button('next', 'Next lesson'), 'next')
+        on('#tutorial-retry', survivalLesson, panel)
+        next()
+      })
+    }
+    on('#tutorial-hold', () => choose(false), panel)
+    on('#tutorial-fire', () => choose(true), panel)
   }
 
   function lastDieLesson() {

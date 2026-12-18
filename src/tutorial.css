@@ -722,3 +722,8 @@ dialog:has(.tutorial) #heading:focus {
 }
 .last-die .jewel { width: 36px; opacity: 1 }
 .last-die b { min-height: 1.2em; color: var(--lesson-glint) }
+
+.tutorial .tutorial-actions:has(#tutorial-survive) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#tutorial-survive { grid-column: 1 / -1 }

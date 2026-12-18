@@ -4,7 +4,7 @@ import { rulebook } from './rulebook'
 import { motionReduced } from './preferences'
 import { sound } from './sound'
 import { defaultTray, segmentDuration, standardRollDuration } from './types'
-import type { Element, Item, Reward, Side, State } from './types'
+import type { Die, Element, Item, Reward, Side, State } from './types'
 import { get, on, panel, popup, write } from './ui'
 import './tutorial.css'
 
@@ -281,20 +281,49 @@ export function tutorial(back: () => void, play: () => void): void {
     throwPractice(0, 2, () => 0.2)
     advance(game, segmentDuration - game.elapsed, low)
     const remaining = () => game.trays[0].length - game.spent[0].length
-    const lane = (side: Side) =>
-      game.dice
-        .filter((d) => d.side === side)
-        .map(
-          (d) =>
-            `<span class="practice-life">${die(d.element, d.value)}<small>${Math.ceil((d.expires - game.elapsed) / 1000)}s</small></span>`,
-        )
-        .join('') || die('generic', 0, 'Expired')
-    const pieces = () => duel(lane(0), lane(1))
+    const life = (d: Die) => {
+      const ms = d.expires - game.elapsed
+      return `<span class="practice-life" data-die="${d.id}">
+        ${die(d.element, d.value)}
+        <span class="practice-fuse" aria-hidden="true"><i style="transform:scaleX(${ms / 10000})"></i></span>
+        <small>${Math.ceil(ms / 1000)}s</small>
+      </span>`
+    }
+    const lane = (side: Side) => game.dice.filter(d => d.side === side).map(life).join('')
+    const clock = '<span class="practice-held"><small>Won</small><span>0s</span></span>'
     render(`<p>Raven leads 5 to 2. Check the seconds beneath each die. Can you take the next two seconds without spending another die?</p>
-      ${pieces()}
+      ${duel(lane(0), lane(1), clock)}
       <div class="practice-count"><span>Dice left</span><strong>${remaining()}</strong></div>
       <p class="tutorial-result" role="status">A new gem has just begun. You can wait or throw Fire.</p>
       <div class="tutorial-actions">${button('wait', 'Wait')}${button('extra', 'Throw Fire', false)}</div>`)
+    const field = get('.tutorial-duel', panel)
+    const lines = field.querySelectorAll<HTMLElement>('.tutorial-line')
+    function showSample() {
+      // Preserve the portraits and surviving dice while the example advances.
+      for (const piece of field.querySelectorAll<HTMLElement>('.practice-life')) {
+        const d = game.dice.find(d => d.id === Number(piece.dataset.die))
+        const ms = d ? d.expires - game.elapsed : 0
+        get('.practice-fuse i', piece).style.transform = `scaleX(${ms / 10000})`
+        write(get('small', piece), d ? Math.ceil(ms / 1000) + 's' : 'Expired')
+        if (d || piece.classList.contains('expired')) continue
+        piece.classList.add('expired')
+        const face = get('.tutorial-die', piece)
+        face.setAttribute('aria-hidden', 'true')
+        if (!motionReduced()) face.animate([
+          { opacity: 1, transform: 'none' },
+          { opacity: 0, transform: 'translateY(-4px) scale(.8)' },
+        ], { duration: 360, easing: 'ease-out' })
+      }
+      for (const d of game.dice) {
+        if (!field.querySelector(`[data-die="${d.id}"]`)) lines[d.side].insertAdjacentHTML('beforeend', life(d))
+      }
+      const held = get('.practice-held', field)
+      const earned = game.gems[game.segment].control[0]
+      write(get('span', held), earned + 's')
+      if (!motionReduced()) held.animate([
+        { filter: 'brightness(1)' }, { filter: 'brightness(1.6)' }, { filter: 'brightness(1)' },
+      ], { duration: 450 })
+    }
     function choose(throwExtra: boolean) {
       if (throwExtra) {
         act(game, 0, { type: 'throw', slot: 1 }, low)
@@ -304,17 +333,21 @@ export function tutorial(back: () => void, play: () => void): void {
       for (const button of actions.querySelectorAll('button')) button.disabled = true
       const status = get('.tutorial-result', panel)
       write(get('.practice-count strong', panel), remaining())
+      write(status, throwExtra ? 'Fire is rolling. Watch the silver 5.' : 'Watch the silver 5. Your Grass die will outlast it.')
       let seconds = 0
       timer = window.setInterval(() => {
         if (!status.isConnected || !panel.open) return stopTimer()
         advance(game, 1000, low)
-        get('.tutorial-duel', panel).outerHTML = pieces()
+        showSample()
         if (++seconds === 1) {
           write(status, 'The 5 expired. Your 2 now controls the zone.')
           return
         }
         stopTimer()
         const earned = game.gems[game.segment].control[0]
+        write(get('.tutorial > p', panel), throwExtra
+          ? 'Your Grass die was enough. Fire arrived after the silver 5 expired.'
+          : 'The silver 5 expired before the first second counted. Your Grass die took the lead.')
         result(
           `You won ${earned} seconds. ` +
             (throwExtra

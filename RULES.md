@@ -1,5 +1,7 @@
 # Rolluminati V1 rules
 
+*Portraits from build 204 · Firefox · 390 × 844* <!-- portraits -->
+
 [Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
 
 Designer reference for the original game's shared combat and the Redux V1 adaptation. The shared engine governs solo and private tables. The controller handles setup, presentation, intermissions, campaign progression, and saves. See the [comparison for Dillon](docs/PARITY.md) for tested outcomes and open decisions. The [reference audit](docs/REFERENCE.md) covers the original's flow.
@@ -119,6 +121,10 @@ For a clear claimant, the initial roll on a granted die is fresh, just like any 
 
 ## Wager
 
+<img src="docs/issues/hold-five.png" width="238" alt="A roll of 2 followed by 3 leaves one roll to reach 6">
+
+**One short of the target.** With 5 bankable points and a target of 6, holding lets the rival try for exactly 6. Rolling a 1 wins immediately. Any higher face busts and gives the rival the same exact-six attempt. With hints enabled, the message explains this choice above Roll and Hold. See [question 13](RULE_ISSUES.md#ri-013) for the full odds comparison.
+
 | Steal after a bust | Preview a Potion | Use a Potion |
 | --- | --- | --- |
 | <img src="docs/screens/steal.png" width="238" alt="Steal after a bust"> | <img src="docs/screens/potion.png" width="238" alt="At 70 HP the Potion previews a gain of 20 HP"> | <img src="docs/screens/items.png" width="238" alt="Use a Potion"> |
@@ -213,3 +219,5 @@ A private duel uses a case-insensitive six-character room code on one server, on
 | Online | Exhibition flow is local human versus CPU. | Server-authoritative private two-human room with synchronized engine, same configured trays every round, and explicit room lifetime. |
 
 The rules and parity tests cover finite inventory and queue timing, all attainable control splits, all adjacent elemental pairings, knockouts, all wager branches, and an independently adjudicated room. The original trace is summarized in the [reference notes](docs/REFERENCE.md).
+
+Refresh these examples with the [illustrated documentation build](README.md#refresh-the-illustrated-guide).

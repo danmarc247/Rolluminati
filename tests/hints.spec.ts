@@ -1,3 +1,4 @@
+import { portraitPath } from '../scripts/portraits'
 import { voidPosition } from './void-position'
 import { test, expect, type Page } from '@playwright/test'
 import { createGame, act, advance } from '../src/engine'
@@ -913,7 +914,7 @@ test('the compact day receipt identifies both copies when each hand has duplicat
   await expect(receipt).toHaveText('Their Ground #3 → your Electric #4 · 6→5')
   if (guide) {
     await page.evaluate(() => document.fonts.ready)
-    await page.screenshot({path:'docs/screens/counter-pair.png'})
+    await page.screenshot({path:portraitPath('docs/screens/counter-pair.png')})
   }
   if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/double198-'+test.info().project.name+'.png'})
   expect(await receipt.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)

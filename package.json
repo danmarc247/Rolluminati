@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "start": "node --import tsx server/start.ts",
     "test": "node --import tsx --test tests/*.test.ts",
-    "docs:shots": "DOC_SHOTS=1 playwright test tests/illustrations.spec.ts tests/rule-issues.spec.ts tests/rounds.spec.ts tests/hints.spec.ts --project=firefox --grep \"390|RI-|all previous control splits|compact day receipt\" --workers=1 && node --import tsx scripts/stamp-portraits.ts",
+    "docs:shots": "node --import tsx scripts/stamp-portraits.ts",
+    "build:docs": "npm run build && npm run docs:shots && npm test",
     "test:apple": "playwright test --project=webkit --project=firefox tests/portrait-input.spec.ts tests/illustrations.spec.ts tests/rule-issues.spec.ts tests/panel-icons.spec.ts tests/hints.spec.ts tests/rulebook.spec.ts",
     "test:ui": "playwright test"
   },

@@ -1,3 +1,5 @@
+import { checkInventory, guides } from '../scripts/portraits'
+import { buildNumber } from '../src/build'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -30,4 +32,14 @@ test('both guides link to numbered decisions, with stable anchors for prior ruli
     assert.equal(id,String(i+1).padStart(3,'0'))
     assert.equal(Number(number),i+1)
   })
+})
+
+test('the documentation build requires fresh captures for all linked pictures', () => {
+  const links = ['screens/a.png', 'issues/b.png', 'issues/b.png']
+  assert.doesNotThrow(() => checkInventory(links, ['issues/b.png', 'screens/a.png']))
+  assert.throws(() => checkInventory(links, ['screens/a.png']), /issues\/b.png/)
+  assert.throws(() => checkInventory(links, [...links, 'obsolete.png']), /obsolete.png/)
+  for (const path of guides) {
+    assert.ok(readFileSync(path, 'utf8').includes('*Portraits from build ' + buildNumber + ' ·'))
+  }
 })

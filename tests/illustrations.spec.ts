@@ -1,3 +1,4 @@
+import { portraitPath } from '../scripts/portraits'
 import { buildNumber } from '../src/build'
 import { test, expect } from '@playwright/test'
 
@@ -14,7 +15,7 @@ for (const [width, height] of [[320,568],[390,844],[430,932]]) {
       if (!process.env.DOC_SHOTS || browserName !== 'firefox' || width !== 390) return
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(500)
-      await page.screenshot({path:`docs/screens/${name}.png`})
+      await page.screenshot({path:portraitPath(`docs/screens/${name}.png`)})
     }
     async function check(id:string, name:string) {
       if (id === 'settings-rules') await expect(page.locator('#panel')).toContainText('Build '+buildNumber)
@@ -48,6 +49,7 @@ for (const [width, height] of [[320,568],[390,844],[430,932]]) {
     await click('eclipse')
     await shot('day')
     await click('learn')
+    await shot('practice')
     await press('Throw water die 1')
     await press('Next lesson')
     await press('Throw Fire')
@@ -95,6 +97,9 @@ for (const [width, height] of [[320,568],[390,844],[430,932]]) {
     await page.locator('.slot').first().click()
     await page.waitForTimeout(1100)
     await shot('table')
+    await click('sort-hand')
+    await expect(page.locator('#sort-hand')).toHaveAttribute('aria-pressed','true')
+    await shot('sorted')
     await click('table-menu')
     await click('options')
     await check('settings-rules','paused')

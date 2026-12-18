@@ -1,3 +1,4 @@
+import { portraitPath } from '../scripts/portraits'
 import { test, expect, type Page } from '@playwright/test'
 import { act, advance, createGame } from '../src/engine'
 import { campaignMatch, createCampaign } from '../src/campaign'
@@ -9,7 +10,7 @@ const six = () => .99
 async function picture(page: Page, name: string) {
   if (!process.env.DOC_SHOTS || test.info().project.name !== 'firefox') return
   await page.evaluate(() => document.fonts.ready)
-  await page.screenshot({path: 'docs/issues/'+name+'.png', animations:'disabled'})
+  await page.screenshot({path: portraitPath('docs/issues/'+name+'.png'), animations:'disabled'})
 }
 
 async function resume(page: Page, state: State, campaign?: ReturnType<typeof createCampaign>) {

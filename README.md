@@ -1,5 +1,7 @@
 # Rolluminati
 
+*Portraits from build 204 · Firefox · 390 × 844* <!-- portraits -->
+
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
 Rolluminati is a real-time elemental dice duel set in a Parisian salon. Begin a four-duel Campaign, pick a rival for a single Exhibition, or share a room code with a friend. The rebuild is designed for portrait phones first, with Firefox as the primary browser target and landscape and desktop layouts also supported.
@@ -11,6 +13,14 @@ The GitHub Pages edition includes Exhibition, Campaign, Endless and the rulebook
 <img src="docs/screens/night.png" width="238" alt="Night home screen with the fox and raven"> <img src="docs/screens/day.png" width="238" alt="Daylight home screen with the same controls">
 
 Both covers lead to the same game. Choose **Play vs CPU** to start a Campaign. The sun or moon switches the illustration and score. The cog opens Settings.
+
+### Reading the table
+
+| Practice a throw | Group your dice |
+| --- | --- |
+| <img src="docs/screens/practice.png" width="238" alt="Opening practice lesson with the dice tray"> | <img src="docs/screens/sorted.png" width="238" alt="Sorted combat tray with Original available to restore the previous order"> |
+
+Start with **How to play** to try a throw. In a solo duel, look at the upper right for the CPU’s remaining dice. Your usable items sit above your tray. **Sort dice** groups both visible hands by element and puts your spent dice last. Tap **Original** to restore the order. The order in which dice landed still determines contact. See the [numbered counter example](RULES.md) for a close look.
 
 ## Run locally
 
@@ -231,15 +241,18 @@ The title screen opens at night on each launch. Tap the painting to listen witho
 
 ## Refresh the illustrated guide
 
-After changing a rule, compare [the engine](src/engine.ts), [the tutorial](src/tutorial.ts), the eight player chapters above and [the designer reference](RULES.md). Update examples and regression tests together.
+Run the full documentation build from the repository root after installing dependencies. Install the Playwright Firefox browser once, then repeat the second command whenever a build needs new portraits.
 
 ```sh
 npx playwright install firefox
-npm run docs:shots
-npm test
+npm run build:docs
 ```
 
-Run this after bumping the build number. The guide test checks a fingerprint of all three guides, client source, room logic and captures so that a release cannot silently reuse old pictures. The [walkthrough](tests/illustrations.spec.ts) launches Firefox against a local test build at 390 × 844. It plays the lessons, enters Campaign and opens Settings during a duel. The [round recap test](tests/rounds.spec.ts) also captures both palettes. Inspect the [guide portraits](docs/screens/) and [issue examples](docs/issues/) before committing them. Rolls and opponents vary, so captions explain what to look for without assuming the same face every time. Run the walkthrough on all three engines with `npm run test:ui -- tests/illustrations.spec.ts` to check button clearance at 320, 390 and 430 pixels.
+This builds the game, plays the [tutorial and setup](tests/illustrations.spec.ts), [live counter](tests/hints.spec.ts), [round recaps](tests/rounds.spec.ts) and [designer examples](tests/rule-issues.spec.ts) in Firefox, then runs the unit suite. The capture server uses port 5183. The command stays local and uses the current number in [build.ts](src/build.ts).
+
+For a capture-only pass use `npm run docs:shots`. Each pass starts in an empty staging directory. The [capture script](scripts/stamp-portraits.ts) checks the combined image links in this README, [RULES.md](RULES.md) and [RULE_ISSUES.md](RULE_ISSUES.md) against the fresh 390 × 844 PNGs before replacing the published pictures. It updates the three build captions and the guide fingerprint. Identical images can produce no Git diff.
+
+Review the [screens](docs/screens/) and [issue examples](docs/issues/) against their captions. The script cannot decide whether a rule is correct. Compare the [engine](src/engine.ts), [tutorial](src/tutorial.ts) and designer rulings when editing examples. For button clearance at 320, 390 and 430 pixels, run `npm run test:ui -- tests/illustrations.spec.ts`.
 
 ## Verify changes
 

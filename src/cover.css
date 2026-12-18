@@ -74,9 +74,9 @@
 .cover[data-resting-plate='day'] .paper > .players :is(.joint, .digit, .poppy-head i, .living-eye, .living-eye b),
 .cover[data-resting-plate='day'] .paper > picture .calligraphy i,
 .cover[data-resting-plate='day'] .paper > picture .calligraphy::before,
-.cover[data-resting-plate='day'] .nightlight .flame,
-.cover[data-resting-plate='day'] .nightlight .flame::before,
-.cover[data-resting-plate='day'] .nightlight::after {
+.cover.paired[data-resting-plate='day'] .nightlight .flame,
+.cover.paired[data-resting-plate='day'] .nightlight .flame::before,
+.cover.paired[data-resting-plate='day'] .nightlight::after {
   animation-play-state: paused;
 }
 .cover.paired[data-motion-asleep] .calligraphy::before,

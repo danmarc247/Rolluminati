@@ -57,3 +57,27 @@ test('night candle and reflected light soften through the same continuous theme 
   await night.press('Enter')
   await expect(candle).toHaveCSS('opacity', '1')
 })
+
+test('daylight parks the candle and its reflection without resetting either pulse', async ({page}) => {
+  await page.setViewportSize({width:390, height:844})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/')
+  const cover = page.locator('.cover.paired')
+  const lights = await cover.locator('.nightlight').evaluateHandle(layer =>
+    layer.getAnimations({subtree:true}).filter(a =>
+      a instanceof CSSAnimation && a.animationName === 'candle-breathe'))
+  const states = () => lights.evaluate(list => list.map(a => a.playState))
+  const times = () => lights.evaluate(list => list.map(a => Number(a.currentTime)))
+  await expect.poll(states).toEqual(['running','running'])
+  await page.locator('#eclipse').press('Enter')
+  await expect(cover).toHaveAttribute('data-resting-plate','day',{timeout:8000})
+  await expect.poll(states).toEqual(['paused','paused'])
+  const parked = await times()
+  await page.evaluate(() => new Promise<void>(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+  expect(await times()).toEqual(parked)
+  await page.locator('#eclipse').press('Enter')
+  await expect.poll(states).toEqual(['running','running'])
+  await expect.poll(async () => (await times()).every((t,i) => t > parked[i])).toBe(true)
+  await lights.dispose()
+})

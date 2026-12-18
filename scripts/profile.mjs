@@ -130,6 +130,28 @@ async function profile(browser, name, viewport) {
     deviceScaleFactor: Number(process.env.PROFILE_DPR || 1),
   })
   await context.addInitScript(() => {
+    // Production previews do not include Vite's test-mode silence.
+    // Keep the mixer and streaming paths live, with the final output at zero.
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      this.muted = true
+      return play.call(this)
+    }
+    const connect = AudioNode.prototype.connect
+    const outputs = new WeakMap()
+    AudioNode.prototype.connect = function (target, ...ports) {
+      if (target !== this.context.destination || !(this.context instanceof AudioContext))
+        return connect.call(this, target, ...ports)
+      let sink = outputs.get(this.context)
+      if (!sink) {
+        sink = this.context.createGain()
+        sink.gain.value = 0
+        connect.call(sink, target)
+        outputs.set(this.context, sink)
+      }
+      connect.call(this, sink, ...ports)
+      return target
+    }
     const base = HTMLCanvasElement.prototype
     const getContext = base.getContext
     const contexts = new WeakSet()
@@ -253,7 +275,17 @@ async function profile(browser, name, viewport) {
       await expect(switcher).toHaveAccessibleName(toDay ? 'Switch to night' : 'Switch to day')
       await expect(switcher).toBeEnabled({ timeout: 6000 })
       const frames = await endFrames(page)
-      return { frames, resources: await collectResources(page) }
+      await expect(page.locator('.cover')).toHaveAttribute('data-resting-plate', toDay ? 'day' : 'night')
+      const loops = await page.locator('.cover').evaluate((cover, day) => {
+        const running = node => node.getAnimations({subtree:true}).filter(a =>
+          a.playState === 'running' && a.effect?.getTiming().iterations === Infinity).length
+        const hidden = day ? '.paper > picture,.paper > .players,.nightlight' : '.day-print'
+        return {
+          active: running(cover),
+          hidden: [...cover.querySelectorAll(hidden)].reduce((sum,node) => sum + running(node), 0),
+        }
+      }, toDay)
+      return { frames, loops, resources: await collectResources(page) }
     }
     const nightToDay = await transition(true)
     const dayToNight = await transition(false)

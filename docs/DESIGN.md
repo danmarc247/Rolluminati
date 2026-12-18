@@ -74,3 +74,9 @@ Look for an average near 60 FPS and a p95 below 33.3 ms. Inspect individual stal
 ### Edges and focus
 
 Keep teaching examples on the same cloth as the copy. Use tapered horizontal rules to separate them, with open sides and space around the portraits. Preserve the metal edges already painted into the dice. Mark contact with diffuse amber at night and sea glass by day, backed by text and the pip loss. Reserve boxed grids for technical data. Keep a distinct keyboard focus indicator even on otherwise frameless controls.
+
+### Checking the two cover paintings
+
+Run the production profile with `PROFILE_COVER_ONLY=1` for the two dissolves. Each direction reports `loops.active` across the whole cover and `loops.hidden` for the obscured painting after the transition settles. Expect zero hidden infinite animations. The count excludes timers, canvas work and finite gestures. The profile silences media and the final Web Audio destination while preserving decoding and mixer activity.
+
+Build 241 measured at 390 × 844, DPR 2, using desktop browser automation. Night to day averaged 56.5 fps in Firefox and 59.6 in WebKit. Day to night averaged 53.0 and 59.7 respectively. Both directions had zero hidden loops. These averages do not establish a minimum frame rate on a phone. Check the per-frame timings and repeat on physical hardware before drawing conclusions about iOS.

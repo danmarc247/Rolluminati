@@ -50,6 +50,14 @@ export const rewardName: Record<Reward, string> = {
 export function portrait(id: number) {
   return `<div class="portrait" data-animal="${id}" style="--row:${id % 2}" role="img" aria-label="${names[id]}">${portraitArtwork()}</div>`
 }
+const pipPositions = [[], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]]
+
+export function pipFace(value: number) {
+  return pipPositions[value]
+    .map((position) => `<i style="grid-area:${Math.ceil(position / 3)} / ${((position - 1) % 3) + 1}"></i>`)
+    .join('')
+}
+
 export function tile(element: Element) {
   return `<span class="tile ${element}">${icon(element)}</span>`
 }

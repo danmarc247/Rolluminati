@@ -1,4 +1,4 @@
-import { cycle, fleuron, icon, portrait, rewardName, tile } from './art'
+import { pipFace, cycle, fleuron, icon, portrait, rewardName, tile } from './art'
 import { act, advance, createGame, scores } from './engine'
 import { gemOwner } from './recap'
 import { rulebook } from './rulebook'
@@ -32,14 +32,9 @@ const prizes: Record<Item, string> = {
 const button = (id: string, label: string, primary = true, disabled = false) =>
   `<button id="tutorial-${id}" type="button" class="action${primary ? ' primary' : ''}"${disabled ? ' disabled' : ''}>${label}</button>`
 
-const pipPositions = [[], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]]
-
 function die(element: Element, value: number, emptyLabel = 'No active die') {
-  const shape = pipPositions[value]
-    .map((position) => `<i style="grid-area:${Math.ceil(position / 3)} / ${((position - 1) % 3) + 1}"></i>`)
-    .join('')
   const label = value ? `${element} die showing ${value}` : emptyLabel
-  return `<span class="tutorial-die ${element}" role="img" aria-label="${label}">${value ? icon(element) : ''}${shape}</span>`
+  return `<span class="tutorial-die ${element}" role="img" aria-label="${label}">${value ? icon(element) : ''}${pipFace(value)}</span>`
 }
 
 const contactArrow = `<span class="lesson-contact" aria-hidden="true">

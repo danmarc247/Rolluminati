@@ -1295,3 +1295,20 @@ dialog .palette .tile {
 .board.quick-pause :is(.refraction, .queued.rolling .tile, .suggestion, .fighter[data-mood='battered'] .hp) {
   animation-play-state: paused !important;
 }
+
+.board .bet-rolls span {
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  padding: 6px;
+}
+.board .bet-rolls span.empty {
+  border: 1px solid #bc925d;
+  background: radial-gradient(ellipse at 50% 80%, #a67d4540, transparent 80%), #100b08b8;
+  box-shadow: inset 0 3px 6px #000b, 0 1px 0 #fbd39155;
+}
+.board .bet-rolls span i {
+  width: 73%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 65% 70%, #593725, #21120a 65%);
+  box-shadow: inset 0 1px 1px #110805, 0 1px #fff3ca;
+}

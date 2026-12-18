@@ -6,7 +6,7 @@ import type { Action, Die, GameEvent, Pair, Side, State } from './types'
 import { elements, flightDuration } from './types'
 import { castMotion, deliveries, dissolveDuration, type Flight } from './flight'
 import { queueFull, scores } from './engine'
-import { icon, names, muteStroke, portrait, rewardName, tile } from './art'
+import { pipFace, icon, names, muteStroke, portrait, rewardName, tile } from './art'
 import { get, many, on, stage, write } from './ui'
 import { inscribe, scatter } from './lettering'
 import { typeOn } from './type-on'
@@ -1139,7 +1139,12 @@ export class Board {
       <div class="eyebrow">${steal ? 'Steal attempt' : 'Item wager'}</div>
       <h2>${title}</h2>
       <div class="bet-total">${offer ? '<span>Target</span> ' + w.target : total + ' <span>/ ' + w.target + '</span>'}</div>
-      <div class="bet-rolls">${[0, 1, 2].map((i) => `<span class="${i === w.rolls.length - 1 ? 'fresh' : ''}">${w.rolls[i] || '·'}</span>`).join('')}</div>
+      <div class="bet-rolls" role="group" aria-label="Wager rolls">${[0, 1, 2].map(i => {
+        const value = w.rolls[i]
+        const label = value ? `Roll ${i + 1} of 3, showing ${value}` : `Roll ${i + 1} of 3, unused`
+        const pose = value ? (i === w.rolls.length - 1 ? 'fresh' : '') : 'empty'
+        return `<span role="img" aria-label="${label}" class="${pose}">${pipFace(value ?? 0)}</span>`
+      }).join('')}</div>
       <p>${guide}</p>
       <small id="wager-prize">${prize}</small>
       ${

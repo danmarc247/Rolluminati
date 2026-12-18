@@ -109,6 +109,8 @@ test('holding below target allows a steal and a saved wager resumes with its rol
   await page.reload()
   await resume(page)
   await expect(page.locator('.bet-total')).toHaveText('4 / 11')
+  await expect(page.getByRole('img', { name: 'Roll 1 of 3, showing 4' }).locator('i')).toHaveCount(4)
+  await expect(page.locator('.bet-rolls .empty')).toHaveCount(2)
   await tap(page, 'h')
   await expect(page.locator('.stake')).toContainText('Steal attempt')
   await expect(page.locator('#hold')).toHaveCount(0)
@@ -301,5 +303,29 @@ for (const steal of [false, true]) {
     const saved = await snapshot(page)
     expect(saved.inventory[0]).toEqual(['void','charm'])
     expect(saved.hp).toEqual([100, steal ? 100 : 100 - damage])
+  })
+}
+
+for (const face of [1,2,3,4,5,6]) {
+  test('wager face ' + face + ' is distinct from unused rolls', async ({page}) => {
+    await page.setViewportSize({width:320,height:568})
+    const game = heldGem('wager')
+    advance(game, 200, six)
+    await load(page, game, (face - .5) / 6)
+    const wells = page.getByRole('group', {name:'Wager rolls'})
+    await expect(wells.locator('.empty')).toHaveCount(3)
+    await expect(wells.locator('i')).toHaveCount(0)
+    await tap(page,'r')
+    await tap(page,'r')
+    const die = wells.getByRole('img', {name:'Roll 1 of 3, showing ' + face})
+    await expect(die.locator('i')).toHaveCount(face)
+    await expect(die.locator('i').first()).toBeVisible()
+    await expect(wells.locator('.empty')).toHaveCount(2)
+    if (face === 1 || face === 6) {
+      await tap(page,'r')
+      await expect(wells.locator('i')).toHaveCount(face * 2)
+      await expect(wells.locator('.empty')).toHaveCount(1)
+      if (process.env.WAGER_CAPTURE) await page.screenshot({path:'.cache/pips-'+face+'-'+test.info().project.name+'.png'})
+    }
   })
 }

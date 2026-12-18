@@ -1103,6 +1103,20 @@ class Sound {
       .catch(() => {})
   }
 
+  private warmDiceBank(context: AudioContext, theme: Theme, bank: number, bag: number[]) {
+    void this.buffer(`dice-${theme}-${bank + 1}`, context).then(sample => {
+      if (sample || this.diceBags.get(theme) !== bag) return
+      // Both codecs failed. Skip just this bank for this shuffle, and warm
+      // one replacement without playing a late duplicate or retrying forever.
+      const remaining = bag.filter(id => Math.floor(id / diceBankSize) !== bank)
+      this.diceBags.set(theme, remaining)
+      if (remaining.length && Math.floor(bag[0] / diceBankSize) === bank) {
+        const next = Math.floor(remaining[0] / diceBankSize)
+        void this.buffer(`dice-${theme}-${next + 1}`, context)
+      }
+    })
+  }
+
   private diceTake(context: AudioContext): { sample: AudioBuffer; offset: number } | undefined {
     const theme = this.day ? 'day' : 'night'
     let bag = this.diceBags.get(theme)
@@ -1126,15 +1140,18 @@ class Sound {
     const bank = Math.floor(bag[0] / diceBankSize)
     const filename: DiceAsset = `dice-${theme}-${bank + 1}`
     const sample = this.readyBuffers.get(filename)
+    if (!sample) {
+      this.warmDiceBank(context, theme, bank, bag)
+      return
+    }
     void this.buffer(filename, context)
-    if (!sample) return
 
     const index = bag.shift()!
     this.lastDiceTake.set(theme, index)
     // Load the following bank as the last couple of takes in this one play.
     const next = bag[1]
     if (next !== undefined && Math.floor(next / diceBankSize) !== bank) {
-      void this.buffer(`dice-${theme}-${Math.floor(next / diceBankSize) + 1}`, context)
+      this.warmDiceBank(context, theme, Math.floor(next / diceBankSize), bag)
     }
     return { sample, offset: (index % diceBankSize) * diceSlot }
   }

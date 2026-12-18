@@ -549,3 +549,34 @@ for (const day of [false, true]) {
     expect((await levels())[2]).toBeCloseTo(.94, 5)
   })
 }
+
+for (const theme of ['night', 'day'] as const) {
+  test(`${theme} throws recover from a missing felt bank without replaying the throw`, async ({ page }) => {
+    let unavailable = ''
+    await page.route(new RegExp(`dice-${theme}-[1-5]\\.(ogg|mp3)`), route => {
+      const file = route.request().url().split('/').pop()!.split('.')[0]
+      unavailable ||= file
+      return file === unavailable ? route.abort() : route.continue()
+    })
+    await probeControls(page)
+    await page.locator('#solo').click()
+    const roll = () => page.evaluate(async ({ url, theme }) => {
+      const { sound }: typeof import('../src/sound') = await import(url)
+      sound.setDay(theme === 'day')
+      sound.cue('throw')
+    }, { url: '/src/sound.ts', theme })
+    await roll()
+    const bank = 'dice-' + theme + '-'
+    await expect.poll(() => page.evaluate(prefix =>
+      window.audioProbe.decoded.find(file => file.startsWith(prefix)), bank)).toBeTruthy()
+    const throws = () => page.evaluate(() => window.audioProbe.plays.filter(
+      play => /^(dice-|(?:day-)?throw)/.test(play.file)))
+    await expect.poll(throws).toHaveLength(1)
+    await page.clock.fastForward(550)
+    await roll()
+    const played = await throws()
+    expect(played).toHaveLength(2)
+    expect(played[1].file).toContain(bank)
+    expect(played[1].file).not.toContain(unavailable)
+  })
+}

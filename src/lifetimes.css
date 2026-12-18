@@ -73,3 +73,21 @@
   margin: 0;
   text-transform: none;
 }
+
+/* A wrapped row has a brass clock above the next row's enamel badge.
+   Reserve two pixels for each overhang and three for the shared gutter. */
+.board .zone .lane.full {
+  row-gap: 7px;
+}
+.board .lane.full .life-seconds {
+  inset-block-end: -2px;
+}
+.board .lane.full .element-tag {
+  top: -2px;
+}
+
+@media (orientation: portrait) and (max-height: 680px) {
+  .board .zone .lane.full {
+    --chip: clamp(22px, calc(5.35dvh - 2px), 36px);
+  }
+}

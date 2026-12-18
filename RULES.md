@@ -1,6 +1,6 @@
 # Rolluminati V1 rules
 
-*Portraits from build 225 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 226 · Firefox · 390 × 844* <!-- portraits -->
 
 [Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
 
@@ -122,6 +122,8 @@ Dillon confirmed that the clock credits control each second and HP changes when 
 For a clear claimant, the initial roll on a granted die is fresh, just like any other legal throw. Any unspent granted dice disappear when the next round starts.
 
 ## Wager
+
+[See what happens after a bust](RULE_ISSUES.md#ri-007) · [Check a failed steal](RULE_ISSUES.md#ri-008) · [Compare Hold with rolling again](RULE_ISSUES.md#ri-013)
 
 <img src="docs/issues/hold-five.png" width="238" alt="A roll of 2 followed by 3 leaves one roll to reach 6">
 

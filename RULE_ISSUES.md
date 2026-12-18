@@ -1,10 +1,12 @@
 # Questions for Dillon
 
-*Portraits from build 225 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 226 · Firefox · 390 × 844* <!-- portraits -->
 
 [Current rules](RULES.md) · [Player guide](README.md#player-rulebook) · [Prototype comparison](docs/PARITY.md)
 
 Initial review at build 112. Question 9 rechecked at build 117. **No proposed change below is active.** The current answers describe the implementation. Only a designer ruling changes the intended behavior. To reply, give the question number and yes or no. Questions 4 and 5 need a reproduction if the answer is yes.
+
+**Review the end of a round.** Start with the [round recap](RULES.md#between-rounds). Compare the [bonus die](#ri-001) and [Campaign item](#ri-002) examples to see what carries over. For a saved game, compare the [unread result and resumed table](#ri-012).
 
 **Open decisions** · [1](#ri-001) · [2](#ri-002) · [3](#ri-003) · [9](#ri-009) · [10](#ri-010) · [11](#ri-011) · [12](#ri-012) · [13](#ri-013)
 

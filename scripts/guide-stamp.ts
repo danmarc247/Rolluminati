@@ -13,7 +13,8 @@ export function guideInputs() {
   const pictures = folders.flatMap(dir =>
     readdirSync(dir).filter(name => name.endsWith('.png')).map(name => dir+'/'+name)
   )
-  return [...guides, 'server/rooms.ts', 'index.html', 'package-lock.json', 'vite.config.ts',
+  return [...guides, 'scripts/guide-stamp.ts', 'scripts/portraits.ts', 'scripts/stamp-portraits.ts',
+    'server/rooms.ts', 'index.html', 'package-lock.json', 'vite.config.ts',
     'playwright.config.ts', ...walkthroughs, ...sources.sort(), ...art.sort(), ...pictures.sort()]
 }
 

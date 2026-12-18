@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 225 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 226 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -20,7 +20,11 @@ Both covers lead to the same game. Choose **Play vs CPU** to start a Campaign. T
 | --- | --- |
 | <img src="docs/screens/practice.png" width="238" alt="Opening practice lesson with the dice tray"> | <img src="docs/screens/sorted.png" width="238" alt="Sorted combat tray with Original available to restore the previous order"> |
 
-Start with **How to play** to try a throw. On a phone, swipe across the practice tray to reveal more dice. The brass rail shows where you are. With hints on, a bright arrow marks an offscreen bonus die. Swipe until the arrow dims to see the die. With a mouse, drag the row. With a die focused, use ← or → to move between available dice, Home or End to jump, and Enter or Space to throw. During combat, focus moves to the next available die on the right, or back to the left when none remain on the right. In a solo duel, look at the upper right for the CPU’s remaining dice. Your usable items sit above your tray. **Sort dice** groups both visible hands by element and puts your spent dice last. Tap **Original** to restore the order. The order in which dice landed still determines contact. See the [numbered counter example](RULES.md#contact) for a close look.
+**Find a die.** Start with **How to play** to try a throw. On a phone, swipe across the practice tray to reveal more dice. The brass rail shows where you are. With hints on, a bright arrow marks an offscreen bonus die. Swipe until the arrow dims to see the die.
+
+**Mouse and keyboard.** Drag the row with your mouse. With a die focused, use ← or → to move between available dice, Home or End to jump, and Enter or Space to throw. During combat, focus moves to the next available die on the right, or back to the left when none remain on the right.
+
+**Plan a counter.** In a solo duel, look at the upper right for the CPU’s remaining dice. Your usable items sit above your tray. **Sort dice** groups both visible hands by element and puts your spent dice last. Tap **Original** to restore the order. The order in which dice landed still determines contact. See the [numbered counter example](RULES.md#contact) for a close look.
 
 **Who won the last gem?** Read the label on the settled gem. Health can be misleading because a gem can heal or award a die. The [round recap](RULES.md#between-rounds) shows who controlled each segment and for how long.
 
@@ -255,6 +259,8 @@ npm run build:docs
 This builds the game, plays the [tutorial and setup](tests/illustrations.spec.ts), [live counter](tests/hints.spec.ts), [round recaps](tests/rounds.spec.ts) and [designer examples](tests/rule-issues.spec.ts) in Firefox, then runs the unit suite. The capture server uses port 5183. The command stays local and uses the current number in [build.ts](src/build.ts).
 
 For a capture-only pass use `npm run docs:shots`. Each pass starts in an empty staging directory. The [capture script](scripts/stamp-portraits.ts) checks the combined image links in this README, [RULES.md](RULES.md) and [RULE_ISSUES.md](RULE_ISSUES.md) against the fresh 390 × 844 PNGs before replacing the published pictures. It updates the three build captions and the guide fingerprint. Identical images can produce no Git diff.
+
+After capture, run `git diff --stat -- README.md RULES.md RULE_ISSUES.md docs/screens docs/issues` to review the whole set together. The build also tracks changes to the screenshot scripts themselves.
 
 The fingerprint includes the cover paintings, portraits, enamel and other artwork in `public/art`, client code and styles, page template, dependency lockfile, browser configuration and the four capture scenarios. If any tracked input changes during the walkthrough, the script stops before copying pictures. Finish the edit and run the command again.
 

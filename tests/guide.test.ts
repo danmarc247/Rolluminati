@@ -49,7 +49,8 @@ test('the guide fingerprint follows artwork, layout and capture scenarios', () =
   for (const name of readdirSync('public/art').filter(n => !n.startsWith('.'))) {
     assert.ok(inputs.has('public/art/' + name), name)
   }
-  for (const path of ['index.html', 'package-lock.json', 'src/table.css', 'src/build.ts',
+  for (const path of ['scripts/guide-stamp.ts', 'scripts/portraits.ts', 'scripts/stamp-portraits.ts',
+    'index.html', 'package-lock.json', 'src/table.css', 'src/build.ts',
     'tests/illustrations.spec.ts', 'tests/rule-issues.spec.ts', 'tests/rounds.spec.ts', 'tests/hints.spec.ts']) {
     assert.ok(inputs.has(path), path)
   }

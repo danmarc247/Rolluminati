@@ -1,4 +1,5 @@
 import './hints.css'
+import { preferredCharm } from './charm-choice'
 import { counterAdvice, flightContact, openingDie, usefulItem, waitingAdvice } from './hints'
 import { prefs, motionReduced } from './preferences'
 import type { Side, State } from './types'
@@ -48,11 +49,10 @@ export class TableGuide {
     const item = active && s.inventory[side].length ? usefulItem(s, side) : undefined
     let nextItem: HTMLButtonElement | undefined
     if (item) {
-      for (const child of items.children) {
-        if (child instanceof HTMLButtonElement && child.dataset.item === item && !child.disabled) {
-          nextItem = child
-          break
-        }
+      const slot = item === 'charm' ? preferredCharm(s, side) : s.inventory[side].indexOf(item)
+      const child = items.children[slot]
+      if (child instanceof HTMLButtonElement && child.dataset.item === item && !child.disabled) {
+        nextItem = child
       }
     }
     if (nextItem !== this.recommended) {

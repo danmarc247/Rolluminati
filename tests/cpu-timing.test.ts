@@ -96,3 +96,34 @@ test('Normal considers a favorable wager for three seconds before choosing', () 
     assert.equal(state.wager?.phase, expected)
   }
 })
+
+test('the CPU uses the shorter Charm first to make space for the next prize', () => {
+  for (const level of ['easy', 'normal', 'hard'] as const) {
+    const s = createGame([defaultTray, defaultTray], six, [[], ['charm', 'charm']])
+    s.charmReserve = [[], [null, 1]]
+    act(s, 0, {type:'throw',slot:1}, six)
+    advance(s, 650, six)
+    const cpu = createCpu(level, six)
+    cpu(s, level === 'easy' ? 950 : 50)
+    assert.equal(s.charmSlot[1], 1, level)
+    assert.equal(s.charm[1], 1)
+    if (level === 'easy') cpu(s, 3000)
+    advance(s, 650, () => 0)
+    assert.deepEqual(s.inventory[1], ['charm'])
+    assert.equal(s.charm[1], 0)
+    assert.ok(act(s, 1, {type:'use', slot:0}))
+    assert.equal(s.charm[1], 3)
+  }
+})
+
+test('Charm ties preserve slot order and never point at a different item', () => {
+  for (const reserve of [[1,1], [1,2], [2,null], [null,null]]) {
+    const s = createGame([defaultTray, defaultTray], six, [[], ['charm', 'charm']])
+    s.charmReserve = [[], reserve]
+    createCpu('easy', six)(s, 950)
+    assert.equal(s.charmSlot[1], 0)
+  }
+  const s = createGame([defaultTray, defaultTray], six, [[], ['feather', 'charm']])
+  createCpu('easy', six)(s, 950)
+  assert.equal(s.charmSlot[1], 1)
+})

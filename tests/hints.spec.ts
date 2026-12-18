@@ -335,3 +335,25 @@ test('steady counter and item cues reuse the live board without selector scans',
   await expect(potion).toHaveCount(0)
   await expect(target).toHaveCount(1)
 })
+
+test('two available Charms guide the player to the shorter reserve without locking either choice', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six, [['charm','charm'], []])
+  state.charmReserve = [[2,1], []]
+  advance(state, 2600, six)
+  state.spent[1] = defaultTray.map((_, i) => i)
+  await resumeCounter(page, state)
+  await page.clock.runFor(250)
+  const choices = page.locator('#items [data-item="charm"]')
+  await expect(choices).toHaveCount(2)
+  await expect(choices.first()).toBeEnabled()
+  await expect(choices.last()).toBeEnabled()
+  await expect(choices.last()).toHaveClass(/recommended/)
+  await expect(choices.first()).not.toHaveClass(/recommended/)
+  await choices.first().press('Enter')
+  await page.clock.runFor(100)
+  await expect(choices.first().locator('small')).toHaveText('2 left')
+  await expect(choices.last().locator('small')).toHaveText('In reserve')
+  await expect(page.locator('#items .recommended')).toHaveCount(0)
+})

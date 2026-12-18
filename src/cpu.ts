@@ -1,3 +1,4 @@
+import { preferredCharm } from './charm-choice.ts'
 import { stealChance } from './steal-odds.ts'
 import {
   act,
@@ -342,7 +343,7 @@ export function createCpu(
     }
     next -= ms
     if (next > 0 || queueFull(s)) return
-    const charm = items.indexOf('charm')
+    const charm = preferredCharm(s, 1)
     if (easy) {
       next = 1400 + rng() * 1200
       const slots = available(s, 1)

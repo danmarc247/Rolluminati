@@ -469,3 +469,8 @@ button:is(:hover, :focus-visible):enabled .tile:before {
 body:has(#panel[open]) .casting :is(.tile, .action, #back-home, #edit-dice)::after {
   animation-play-state: paused;
 }
+
+.casting .roles button b {
+  font: inherit;
+  white-space: nowrap;
+}

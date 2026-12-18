@@ -418,7 +418,7 @@ export function setup(online: boolean, home: () => void, replacing = false, init
         <h1 id="cast-title" tabindex="-1">Choose your duelist</h1>
         <button id="cast-sky" aria-label="Switch to ${prefs.cover === 'vitrail' ? 'night' : 'day'}"></button>
       </header>
-      <div class="roles" role="group" aria-label="Choosing for"><button id="animal"></button><i>vs</i><button id="opponent"></button></div>
+      <div class="roles" role="group" aria-label="Choosing for"><button id="animal"><span>You</span> <b></b></button><i>vs</i><button id="opponent"><span>CPU</span> <b></b></button></div>
       <div class="cast">${names.map((name, i) => `<button class="animal" style="--seat:${i}">${portrait(i)}<strong>${name}</strong><small>${bios[i]}</small></button>`).join('')}</div>
       <div class="segmented" style="--notch:${difficulties.indexOf(prefs.difficulty)}" aria-label="CPU difficulty" role="group">${difficulties.map((d) => `<button aria-pressed="${prefs.difficulty === d}" data-level="${d}">${d}</button>`).join('')}</div>
       <div class="kit"></div>
@@ -520,9 +520,21 @@ export function setup(online: boolean, home: () => void, replacing = false, init
   function show() {
     for (const key of ['animal', 'opponent'] as const) {
       const tab = get('#' + key)
-      tab.innerHTML = `<span>${key === 'animal' ? 'You' : 'CPU'}</span> ${names[prefs[key]]}`
       tab.ariaPressed = String(key === side)
-      if (campaign && key === 'opponent') tab.innerHTML = '<span>CPU</span> Drawn'
+      const label = get('b', tab)
+      const name = campaign && key === 'opponent' ? 'Drawn' : names[prefs[key]]
+      if (label.textContent === name) continue
+      const replacingName = !!label.textContent
+      for (const animation of label.getAnimations()) {
+        if (animation.id === 'cast-name') animation.cancel()
+      }
+      label.textContent = name
+      if (replacingName && !motionReduced()) {
+        label.animate([
+          { opacity: .58, translate: '0 1px', textShadow: '0 0 5px #ffe0a278' },
+          { opacity: 1, translate: '0 0', textShadow: '0 2px 3px #100900' },
+        ], { id: 'cast-name', duration: 380, easing: 'cubic-bezier(.2,.72,.24,1)' })
+      }
     }
     get('#cast-title').textContent = side === 'animal' ? 'Choose your duelist' : 'Choose your rival'
     cards.forEach((card, i) => {

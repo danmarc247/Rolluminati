@@ -220,9 +220,7 @@ for (const day of [false, true]) {
 
 test('Blaireau fits both role plaques and every selected name stays on a single line', async ({
   page,
-  browserName,
 }) => {
-  test.skip(browserName !== 'firefox', 'This matrix covers the Firefox size breakpoints.')
   test.setTimeout(75_000)
   await page.addInitScript(
     (tray) =>
@@ -257,7 +255,11 @@ test('Blaireau fits both role plaques and every selected name stays on a single 
     if (theme === 'day') await page.locator('#cast-sky').click()
     for (const [width, height] of [
       [320, 568],
+      [350, 640],
+      [351, 640],
       [360, 740],
+      [375, 667],
+      [393, 852],
       [390, 844],
       [430, 932],
       [568, 320],
@@ -269,15 +271,22 @@ test('Blaireau fits both role plaques and every selected name stays on a single 
       await page.setViewportSize({ width, height })
       for (const side of ['animal', 'opponent']) {
         await page.locator('#' + side).click()
-        const bad = await page.locator('.cast .animal strong, .roles button').evaluateAll((elements) =>
+        const labels = page.locator('.cast .animal strong, .roles button')
+        await expect(labels).toHaveCount(6)
+        const bad = await labels.evaluateAll((elements) =>
           elements.flatMap((element) => {
             const label = document.createRange()
             label.selectNodeContents(element.lastChild!)
             const ink = label.getBoundingClientRect()
             const button = element.closest('button')!.getBoundingClientRect()
+            const role = element.querySelector('span')?.getBoundingClientRect()
+            const style = getComputedStyle(element)
+            const inset = role && (role.left < button.left + parseFloat(style.paddingLeft) - 1 ||
+              ink.right > button.right - parseFloat(style.paddingRight) + 1 ||
+              role.right + 2 > ink.left || role.top < button.top || role.bottom > button.bottom)
             const lines = [...label.getClientRects()].filter((rect) => rect.width > 0)
             if (
-              lines.length !== 1 ||
+              inset || lines.length !== 1 ||
               ink.left < button.left - 1 ||
               ink.right > button.right + 1 ||
               ink.top < button.top - 1 ||
@@ -287,6 +296,7 @@ test('Blaireau fits both role plaques and every selected name stays on a single 
                 {
                   name: element.textContent,
                   lines: lines.length,
+                  role: role?.toJSON(),
                   ink: ink.toJSON(),
                   button: button.toJSON(),
                 },
@@ -295,8 +305,39 @@ test('Blaireau fits both role plaques and every selected name stays on a single 
             return []
           }),
         )
-        expect(bad, `${theme} ${width}×${height} choosing ${side}`).toEqual([])
+        expect.soft(bad, `${theme} ${width}×${height} choosing ${side}`).toEqual([])
       }
     }
   }
+})
+
+test('cast names settle independently and respect reduced motion', async ({page}) => {
+  await page.setViewportSize({width: 375, height: 667})
+  await seedDuel(page, false, defaultCast)
+  await page.locator('#solo').click()
+  await page.locator('#new').click()
+  await expect(page.locator('.casting')).toBeVisible()
+  await page.emulateMedia({reducedMotion: 'no-preference'})
+  await expect(page.locator('html')).not.toHaveClass(/still/)
+  const result = await page.evaluate(() => {
+    const mine = document.querySelector('#animal b')!
+    const rival = document.querySelector('#opponent b')!
+    const cards = document.querySelectorAll<HTMLButtonElement>('.cast .animal')
+    const motions = () => mine.getAnimations().filter(animation => animation.id === 'cast-name')
+    cards[2].click()
+    const first = motions()[0]
+    cards[2].click()
+    const stayed = first && first === motions()[0]
+    cards[3].click()
+    return {
+      stayed, name: mine.textContent, count: motions().length, previous: first?.playState,
+      opponent: rival === document.querySelector('#opponent b') && !rival.getAnimations().length,
+    }
+  })
+  expect(result).toEqual({stayed:true, name:'Blaireau', count:1, previous:'idle', opponent:true})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(page.locator('html')).toHaveClass(/still/)
+  await page.locator('.cast .animal').first().click()
+  await expect(page.locator('#animal b')).toHaveText('Renard')
+  expect(await page.locator('#animal b').evaluate(node => node.getAnimations().length)).toBe(0)
 })

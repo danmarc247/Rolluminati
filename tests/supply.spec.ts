@@ -200,3 +200,39 @@ test('settled gems identify both sides, a tie and neutral while the tray sorts i
   await expect(page.locator('.tray [data-slot="6"]')).toBeDisabled()
   await expect(page.locator('.tray [data-slot="1"]')).toBeEnabled()
 })
+
+test('steady play skips tray scans and a throw immediately updates its slot', async ({page}) => {
+  const state = createGame([defaultTray, defaultTray], six)
+  state.spent[1] = defaultTray.map((_, slot) => slot)
+  advance(state, 3000, six)
+  await openSaved(page, state)
+  const slot = page.locator('.tray [data-slot="0"]')
+  await expect(slot).toBeEnabled()
+  const scans = await page.evaluateHandle(() => {
+    let count = 0
+    for (const button of document.querySelectorAll('.tray .slot')) {
+      const classes = button.classList
+      const contains = classes.contains.bind(classes)
+      classes.contains = (token) => {
+        if (token === 'away') count++
+        return contains(token)
+      }
+    }
+    return () => count
+  })
+  const clock = page.locator('.dial b')
+  const before = await clock.textContent()
+  await page.clock.runFor(450)
+  await expect(clock).not.toHaveText(before!)
+  expect(await scans.evaluate(read => read())).toBe(0)
+  await slot.press('Enter')
+  await page.clock.runFor(50)
+  await expect(slot).toBeDisabled()
+  await expect(slot).toHaveClass(/away/)
+  await expect(slot.locator('b')).toHaveText('…')
+  await page.clock.runFor(1400)
+  await expect(slot.locator('b')).toBeEmpty()
+  await expect(slot).toBeDisabled()
+  await expect(page.locator('.tray button:enabled')).toHaveCount(7)
+  await scans.dispose()
+})

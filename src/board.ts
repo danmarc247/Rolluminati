@@ -20,6 +20,14 @@ import './lifetimes.css'
 import './item-controls.css'
 import './hands.css'
 
+// Local play mutates arrays in place, while network snapshots replace them.
+// Compare the tiny lists by value and copy only when the hand changes.
+function sameList<T>(a: readonly T[], b: readonly T[]) {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
+}
+
 const seconds = (ms: number) => (ms / 1000).toFixed(1)
 const team = (mine: boolean) => (mine ? 'mine' : 'theirs')
 const player = (id: number, mine: boolean) => `<div class="fighter ${team(mine)}">
@@ -63,7 +71,12 @@ export class Board {
   private queueStrip: HTMLElement
   private queueKey = ''
   private cpuSupply: HTMLElement | null
-  private supplyKey = ''
+  private supplyTray: State['trays'][number] = []
+  private supplySpent: number[] = []
+  private localTray: State['trays'][number] = []
+  private localRound = -1
+  private localSpent: number[] = []
+  private handLocked = true
   private traySlots: number[] = []
   private flashTimer = 0
   private leadTimer = 0
@@ -664,7 +677,8 @@ export class Board {
     const pending = s.rolling ? [s.rolling, ...s.queue] : s.queue
     const queueKey =
       pending.map((d) => d.side + ':' + d.slot + d.element).join('/') + (s.rolling?.rolled != null ? '!' : '')
-    if (queueKey !== this.queueKey) {
+    const queueChanged = queueKey !== this.queueKey
+    if (queueChanged) {
       this.queueKey = queueKey
       this.queueStrip.classList.toggle('occupied', !!queueKey)
       this.queueStrip.ariaLabel = queueKey
@@ -680,23 +694,23 @@ export class Board {
             )
             .join('')
     }
-    if (this.cpuSupply) {
-      const ready = s.trays[enemy].filter((_, slot) => !s.spent[enemy].includes(slot))
-      const supplyKey = ready.join()
-      if (supplyKey !== this.supplyKey) {
-        this.supplyKey = supplyKey
-        this.cpuSupply.hidden = !ready.length
-        const label = `CPU reserve, ${ready.length} ${ready.length === 1 ? 'die' : 'dice'}: ${ready.join(', ')}`
-        this.cpuSupply.ariaLabel = ready.length ? label : null
-        this.cpuSupply.title = ready.length ? label : ''
-        this.cpuSupply.innerHTML = ready.length
-          ? `<span class="reserve-label" aria-hidden="true">CPU <b>${ready.length}</b></span>${ready.map(tile).join('')}`
-          : ''
-      }
+    if (this.cpuSupply && (!sameList(this.supplySpent, s.spent[enemy]) || !sameList(this.supplyTray, s.trays[enemy]))) {
+      this.supplyTray = s.trays[enemy].slice()
+      this.supplySpent = s.spent[enemy].slice()
+      const ready = this.supplyTray.filter((_, slot) => !this.supplySpent.includes(slot))
+      this.cpuSupply.hidden = !ready.length
+      const label = `CPU reserve, ${ready.length} ${ready.length === 1 ? 'die' : 'dice'}: ${ready.join(', ')}`
+      this.cpuSupply.ariaLabel = ready.length ? label : null
+      this.cpuSupply.title = ready.length ? label : ''
+      this.cpuSupply.innerHTML = ready.length
+        ? `<span class="reserve-label" aria-hidden="true">CPU <b>${ready.length}</b></span>${ready.map(tile).join('')}`
+        : ''
     }
-    const tray = s.trays[mine].join() + '!' + s.round
-    if (this.trayKey !== tray) {
-      this.trayKey = tray
+    const redealt = this.localRound !== s.round || !sameList(this.localTray, s.trays[mine])
+    if (redealt) {
+      this.localRound = s.round
+      this.localTray = s.trays[mine].slice()
+      this.trayKey = this.localTray.join() + '!' + s.round
       // Replace empty recesses with granted dice first. Keep keyboard and touch
       // labels stable even when an early grant puts a ninth die in the hand.
       this.traySlots = Array.from({ length: 8 }, (_, i) => i)
@@ -803,15 +817,20 @@ export class Board {
     }
     this.progress(s)
     const full = queueFull(s)
-    this.slots.forEach((button, i) => {
-      const slot = this.traySlots[i]
-      const spent = s.spent[mine].includes(slot)
-      const blocked = (!playing && !reserve) || spent || full
-      if (button.disabled !== blocked) button.disabled = blocked
-      if (spent !== button.classList.contains('away')) button.classList.toggle('away', spent)
-      const waiting = spent && pending.some((d) => d.side === mine && d.slot === slot)
-      write(this.cooldowns[i], waiting ? '…' : '')
-    })
+    const locked = (!playing && !reserve) || full
+    if (redealt || queueChanged || locked !== this.handLocked || !sameList(this.localSpent, s.spent[mine])) {
+      this.handLocked = locked
+      this.localSpent = s.spent[mine].slice()
+      this.slots.forEach((button, i) => {
+        const slot = this.traySlots[i]
+        const spent = s.spent[mine].includes(slot)
+        const blocked = locked || spent
+        if (button.disabled !== blocked) button.disabled = blocked
+        if (spent !== button.classList.contains('away')) button.classList.toggle('away', spent)
+        const waiting = spent && pending.some((d) => d.side === mine && d.slot === slot)
+        write(this.cooldowns[i], waiting ? '…' : '')
+      })
+    }
     const inventory = s.inventory[mine]
     const lateVoid = playing && prefs.hints && inventory.includes('void') && missesRound(s)
     const itemKey =

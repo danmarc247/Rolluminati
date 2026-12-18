@@ -142,9 +142,8 @@ async function profile(browser, name, viewport) {
     window.rolluminatiWebGLProfile = (includeRenderer = false) => {
       const details = { ...stats }
       if (includeRenderer && diceContext && !diceContext.isContextLost()) {
-        const debug = diceContext.getExtension('WEBGL_debug_renderer_info')
         details.version = diceContext.getParameter(diceContext.VERSION)
-        details.renderer = diceContext.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? diceContext.RENDERER)
+        details.renderer = diceContext.getParameter(diceContext.RENDERER)
       }
       return details
     }

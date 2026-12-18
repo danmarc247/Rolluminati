@@ -1,8 +1,12 @@
 # Rolluminati agent handover
 
-*Portraits from build 260 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 261 · Firefox · 390 × 844* <!-- portraits -->
 
 [Setup and player guide](README.md) · [Combat rules](RULES.md) · [Designer decisions](RULE_ISSUES.md) · [Architecture](docs/ARCHITECTURE.md)
+
+## Build 261
+
+Paused solo tables use a dedicated quiet loop per sky. Keep these on Ambience and leave music, battle accents and wildlife suspended. The exchange readout uses the table serif.
 
 ## Build 260
 

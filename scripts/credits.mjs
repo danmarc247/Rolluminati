@@ -168,6 +168,13 @@ into original effects or ambient loops and accents with room reflections.
 - Magnesus — Forest birds – ambient seamless loop. Day courtyard and terrace accents.
   https://freesound.org/people/Magnesus/sounds/723913/
 
+PAUSE RECORDINGS
+- ezwa — Fireplace (public domain). Filtered, compressed and looped.
+  https://soundbible.com/1543-Fireplace.html
+- felix.blume — Wind (CC0). Mixed with the Garden canopy bed and looped.
+  https://freesound.org/people/felix.blume/sounds/217506/
+  Both via https://github.com/rafaelmardojai/blanket/blob/master/SOUNDS_LICENSING.md
+
 WILDLIFE RECORDINGS
 ====================
 

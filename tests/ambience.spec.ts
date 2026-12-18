@@ -25,7 +25,7 @@ async function observeAmbience(page: Page) {
     window.fetch = async (...args) => {
       const input = args[0]
       const path = new URL(input instanceof Request ? input.url : input, location.href).pathname
-      const bed = /\/audio\/(ambience-(?:day|night)(?:-bed-[23]|-[1-7])?)\.(?:ogg|mp3)$/.exec(path)
+      const bed = /\/audio\/(ambience-(?:day|night)(?:-bed-[23]|-pause|-[1-7])?)\.(?:ogg|mp3)$/.exec(path)
       const response = await fetchResource(...args)
       if (bed) {
         const read = response.arrayBuffer.bind(response)
@@ -166,4 +166,26 @@ test('both rooms schedule the new recorded accent without immediately repeating 
   await expectBeds(page, ['ambience-night', 'ambience-day'])
   await page.clock.fastForward(16_000)
   await expect.poll(heard).toEqual(['ambience-night-7', 'ambience-night-6', 'ambience-day-7'])
+})
+
+test('pause changes sky without accents and retires its loop on resume', async ({page}) => {
+  await observeAmbience(page)
+  const expected = ['ambience-night']
+  await expectBeds(page, expected)
+  for (const file of ['ambience-night-pause', 'ambience-day-pause', 'ambience-day']) {
+    await page.evaluate(name => {
+      const sound = window.ambienceScore
+      if (name === 'ambience-day-pause') sound.setDay(true)
+      else sound.suspend(name.endsWith('-pause'))
+    }, file)
+    await page.clock.fastForward(100)
+    expected.push(file)
+    await expectBeds(page, expected)
+    expect((await beds(page)).at(-2)?.stops).toHaveLength(1)
+    if (file.endsWith('-pause')) {
+      await page.clock.fastForward(80_000)
+      await expectBeds(page, expected)
+      expect(await page.evaluate(() => window.ambienceAccents)).toEqual([])
+    }
+  }
 })

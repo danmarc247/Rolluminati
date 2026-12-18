@@ -88,6 +88,7 @@ test('runtime audio families ship valid Ogg Opus and MP3 files for every stem', 
     stems.add(`controls-${theme}`)
     stems.add(`latch-${theme}`)
     stems.add(`ambience-${theme}`)
+    stems.add(`ambience-${theme}-pause`)
     for (const bed of [2, 3]) stems.add(`ambience-${theme}-bed-${bed}`)
     for (const number of accents) stems.add(`ambience-${theme}-${number}`)
     for (let bank = 1; bank <= banks; bank++) stems.add(`dice-${theme}-${bank}`)

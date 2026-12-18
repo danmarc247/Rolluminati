@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 260 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 261 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Agent handover](AGENT_HANDOVER.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -82,6 +82,8 @@ flowchart TD
     Client -->|WebSocket action| Server[Node room engine]
     Server -->|State snapshot| Both[Both boards]
 ```
+
+With **Ambience** enabled, pausing a solo duel fades in a quiet fireplace at night or birds in the wind by day. Resuming brings the normal soundscape back.
 
 In solo play, [the match controller](src/match.ts) advances the clock and pauses when the tab is hidden. In private play, [the room server](server/rooms.ts) assigns each connection a side and keeps time for both players. [The client](src/network.ts) waits for the server’s result before showing the roll. See [Architecture](docs/ARCHITECTURE.md) for timing, saves and rendering.
 

@@ -207,9 +207,9 @@
 }
 
 .board #flash.exchange {
-  font: 700 clamp(13px, 4.5cqw, 20px)/1.2 var(--body);
+  font: 600 clamp(14px, 4.65cqw, 21px)/1.2 var(--serif);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: proportional-nums;
   text-shadow: 0 1px 3px #100906;
 }
 .board .zone:not(.webgl) .landing > span { z-index: 1 }

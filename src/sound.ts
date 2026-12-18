@@ -44,7 +44,7 @@ type Theme = 'day' | 'night'
 type SceneStage = 'home' | 'cast' | 'table' | 'result'
 type ScoreScene = Exclude<SceneStage, 'result'>
 type AmbienceBed = `ambience-${Theme}` | `ambience-${Theme}-bed-${2 | 3}`
-type AmbienceAsset = AmbienceBed | `ambience-${Theme}-${1 | 2 | 3 | 4 | 5 | 6 | 7}`
+type AmbienceAsset = AmbienceBed | `ambience-${Theme}-pause` | `ambience-${Theme}-${1 | 2 | 3 | 4 | 5 | 6 | 7}`
 type WildlifeAsset = `animal-${0 | 1 | 2 | 3}` | `animal-${0 | 1 | 2 | 3}-b`
 type ControlAsset = `controls-${Theme}`
 type DiceAsset = `dice-${Theme}-${number}`
@@ -296,7 +296,7 @@ class Sound {
   private musicEnabled = true
   private effectsEnabled = true
   private ambienceEnabled = true
-  private ambienceTheme?: Theme
+  private ambienceFile?: AmbienceAsset
   private ambienceRoom?: AmbienceRoom
   private ambienceVersion = 0
   private ambienceTimer?: ReturnType<typeof setTimeout>
@@ -449,7 +449,7 @@ class Sound {
         compressor.release.value = 0.12
         this.effectsBus.connect(compressor).connect(speaker(this.context))
         this.sceneUi = this.context.createGain()
-        // A paused table stays silent while the player adjusts the mechanism.
+        // Battle cues stay silent while the player adjusts the mechanism.
         this.uiBus = this.context.createGain()
         this.uiBus.gain.value = this.uiEnabled() ? 0.45 : 0
         this.sceneUi.connect(this.uiBus).connect(compressor)
@@ -1396,14 +1396,15 @@ class Sound {
   private syncAmbience(): void {
     const context = this.context
     if (!this.unlocked || !context) return
-    const theme: Theme | undefined =
-      this.coldTheme === undefined && this.ambienceEnabled && this.audible()
-        ? this.day
-          ? 'day'
-          : 'night'
-        : undefined
-    if (theme === this.ambienceTheme) return
-    this.ambienceTheme = theme
+    const theme = this.day ? 'day' : 'night'
+    const paused = this.paused
+    const filename: AmbienceAsset | undefined =
+      this.coldTheme !== undefined || !this.ambienceEnabled || document.visibilityState === 'hidden'
+        ? undefined
+        : paused ? `ambience-${theme}-pause` : ambienceBeds[theme][0]
+    if (filename === this.ambienceFile) return
+    const leavingPause = this.ambienceFile?.endsWith('-pause')
+    this.ambienceFile = filename
     const version = ++this.ambienceVersion
     clearTimeout(this.ambienceTimer)
     clearTimeout(this.ambienceRotation)
@@ -1412,13 +1413,13 @@ class Sound {
     this.ambienceRoom = undefined
     if (previous) {
       const time = context.currentTime
-      previous.gain.gain.setTargetAtTime(0, time, 0.27)
-      for (const voice of previous.voices) voice.source.stop(time + 1.5)
+      const release = filename && (paused || leavingPause) ? 0.52 : 0.27
+      previous.gain.gain.setTargetAtTime(0, time, release)
+      for (const voice of previous.voices) voice.source.stop(time + 7 * release)
     }
-    if (!theme) return
-    const filename = ambienceBeds[theme][0]
+    if (!filename) return
     // Let the first gesture start its music and UI cue before decoding a room bed.
-    const delay = this.readyBuffers.has(filename) ? 0 : 1400
+    const delay = paused || leavingPause || this.readyBuffers.has(filename) ? 0 : 1400
     this.ambienceTimer = setTimeout(async () => {
       const sample = await this.buffer(filename, context)
       if (!sample || version !== this.ambienceVersion) return
@@ -1428,6 +1429,11 @@ class Sound {
       const room: AmbienceRoom = { gain, voices: new Set() }
       this.ambienceRoom = room
       this.playAmbienceBed(context, room, sample)
+      if (paused) {
+        // Match the two recordings near -56 dB RMS before scene gain.
+        gain.gain.setTargetAtTime(theme === 'day' ? 0.14 : 0.21, context.currentTime, 0.95)
+        return
+      }
       gain.gain.setTargetAtTime(theme === 'day' ? 0.24 : 0.28, context.currentTime, 0.65)
       this.rotateAmbienceBed(theme, context, room, version, 1)
       this.scheduleAccent(theme, context, version, 6_000)

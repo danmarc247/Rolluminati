@@ -79,6 +79,7 @@ export class Board {
   private dialNumbers: HTMLElement
   private dialArc: SVGCircleElement
   private ownership: HTMLElement[]
+  private heldSeconds = [-1, -1]
   private flashes: HTMLElement
   private curtain: HTMLElement
   private countdownDigit: HTMLElement
@@ -649,6 +650,13 @@ export class Board {
       this.lastArc = position
     }
   }
+  private showControl(index: number, secondsHeld: number) {
+    if (this.heldSeconds[index] === secondsHeld) return
+    this.heldSeconds[index] = secondsHeld
+    write(this.control[index].control, secondsHeld + ' s')
+    this.ownership[index].style.transform = 'scaleX(' + secondsHeld / 10 + ')'
+  }
+
   // The next hand is already dealt in state. Finish only the outgoing
   // scoreboard under the recap, keeping its dice, kit and sound cues intact.
   settleRound(roundGems: State['gems'], hp: State['hp']) {
@@ -659,9 +667,7 @@ export class Board {
     this.dialArc.style.strokeDashoffset = '100'
     for (const [i, side] of ([this.me, this.enemy] as const).entries()) {
       this.updateHealth(i, hp[side])
-      const secondsHeld = roundGems[last].control[side]
-      write(this.control[i].control, secondsHeld + ' s')
-      this.ownership[i].style.transform = 'scaleX(' + secondsHeld / 10 + ')'
+      this.showControl(i, roundGems[last].control[side])
     }
   }
   private paintGems(roundGems: State['gems'], segment: number) {
@@ -780,15 +786,13 @@ export class Board {
     for (const [i, side] of ([mine, enemy] as const).entries()) {
       const contender = this.control[i]
       inscribe(contender.pips, total[side])
-      write(contender.control, gem.control[side] + ' s')
+      this.showControl(i, gem.control[side])
       contender.node.classList.toggle('ahead', i === 0 ? leading > 0 : leading < 0)
       const mood = this.acting[i].read(s, side, total)
       const fighter = this.portraitNodes[i]
       if (fighter.dataset.temper !== mood) fighter.dataset.temper = mood
       this.face(i, s.hp[side], mood === 'frenzy')
     }
-    this.ownership[0].style.transform = 'scaleX(' + gem.control[mine] / 10 + ')'
-    this.ownership[1].style.transform = 'scaleX(' + gem.control[enemy] / 10 + ')'
     write(this.dialNumbers, seconds(remain))
     // Tied pips stop both sides earning time. They never erase a lead.
     const bank = gem.control[mine] - gem.control[enemy]

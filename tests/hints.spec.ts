@@ -1068,3 +1068,35 @@ test('survival cue follows Potion into Void as the item slots shift', async ({ p
   await page.clock.runFor(1500)
   await expect(item).toHaveCount(0)
 })
+
+test('control bars update on scoring samples and reset together on the next gem', async ({ page }) => {
+  const six = () => .99
+  const s = createGame([defaultTray, defaultTray], six)
+  act(s, 0, { type: 'throw', slot: 2 }, six)
+  advance(s, 8100, six)
+  s.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, s)
+  const bars = page.locator('.ownership i')
+  const scales = () => bars.evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform))
+  await expect.poll(scales).toEqual(['scaleX(0.8)', 'scaleX(0)'])
+  const writes = await page.evaluateHandle(() => {
+    const nodes = document.querySelectorAll(".ownership i")
+    const count = [0, 0]
+    nodes.forEach((node, i) => {
+      const style = (node as HTMLElement).style
+      Object.defineProperty(style, 'transform', {
+        configurable: true,
+        get: () => style.getPropertyValue('transform'),
+        set: value => { count[i]++; style.setProperty('transform', value) },
+      })
+    })
+    return count
+  })
+  await page.clock.runFor(1200)
+  expect(await scales()).toEqual(['scaleX(0.9)', 'scaleX(0)'])
+  expect(await writes.jsonValue()).toEqual([1, 0])
+  await page.clock.runFor(1000)
+  expect(await scales()).toEqual(['scaleX(0)', 'scaleX(0)'])
+  expect(await writes.jsonValue()).toEqual([2, 0])
+  await writes.dispose()
+})

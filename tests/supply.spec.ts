@@ -269,7 +269,13 @@ for (const reduced of [false, true]) {
     await openSaved(page, state)
     const result = page.locator('.gem-announcement')
     await expect(result).toBeEmpty()
+    const timeline = await page.locator('#timeline').evaluateHandle(row => [...row.children])
     await page.clock.runFor(1600)
+    expect(await timeline.evaluate(gems => gems.length === 6 && gems.every((gem, i) =>
+      document.querySelector('#timeline')!.children[i] === gem))).toBe(true)
+    await expect(page.locator('#timeline .current')).toHaveCount(1)
+    await expect(page.locator('#timeline .current')).toHaveAttribute('aria-label', /^2 ·/)
+    await timeline.dispose()
     await expect(result).toHaveText('Round 1, gem 1, CPU claimed it.')
     await expect(page.locator('.claim')).toHaveText('CPU')
     await expect(page.locator('.gem-count')).toHaveText(['0 gems', '1 gem'])

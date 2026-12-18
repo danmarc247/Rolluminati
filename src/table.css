@@ -300,16 +300,6 @@
 .board #lead {
   position: relative;
 }
-.board .word-echo {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  inset: 0;
-  white-space: nowrap;
-  pointer-events: none;
-  text-align: center;
-  z-index: 1;
-}
 .board .ink-sparks {
   position: absolute;
   pointer-events: none;
@@ -416,18 +406,9 @@
   }
 }
 
-.board .word-echo::before {
-  content: attr(data-copy);
-}
-.board .commentary .word-echo {
-  font: 600 italic clamp(16px, 2.25dvh, 22px) / 1.2 var(--serif);
-}
 .board .reward-place {
   position: relative;
   margin-top: 8px;
-}
-.board .reward-place .word-echo {
-  font: 600 italic clamp(18px, 2.9dvh, 26px) / 1.15 var(--serif);
 }
 .board .reward-place #reward {
   display: block;

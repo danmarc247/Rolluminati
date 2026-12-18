@@ -8,7 +8,7 @@ import { castMotion, deliveries, dissolveDuration, type Flight } from './flight'
 import { potionHealing, queueFull, scores } from './engine'
 import { pipFace, icon, names, muteStroke, portrait, rewardName, tile } from './art'
 import { get, many, on, stage, write } from './ui'
-import { inscribe, scatter } from './lettering'
+import { inscribe, interruptInscription, scatter } from './lettering'
 import { typeOn } from './type-on'
 import { expression, react, veil } from './expression'
 import { portraitImpact } from './impact'
@@ -361,14 +361,9 @@ export class Board {
       this.flashAnimation?.cancel()
       clearTimeout(this.flashTimer)
       flash.style.removeProperty('opacity')
+      interruptInscription(this.lead)
+      this.lead.style.transition = 'none'
       this.lead.style.opacity = '0'
-      this.flashTimer = window.setTimeout(
-        () => {
-          this.lead.style.opacity = ''
-          if (motionReduced()) flash.style.opacity = '0'
-        },
-        motionReduced() ? 1300 : 1370,
-      )
       if (!motionReduced()) {
         scatter(flash, 5)
         this.flashAnimation = flash.animate(
@@ -380,8 +375,20 @@ export class Board {
           ],
           { duration: 1480, easing: 'ease-in-out' },
         )
+        const announcement = this.flashAnimation
+        announcement.onfinish = () => {
+          if (this.flashAnimation !== announcement || !this.lead.isConnected) return
+          this.lead.style.transition = ''
+          this.lead.style.opacity = ''
+        }
       } else {
+        this.flashAnimation = undefined
         flash.style.opacity = '1'
+        this.flashTimer = window.setTimeout(() => {
+          this.lead.style.transition = ''
+          this.lead.style.opacity = ''
+          flash.style.opacity = '0'
+        }, 1300)
       }
     }
     if (e.side !== null) {
@@ -596,7 +603,7 @@ export class Board {
   private paintGems(roundGems: State['gems'], segment: number) {
     const mine = this.me
     const gem = roundGems[segment]
-    const gems = roundGems.map((g) => g.reward + g.winner + g.grade + g.tied).join('.') + segment
+    const gems = roundGems.map((g) => g.reward + g.winner + g.grade + g.tied + g.purity).join('.') + segment
     if (gems !== this.gemKey) {
       this.gemKey = gems
       this.root.dataset.reward = gem.reward
@@ -611,21 +618,29 @@ export class Board {
         write(badge, count + (count === 1 ? ' gem' : ' gems'))
         badge.title = (i === 0 ? 'You' : this.remoteName) + ' · gems claimed this round'
       })
-      this.timeline.innerHTML = roundGems
-        .map((g, i) => {
-          const settled = g.grade !== 'unrevealed'
-          const status = settled
-            ? g.winner === null ? 'draw' : team(g.winner === mine)
-            : i === segment ? 'current' : 'pending'
-          const owner = gemOwner(g, mine, this.online)
-          const stamp = settled ? `<strong class="claim" aria-hidden="true">${owner}</strong>` : ''
-          const purity = g.winner === null ? '' : Math.round(g.purity * 100) + '%'
-          const outcome =
-            status === 'mine' ? 'you claimed' : status === 'theirs' ? `${this.remoteName} claimed` : settled ? (g.tied ? 'tied' : 'unclaimed') : status
-          const label = `${i + 1} · ${rewardName[g.reward]} · ${outcome} ${purity}${purity ? ' · ' + g.grade : ''}`
-          return `<div class="jewel ${status} ${g.reward}" role="listitem" aria-label="${label}" title="${label}">${icon(g.reward)}${status === 'current' ? '<i class="refraction" aria-hidden="true"></i>' : ''}${stamp}<small>${purity}</small></div>`
-        })
-        .join('')
+      // Keep every mount in place. Replacing the list retriggers all six
+      // entrance animations, hiding earlier claims on every settlement.
+      roundGems.forEach((g, i) => {
+        const settled = g.grade !== 'unrevealed'
+        const status = settled
+          ? g.winner === null ? 'draw' : team(g.winner === mine)
+          : i === segment ? 'current' : 'pending'
+        const owner = gemOwner(g, mine, this.online)
+        const stamp = settled ? `<strong class="claim" aria-hidden="true">${owner}</strong>` : ''
+        const purity = g.winner === null ? '' : Math.round(g.purity * 100) + '%'
+        const outcome =
+          status === 'mine' ? 'you claimed' : status === 'theirs' ? `${this.remoteName} claimed` : settled ? (g.tied ? 'tied' : 'unclaimed') : status
+        const label = `${i + 1} · ${rewardName[g.reward]} · ${outcome} ${purity}${purity ? ' · ' + g.grade : ''}`
+        const existing = this.timeline.children[i]
+        if (existing?.getAttribute('aria-label') === label) return
+        const jewel = existing ?? document.createElement('div')
+        jewel.className = `jewel ${status} ${g.reward}`
+        jewel.setAttribute('role', 'listitem')
+        jewel.setAttribute('aria-label', label)
+        jewel.setAttribute('title', label)
+        jewel.innerHTML = `${icon(g.reward)}${status === 'current' ? '<i class="refraction" aria-hidden="true"></i>' : ''}${stamp}<small>${purity}</small>`
+        if (!existing) this.timeline.append(jewel)
+      })
     }
   }
   private showGemResult(s: State, index: number) {

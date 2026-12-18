@@ -2,6 +2,11 @@ import { motionReduced, prefs } from './preferences'
 import { write } from './ui'
 
 const flights = new WeakMap<HTMLElement, Animation>()
+export function interruptInscription(node: HTMLElement) {
+  flights.get(node)?.cancel()
+  flights.delete(node)
+}
+
 // Keep only the current value in each accessible score and live region.
 export function inscribe(
   node: HTMLElement,
@@ -11,24 +16,11 @@ export function inscribe(
   if (node.textContent === String(text)) return
   const previous = node.textContent
   const animate = !document.hidden && !motionReduced()
-  flights.get(node)?.cancel()
-  if (previous && kind !== 'tally' && animate && node.parentElement) {
-    const echo = document.createElement('span')
-    echo.className = 'word-echo'
-    echo.dataset.copy = previous
-    echo.ariaHidden = 'true'
-    node.parentElement.append(echo)
-    const ghost = echo.animate([{ opacity: 0.61 }, { translate: '0 -6px', opacity: 0 }], {
-      duration: 235,
-      easing: 'ease-out',
-      fill: 'both',
-    })
-    ghost.onfinish = () => echo.remove()
-  }
+  interruptInscription(node)
   write(node, text)
   if (!previous || !animate) return
   const numeral = kind === 'tally'
-  const time = numeral ? 460 : kind === 'reward' ? 920 : 730
+  const time = numeral ? 460 : kind === 'reward' ? 690 : 510
   const motion = node.animate(
     [
       { opacity: 0.08, translate: '0 ' + (numeral ? 4 : 6) + 'px', textShadow: '0 0 10px #ffdb91' },

@@ -510,9 +510,26 @@ test('a healing gem shows its capped gain on the rival while the player takes da
   const clear = await page.locator('.faces em').evaluateAll(nodes => nodes.every(node =>
     node.getBoundingClientRect().bottom <= node.parentElement!.querySelector('.gem-count')!.getBoundingClientRect().top))
   expect(clear).toBe(true)
+  const lead = page.locator('#lead')
+  const flash = page.locator('#flash')
+  await expect(page.locator('.word-echo')).toHaveCount(0)
+  await expect(page.locator('#reward')).toHaveText('Damage')
+  await expect(lead).toHaveCSS('opacity', '0')
+  await flash.evaluate(node => {
+    const call = node.getAnimations()[0]
+    call.pause()
+    call.currentTime = 740
+  })
+  await expect(flash).toHaveCSS('opacity', '1')
+  await page.clock.runFor(1600)
+  await expect(lead).toHaveCSS('opacity', '0')
   if (process.env.HINT_CAPTURE) {
     await page.locator('.faces em').evaluateAll(nodes => nodes.forEach(node =>
       node.getAnimations().forEach(a => { a.pause(); a.currentTime = 600 })))
     await page.screenshot({path:'.cache/gem-gain-'+test.info().project.name+'.png'})
   }
+  await flash.evaluate(node => node.getAnimations()[0].finish())
+  await expect(flash).toHaveCSS('opacity', '0')
+  await expect(lead).toHaveCSS('opacity', '1')
+
 })

@@ -99,11 +99,18 @@ test('a dialog parks the painted backdrop but permits a full sky dissolve and wa
     return () => count
   })
   const count = () => paints.evaluate(read => read())
+  const loops = (selector: string) => cover.locator(selector).evaluate(node =>
+    node.getAnimations({subtree:true}).filter(animation =>
+      animation.playState === 'running' && animation.effect?.getTiming().iterations === Infinity
+    ).length)
+  const menuLoops = await loops('.invitation')
+  expect(menuLoops).toBeGreaterThan(0)
   await expect.poll(count).toBeGreaterThan(1)
   await page.locator('#settings').press('Enter')
   await expect(cover).toHaveAttribute('data-motion-asleep','')
   const title = cover.locator('.paper > picture .calligraphy i')
   await expect(title).toHaveCSS('animation-play-state','paused')
+  await expect.poll(() => loops('.invitation')).toBe(0)
   const stopped = await count()
   await page.evaluate(() => new Promise<void>(resolve => {
     let frames = 0
@@ -115,7 +122,9 @@ test('a dialog parks the painted backdrop but permits a full sky dissolve and wa
   await expect.poll(count).toBeGreaterThan(stopped + 2)
   await expect(cover).toHaveAttribute('data-resting-plate','day',{timeout:8000})
   await expect(cover).toHaveAttribute('data-motion-asleep','')
+  await expect.poll(() => loops('.invitation')).toBe(0)
   await page.locator('#done').press('Enter')
+  await expect.poll(() => loops('.invitation')).toBe(menuLoops)
   const resumed = await count()
   await expect.poll(count).toBeGreaterThan(resumed + 2)
   await expect(cover.locator('.day-print .calligraphy i')).toHaveCSS('animation-play-state','running')

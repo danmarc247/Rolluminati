@@ -597,3 +597,13 @@ body :is(.invitation, .company, dialog) .action.primary {
   font: 400 1.2em/1.2 var(--display);
 }
 #panel :is(.stage-guide, .modes, .outcome) p { text-wrap: pretty }
+
+/* Hold the menu's idle poses while its controls are behind a dialog.
+   Keep the sky switch and other one-shot transitions independent. */
+.cover[data-motion-asleep] .invitation :is(.pin, .flash, #settings .gear),
+.cover[data-motion-asleep] .invitation .action::after,
+.cover[data-motion-asleep] .invitation .tools button:not(#eclipse)::after,
+.cover[data-motion-asleep] .invitation .sun-sparks::before,
+.cover[data-motion-asleep] .invitation .sun-sparks::after {
+  animation-play-state: paused;
+}

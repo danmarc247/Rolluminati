@@ -185,6 +185,14 @@ test('the folio pauses offscreen and releases the previous print on a dissolve',
   })
   const count = () => paints.evaluate(read => read())
   await expect.poll(count).toBeGreaterThan(2)
+  // Assigning even the same canvas dimensions clears all lighting for
+  // a frame. Watch for backing-store resets across a scroll round trip.
+  const resets = await proof.evaluateHandle(canvas => {
+    let count = 0
+    const observer = new MutationObserver(records => {count += records.length})
+    observer.observe(canvas, {attributeFilter:['width','height']})
+    return () => { observer.disconnect(); return count }
+  })
   const gallery = page.locator('.atelier')
   await gallery.evaluate(node => { node.scrollTop = node.scrollHeight })
   await expect(proof).not.toBeInViewport()
@@ -199,6 +207,8 @@ test('the folio pauses offscreen and releases the previous print on a dissolve',
   expect(await count()).toBe(parked)
   await gallery.evaluate(node => { node.scrollTop = 0 })
   await expect.poll(count).toBeGreaterThan(parked)
+  expect(await resets.evaluate(read => read())).toBe(0)
+  await resets.dispose()
   await page.locator('.atelier-next').press('Enter')
   await expect(page.locator('.atelier-plate')).toHaveText('The Vitrail')
   await expect(proof).toHaveCount(1)

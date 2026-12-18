@@ -461,14 +461,23 @@ export function lightProof(image: HTMLImageElement, plate: string) {
     frame = requestAnimationFrame(draw)
   }
   function sync() {
-    cancelAnimationFrame(frame)
-    clock.reset()
     canvas.hidden = reduced.matches || document.documentElement.classList.contains('still')
-    if (stopped || !visible || document.hidden || canvas.hidden || !image.naturalWidth) return
-    const scale = Math.min(1, 660 / image.naturalHeight, 1000 / image.naturalWidth)
-    canvas.width = Math.round(image.naturalWidth * scale)
-    canvas.height = Math.round(image.naturalHeight * scale)
-    if (!day || canvas.width < canvas.height) frame = requestAnimationFrame(draw)
+    if (!stopped && visible && !document.hidden && !canvas.hidden && image.naturalWidth) {
+      const scale = Math.min(1, 660 / image.naturalHeight, 1000 / image.naturalWidth)
+      const w = Math.round(image.naturalWidth * scale)
+      const h = Math.round(image.naturalHeight * scale)
+      // Writing either attribute clears the painted frame, even when
+      // returning to the same print after a scroll or browser interruption.
+      if (canvas.width !== w) canvas.width = w
+      if (canvas.height !== h) canvas.height = h
+      if (!day || w < h) {
+        if (!frame) frame = requestAnimationFrame(draw)
+        return
+      }
+    }
+    cancelAnimationFrame(frame)
+    frame = 0
+    clock.reset()
   }
   const view = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting

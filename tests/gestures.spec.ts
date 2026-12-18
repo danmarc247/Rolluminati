@@ -357,3 +357,29 @@ test('quick pause holds both combat poses through a menu visit and resumes the s
   await expect(page.locator('.lane.mine .spot.water')).toHaveCount(1)
   await gestures.dispose()
 })
+
+test('a sustained lead animates one print and holds the laugh on quick pause', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await freeze(page)
+  const state = createGame([defaultTray, defaultTray], () => .99)
+  state.spent[1] = defaultTray.map((_, i) => i)
+  act(state, 0, {type:'throw', slot:0}, () => .99)
+  advance(state, 6000, () => .99)
+  await page.addInitScript(({key,state}) => localStorage.setItem(key,
+    JSON.stringify({state,cast:[0,1],level:'easy'})), {key:soloSaveKey,state})
+  await page.goto('/')
+  await page.locator('#solo').press('Enter')
+  await page.locator('#continue').press('Enter')
+  await page.clock.fastForward(3100)
+  const prints = page.locator('.fighter.mine[data-temper=frenzy] .portrait-turn')
+  const poses = () => prints.evaluateAll(nodes => nodes.map(node => {
+    const css = getComputedStyle(node)
+    return css.animationName + ':' + css.animationPlayState
+  }).sort())
+  const active = ['silent-laugh:paused','silent-laugh:running']
+  await expect.poll(poses).toEqual(active)
+  await page.keyboard.press('p')
+  await expect.poll(poses).toEqual(['silent-laugh:paused','silent-laugh:paused'])
+  await page.keyboard.press('p')
+  await expect.poll(poses).toEqual(active)
+})

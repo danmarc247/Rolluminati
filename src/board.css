@@ -983,6 +983,7 @@
   html:not(.still) .fighter[data-temper="thoughtful"] .portrait-pose { rotate: var(--incline); translate: 0 2%; scale: 1.05 }
   html:not(.still) .fighter[data-temper="smug"] .portrait-pose { rotate: calc(-1 * var(--incline)); translate: 0 -2%; scale: 1.06 }
   html:not(.still) .fighter[data-temper="desperate"] .portrait-pose { translate: 0 3%; scale: 1.04 }
+  html:not(.still) .fighter[data-temper] .portrait:not([data-moving]) .portrait-turn { animation-play-state: paused }
   html:not(.still) .fighter[data-temper="frustrated"] .portrait-turn { animation: bristle 2.7s steps(4) infinite }
   html:not(.still) .fighter[data-temper="frenzy"] .portrait-turn { animation: silent-laugh var(--laugh) steps(5) infinite }
 }

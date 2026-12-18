@@ -1,16 +1,18 @@
-import type { State, Side, Pair } from './types'
+import { roundDuration, type State, type Side, type Pair } from './types'
 
 // Only settled, public information. Never sample a queued face or the CPU plan.
 export class Temperament {
   private mood = 'composed'
   private until = 0
   private last = 0
+  private round = 0
+  private recoverUntil = 0
   private setbacks = 0
   private confidentUntil = 0
   private tenseUntil = 0
 
   read(s: State, side: Side, scores: Pair<number>) {
-    const now = (s.round - 1) * 60000 + s.elapsed
+    const now = (s.round - 1) * roundDuration + s.elapsed
     const other = side === 0 ? 1 : 0
     const gem = s.gems[s.segment]
     const ahead = scores[side] > scores[other]
@@ -31,10 +33,24 @@ export class Temperament {
         }
       }
     }
+    if (this.round !== s.round) {
+      this.round = s.round
+      this.recoverUntil = this.until = 0
+      this.mood = 'composed'
+    }
+    // A real reversal breaks the performance even between one-second samples.
+    // Once broken, the old control total cannot immediately restart the laugh.
+    if (this.mood === 'frenzy' && scores[other] > scores[side]) {
+      this.recoverUntil = now + 3000
+    }
     const previous = s.gems[s.segment - 1]
     const streak = gem.control[side] + (previous?.winner === side && previous.control[other] === 0
       ? previous.control[side] : 0)
-    const frenzy = ahead && !gem.control[other] && streak >= (exhausted ? 4 : 9)
+    const earned = ahead && !gem.control[other] && streak >= (exhausted ? 4 : 9)
+    // Keep the pose through a short gap while the next pebble falls.
+    const renewing = this.mood === 'frenzy' && exhausted && !scores[side] &&
+      s.rolling?.side === side && s.rolling.element !== 'void'
+    const frenzy = now >= this.recoverUntil && (earned || renewing)
     const next = frenzy ? 'frenzy'
       : s.hp[side] < 26 || (!hand(side) && !scores[side] && scores[other]) ? 'desperate'
       : now < this.tenseUntil ? 'frustrated'

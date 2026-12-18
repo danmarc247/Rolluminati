@@ -459,7 +459,7 @@ export class Board {
           { translate: '0 9%', rotate: '8deg', offset: .61 },
           { translate: '0 -4%', rotate: '-3deg', offset: .76 },
           { translate: '0 0', rotate: '0deg' },
-        ], { duration: 1540, easing: 'ease-in-out' })
+        ], { duration: 1540, easing: 'ease-in-out', composite: 'add' })
       }
       const restored = e.kind === 'heal' || (e.kind === 'item' && e.item === 'potion')
       if (restored || e.kind === 'prize') react(actor, 'heal')

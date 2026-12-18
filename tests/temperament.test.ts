@@ -32,9 +32,11 @@ test('a comeback between samples breaks the laugh even when immediately countere
   s.gems[0].control = [9, 0]
   assert.equal(actor.read(s, 0, [4, 0]), 'frenzy')
   s.elapsed += 100
-  assert.notEqual(actor.read(s, 0, [4, 5]), 'frenzy')
+  assert.equal(actor.read(s, 0, [4, 5]), 'startled')
   s.elapsed += 500
-  assert.notEqual(actor.read(s, 0, [6, 5]), 'frenzy')
+  assert.equal(actor.read(s, 0, [6, 5]), 'startled')
+  s.elapsed += 700
+  assert.equal(actor.read(s, 0, [6, 5]), 'smug')
 })
 
 test('an exhausted rival sees one sustained performance between spaced throws', () => {

@@ -40,7 +40,8 @@ export class Temperament {
     }
     // A real reversal breaks the performance even between one-second samples.
     // Once broken, the old control total cannot immediately restart the laugh.
-    if (this.mood === 'frenzy' && scores[other] > scores[side]) {
+    const reversal = this.mood === 'frenzy' && scores[other] > scores[side]
+    if (reversal) {
       this.recoverUntil = now + 3000
     }
     const previous = s.gems[s.segment - 1]
@@ -51,7 +52,8 @@ export class Temperament {
     const renewing = this.mood === 'frenzy' && exhausted && !scores[side] &&
       s.rolling?.side === side && s.rolling.element !== 'void'
     const frenzy = now >= this.recoverUntil && (earned || renewing)
-    const next = frenzy ? 'frenzy'
+    const next = reversal ? 'startled'
+      : frenzy ? 'frenzy'
       : s.hp[side] < 26 || (!hand(side) && !scores[side] && scores[other]) ? 'desperate'
       : now < this.tenseUntil ? 'frustrated'
       : now < this.confidentUntil || (ahead && (exhausted || gem.control[side] >= 4)) ? 'smug'

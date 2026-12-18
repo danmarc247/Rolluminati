@@ -12,6 +12,10 @@
   html:not(.still) :is(.fighter, .atelier-portrait)[data-temper="smug"] .portrait-pose { rotate: calc(-1 * var(--incline)); translate: 0 -2%; scale: 1.06 }
   html:not(.still) :is(.fighter, .atelier-portrait)[data-temper="desperate"] .portrait-pose { translate: 0 3%; scale: 1.04 }
   html:not(.still) :is(.fighter, .atelier-portrait)[data-temper] .portrait:not([data-moving]) .portrait-turn { animation-play-state: paused }
+  /* Hold the recoil for a beat as the laughing print fades away. */
+  html:not(.still) .fighter[data-temper="startled"] .portrait-turn {
+    animation: broken-laugh 1160ms cubic-bezier(.3,0,.24,1) both;
+  }
   html:not(.still) :is(.fighter, .atelier-portrait)[data-temper="frustrated"] .portrait-turn { animation: bristle 2.7s steps(4) infinite }
   html:not(.still) :is(.fighter, .atelier-portrait)[data-temper="frenzy"] .portrait-turn { animation: silent-laugh var(--laugh) steps(5) infinite }
 }
@@ -24,4 +28,10 @@
   0%, 29%, 75%, 100% { translate: 0 0; scale: 1 }
   39%, 53%, 61% { translate: 0 -3%; scale: 1.09 }
   48%, 57%, 66% { translate: 0 1%; scale: 1.04 }
+}
+
+@keyframes broken-laugh {
+  0%, 100% { translate: 0 0; rotate: 0deg; scale: 1 }
+  19%, 44% { translate: 0 -3%; rotate: var(--incline); scale: 1.07 }
+  71% { translate: 0 1.5%; rotate: calc(-.35 * var(--incline)); scale: 1.035 }
 }

@@ -101,8 +101,8 @@ body:has(#panel[open]) .cover .wax-run::after {
   58% { transform: translate(1%, 4%) scaleX(.79); opacity: .32 }
   to { transform: translate(5%, 6%) scaleX(1.14); opacity: .65 }
 }
-.cover:is([data-resting-plate='night'], [data-motion-asleep]) .lake-reflection::before,
-.cover:is([data-resting-plate='night'], [data-motion-asleep]) .lake-reflection::after,
+.cover:is([data-resting-plate='night'], [data-dawn-delay], [data-motion-asleep]) .lake-reflection::before,
+.cover:is([data-resting-plate='night'], [data-dawn-delay], [data-motion-asleep]) .lake-reflection::after,
 body:has(#panel[open]) .cover .lake-reflection::before,
 body:has(#panel[open]) .cover .lake-reflection::after {
   animation-play-state: paused;
@@ -129,7 +129,7 @@ body:has(#panel[open]) .cover .lake-reflection::after {
   35% { transform: rotate(-.42deg) translate(.16%, -.37%) }
   84% { transform: rotate(-.36deg) translate(.25%, -.26%) }
 }
-.cover:is([data-resting-plate='night'], [data-motion-asleep]) .mantle::after,
+.cover:is([data-resting-plate='night'], [data-dawn-delay], [data-motion-asleep]) .mantle::after,
 body:has(#panel[open]) .cover .mantle::after { animation-play-state: paused }
 
 /* Close the two supporting fingers in sequence, then let the grip relax. */

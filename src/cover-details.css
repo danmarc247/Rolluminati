@@ -46,7 +46,7 @@
   23% { opacity: .45; transform: translate(35%,-280%) scale(.88); }
   37%, 100% { opacity: 0; transform: translate(-8%,-510%) scale(1.12); }
 }
-.cover[data-resting-plate='night'] .lake-reflection i,
+.cover:is([data-resting-plate='night'], [data-dawn-delay]) .lake-reflection i,
 .cover[data-resting-plate='day'] .flask-wine i,
 .cover[data-motion-asleep] :is(.lake-reflection,.flask-wine) i,
 body:has(#panel[open]) .cover :is(.lake-reflection,.flask-wine) i {

@@ -66,11 +66,11 @@
   transition: visibility 0s 3.6s;
 }
 /* Park the obscured print at its current phase until its next dissolve. */
-.cover[data-resting-plate='night'] .day-print :is(.joint, .digit, .poppy-head i, .living-eye, .living-eye b, .calligraphy i),
-.cover[data-resting-plate='night'] .day-print .living-eye::after,
-.cover[data-resting-plate='night'] .day-print .living-eye::before,
+.cover:is([data-resting-plate='night'], [data-dawn-delay]) .day-print :is(.joint, .digit, .poppy-head i, .living-eye, .living-eye b, .calligraphy i),
+.cover:is([data-resting-plate='night'], [data-dawn-delay]) .day-print .living-eye::after,
+.cover:is([data-resting-plate='night'], [data-dawn-delay]) .day-print .living-eye::before,
 .cover[data-resting-plate='day'] .paper > .players .living-eye::before,
-.cover[data-resting-plate='night'] .day-print .calligraphy::before,
+.cover:is([data-resting-plate='night'], [data-dawn-delay]) .day-print .calligraphy::before,
 .cover[data-resting-plate='day'] .paper > .players :is(.joint, .digit, .poppy-head i, .living-eye, .living-eye b),
 .cover[data-resting-plate='day'] .paper > picture .calligraphy i,
 .cover[data-resting-plate='day'] .paper > picture .calligraphy::before,

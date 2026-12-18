@@ -361,9 +361,30 @@ export function animateCover(cover: HTMLElement) {
   syncAwake()
   document.addEventListener('visibilitychange', syncAwake)
   let destination = currentPlate()
+  let settleTimer = 0
+  function settleSky() {
+    clearTimeout(settleTimer)
+    if (!cover.isConnected || cover.dataset.restingPlate === destination) return
+    delete cover.dataset.dawnDelay
+    cover.dataset.restingPlate = destination
+    syncAwake()
+  }
+  function finishFade(event: TransitionEvent) {
+    if (event.target !== veil || event.propertyName !== 'opacity') return
+    // A reversal can cancel an older transition after the new one starts.
+    if (Number(getComputedStyle(veil).opacity) === Number(destination === 'day')) settleSky()
+  }
+  veil.addEventListener('transitionend', finishFade)
+  veil.addEventListener('transitioncancel', finishFade)
+  // Daylight enters after the eclipse shadow. Keep the masked figures
+  // asleep for that delay. Custom prints begin their dissolve immediately.
+  veil.addEventListener('transitionstart', event => {
+    if (event.target === veil && event.propertyName === 'opacity') delete cover.dataset.dawnDelay
+  })
   const sky = new MutationObserver(() => {
     if (!cover.isConnected) {
       sky.disconnect()
+      clearTimeout(settleTimer)
       motion.disconnect()
       quiet.removeEventListener('change', syncAwake)
       clearTimeout(exchange)
@@ -376,23 +397,14 @@ export function animateCover(cover: HTMLElement) {
     }
     if (destination === currentPlate()) return
     destination = currentPlate()
-    const next = destination
+    clearTimeout(settleTimer)
+    cover.toggleAttribute('data-dawn-delay', destination === 'day' && !cover.classList.contains('custom-night'))
     delete cover.dataset.restingPlate
     syncAwake()
-    // Both sets of figures continue moving while their prints are exposed.
-    // Read the transition once after the class change, not on steady-state frames.
-    void getComputedStyle(veil).opacity
-    const fade = veil.getAnimations().find((animation) => {
-      return 'transitionProperty' in animation && animation.transitionProperty === 'opacity'
-    })
-    const settle = () => {
-      if (cover.isConnected && destination === next) {
-        cover.dataset.restingPlate = next
-        syncAwake()
-      }
-    }
-    if (fade) void fade.finished.then(settle, settle)
-    else settle()
+    // A display change can suppress transition events altogether. Allow
+    // the longest custom dissolve (3.6 s) to finish before the fallback.
+    if (document.documentElement.classList.contains('still')) settleSky()
+    else settleTimer = window.setTimeout(settleSky, 3900)
   })
   sky.observe(cover, { attributes: true, attributeFilter: ['class'] })
   if (cover.parentElement) sky.observe(cover.parentElement, { childList: true })

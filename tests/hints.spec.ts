@@ -213,3 +213,51 @@ test('an incoming weak die lights up on the correct side until landing', async (
   await expect(page.locator('.mine .landing')).toHaveAccessibleName('grass 5')
   await expect(page.locator('.mine .landing')).not.toHaveAttribute('aria-details','opening-tip')
 })
+
+test('a full tray gets a timing hint instead of a counter after the gem is lost', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const six = () => .99
+  const state = createGame([defaultTray,defaultTray],six)
+  act(state, 1, {type:'throw', slot:2}, six)
+  advance(state, 6200, six)
+  state.spent[1] = defaultTray.map((_, i) => i)
+  await resumeCounter(page, state)
+  const note = page.locator('#opening-tip')
+  await expect(note).toHaveText('Save a die for the next gem.')
+  await expect(page.locator('.suggestion, .counter-recipient')).toHaveCount(0)
+  await expect(page.locator('.tray button:enabled')).toHaveCount(8)
+  await expect(note).toBeInViewport({ratio:1})
+  await page.clock.runFor(3900)
+  await expect(page.locator('#gem-label')).toHaveText('Gem 2 of 6')
+  // Grass is still present but will expire before Fire can reach it.
+  await expect(note).toBeEmpty()
+  await expect(page.locator('.counter-recipient')).toHaveCount(0)
+})
+
+for (const leader of [0,1] as const) {
+  test('last gem hints respect the redeal with side '+leader+' leading', async ({page}) => {
+    await page.setViewportSize({width:320,height:568})
+    const six = () => .99
+    const state = createGame([defaultTray,defaultTray],six)
+    advance(state, 50000, six)
+    act(state, leader, {type:'throw', slot:2}, six)
+    advance(state, 7000, six)
+    state.spent[1] = defaultTray.map((_, i) => i)
+    await resumeCounter(page, state)
+    const note = page.locator('#opening-tip')
+    await expect(note).toHaveText(leader === 0 ? 'Your gem. More time adds power.' : 'Their gem. Limit their time.')
+    await expect(note).toBeInViewport({ratio:1})
+    await page.locator('#light').press('Enter')
+    await page.clock.runFor(1750)
+    await expect(note).toHaveText('New throws won’t land in time.')
+    await expect(page.locator('.suggestion')).toHaveCount(0)
+    await expect(page.locator('.tray button:enabled').first()).toBeEnabled()
+    await expect(note).toBeInViewport({ratio:1})
+    if (leader === 0) {
+      const life = await page.locator('.mine .life').boundingBox()
+      const band = await note.boundingBox()
+      expect(life!.y + life!.height + 1).toBeLessThanOrEqual(band!.y)
+    }
+    if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/last-'+leader+'-'+test.info().project.name+'.png'})
+  })
+}

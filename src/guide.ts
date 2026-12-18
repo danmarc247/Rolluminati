@@ -23,6 +23,9 @@ const waitMessages = {
   expiry: 'Their die is about to expire.',
   secure: 'Gem secured. Save your dice.',
   lost: 'Save a die for the next gem.',
+  lastLead: 'Your gem. More time adds power.',
+  lastLoss: 'Their gem. Limit their time.',
+  late: 'New throws won’t land in time.',
 }
 const capitalize = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
 

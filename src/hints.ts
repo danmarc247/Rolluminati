@@ -96,23 +96,25 @@ export function counterAdvice(s: State, side: Side) {
 
 // Assess only the visible board between throws. Advertise the next sample a
 // player can save a die for, without making promises about the rival's reserve.
-export function waitingAdvice(s: State, side: Side): 'expiry' | 'secure' | 'lost' | undefined {
+export function waitingAdvice(s: State, side: Side): 'expiry' | 'secure' | 'lost' | 'lastLead' | 'lastLoss' | 'late' | undefined {
   if (
     s.phase !== 'play' ||
     s.rolling ||
     s.queue.length ||
-    !s.spent[side].length ||
     s.trays[side].length <= s.spent[side].length
   )
     return
 
+  if (missesRound(s)) return 'late'
   const rival = side === 0 ? 1 : 0
   const end = (s.segment + 1) * segmentDuration
   const remaining = Math.ceil((end - s.elapsed) / 1000)
   const control = s.gems[s.segment].control
   const lead = control[side] - control[rival]
-  if (lead > remaining) return 'secure'
-  if (-lead > remaining) return 'lost'
+  // A fresh tray replaces every remaining die at reset. A decided final
+  // gem can still change in purity, so never advise saving for the next one.
+  if (lead > remaining) return end === roundDuration ? 'lastLead' : 'secure'
+  if (-lead > remaining) return end === roundDuration ? 'lastLoss' : 'lost'
   const current = scores(s)
   if (current[side] >= current[rival]) return
 

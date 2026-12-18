@@ -146,10 +146,13 @@
 .board .opening-note.wait-note {
   grid-template-columns: minmax(0, 1fr);
   width: min(91%, 15rem);
-  border: 1px solid #d5ab7759;
-  border-radius: .55rem;
-  padding: .24rem .55rem;
-  background: #211610e8;
+  --note-ink: #211610ed;
+  --note-edge: #d5ab77a6;
+  padding: .27rem .55rem;
+  background:
+    linear-gradient(90deg, transparent, var(--note-edge), transparent) top / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--note-edge), transparent) bottom / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--note-ink) 14% 86%, transparent);
   font-size: clamp(14px, 2dvh, 18px);
 }
 .board .opening-note.wait-note::before,
@@ -245,7 +248,19 @@
 .board .zone .lane.mine::before { color: #9fe8dd }
 
 .board[data-light='day'] .opening-note.wait-note {
-  background: #103c40ed;
-  border-color: #83c1b68c;
+  --note-ink: #103c40ed;
+  --note-edge: #83c1b6bd;
   color: #f7e9c8;
+}
+
+/* Leave the lifetime tab exposed on short portrait screens. */
+@media (orientation: portrait) and (max-height: 680px) {
+  .board .opening-note {
+    bottom: 3px;
+    font-size: 15px;
+  }
+  .board .opening-note.wait-note {
+    padding-block: 1px;
+    font-size: 14px;
+  }
 }

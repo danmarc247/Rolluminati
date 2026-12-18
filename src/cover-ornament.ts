@@ -220,7 +220,7 @@ function animateDetail(
   const gestures = preset.gestures.map((gesture) => ({ ...gesture, next: Infinity, start: -Infinity }))
 
   function awake() {
-    return cover.isConnected && visible && !document.hidden &&
+    return cover.isConnected && visible && !document.hidden && !cover.hasAttribute('data-motion-asleep') &&
       !reduced.matches && !document.documentElement.classList.contains('still') &&
       !cover.classList.contains('custom-ready') && cover.dataset.restingPlate !== 'day'
   }

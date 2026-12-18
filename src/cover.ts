@@ -237,7 +237,8 @@ export function animateCover(cover: HTMLElement) {
   // return. Gaze travels faster than the chin, then the wrist follows.
   const wideLayout = matchMedia('(aspect-ratio > 1/1)')
   const quiet = matchMedia('(prefers-reduced-motion: reduce)')
-  const quietWide = () => document.hidden || quiet.matches || document.documentElement.classList.contains('still')
+  const panel = document.querySelector<HTMLDialogElement>('#panel')!
+  const quietWide = () => document.hidden || panel.open || quiet.matches || document.documentElement.classList.contains('still')
   let timer = 0
   function acknowledge(fox: boolean, voice: boolean) {
     const who = fox ? 'fox' : 'raven'
@@ -330,25 +331,31 @@ export function animateCover(cover: HTMLElement) {
   // Never compete with a visitor's gesture, an open dialog or a dissolve.
   let exchange = 0
   let foxLeads = true
-  const schedule = () => {
+  const schedule = (reply = false) => {
     clearTimeout(exchange)
-    if (quietWide()) return
+    if (quietWide() || !cover.dataset.restingPlate) return
+    const delay = reply ? 3500 + Math.random() * 1200 : 7600 + Math.random() * 6100
     exchange = window.setTimeout(() => {
       if (!cover.isConnected) return
-      if (!quietWide() && !cover.dataset.attend && cover.dataset.restingPlate &&
-          !cover.classList.contains('custom-ready') && !document.querySelector('dialog[open]')) {
+      const paired = currentPlate() === 'day' || !cover.classList.contains('custom-ready')
+      const free = paired && !quietWide() && !cover.dataset.attend && cover.dataset.restingPlate
+      if (free) {
         acknowledge(foxLeads, false)
         foxLeads = !foxLeads
       }
-      schedule()
-    }, 7600 + Math.random() * 6100)
+      // Let the partner answer just after the wrist settles. A reply
+      // always gives way to a full pause, even on a quiet screen.
+      schedule(Boolean(free) && !reply && Math.random() < .32)
+    }, delay)
   }
   const syncAwake = () => {
     schedule()
-    cover.toggleAttribute('data-motion-asleep', document.hidden)
+    // Keep the backdrop alive during a lighting change from inside a dialog.
+    cover.toggleAttribute('data-motion-asleep', document.hidden || (panel.open && !!cover.dataset.restingPlate))
     ornament.refresh()
   }
   const motion = new MutationObserver(syncAwake)
+  motion.observe(panel, { attributes: true, attributeFilter: ['open'] })
   motion.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   quiet.addEventListener('change', syncAwake)
   syncAwake()
@@ -371,7 +378,7 @@ export function animateCover(cover: HTMLElement) {
     destination = currentPlate()
     const next = destination
     delete cover.dataset.restingPlate
-    ornament.refresh()
+    syncAwake()
     // Both sets of figures continue moving while their prints are exposed.
     // Read the transition once after the class change, not on steady-state frames.
     void getComputedStyle(veil).opacity
@@ -381,7 +388,7 @@ export function animateCover(cover: HTMLElement) {
     const settle = () => {
       if (cover.isConnected && destination === next) {
         cover.dataset.restingPlate = next
-        ornament.refresh()
+        syncAwake()
       }
     }
     if (fade) void fade.finished.then(settle, settle)

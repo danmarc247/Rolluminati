@@ -83,3 +83,41 @@ test('minute reflections run only on the visible plate and rest behind a dialog'
   await expect(bubbles).toHaveCSS('animation-play-state','paused',{timeout:8000})
   await expect(ripples).toHaveCSS('animation-play-state','running')
 })
+
+test('a dialog parks the painted backdrop but permits a full sky dissolve and wake', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.setViewportSize({width:375,height:635})
+  await page.route('**/audio/**', route => route.abort())
+  await page.goto('/')
+  const cover = page.locator('.cover.paired')
+  const sky = cover.locator('canvas[data-atmosphere]')
+  const paints = await sky.evaluateHandle((canvas:HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d')!
+    const clear = ctx.clearRect.bind(ctx)
+    let count = 0
+    ctx.clearRect = (...args) => { count++; clear(...args) }
+    return () => count
+  })
+  const count = () => paints.evaluate(read => read())
+  await expect.poll(count).toBeGreaterThan(1)
+  await page.locator('#settings').press('Enter')
+  await expect(cover).toHaveAttribute('data-motion-asleep','')
+  const title = cover.locator('.paper > picture .calligraphy i')
+  await expect(title).toHaveCSS('animation-play-state','paused')
+  const stopped = await count()
+  await page.evaluate(() => new Promise<void>(resolve => {
+    let frames = 0
+    const next = () => ++frames < 10 ? requestAnimationFrame(next) : resolve()
+    requestAnimationFrame(next)
+  }))
+  expect(await count()).toBe(stopped)
+  await page.locator('#panel-sky').press('Enter')
+  await expect.poll(count).toBeGreaterThan(stopped + 2)
+  await expect(cover).toHaveAttribute('data-resting-plate','day',{timeout:8000})
+  await expect(cover).toHaveAttribute('data-motion-asleep','')
+  await page.locator('#done').press('Enter')
+  const resumed = await count()
+  await expect.poll(count).toBeGreaterThan(resumed + 2)
+  await expect(cover.locator('.day-print .calligraphy i')).toHaveCSS('animation-play-state','running')
+  await paints.dispose()
+})

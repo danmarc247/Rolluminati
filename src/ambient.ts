@@ -469,7 +469,7 @@ export function atmosphere(cover: HTMLElement): void {
       canvas.width = canvas.height = 1
       trails.length = 0
     }
-    if (canvas.hidden || document.hidden) {
+    if (canvas.hidden || document.hidden || cover.hasAttribute('data-motion-asleep')) {
       cancelAnimationFrame(raf)
       raf = 0
       lastFrame = 0
@@ -508,7 +508,7 @@ export function atmosphere(cover: HTMLElement): void {
   resize()
   size.observe(canvas)
   state.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-  state.observe(cover, { attributes: true, attributeFilter: ['class'] })
+  state.observe(cover, { attributes: true, attributeFilter: ['class', 'data-motion-asleep'] })
   if (cover.parentElement) state.observe(cover.parentElement, { childList: true })
   cover.addEventListener('pointerdown', ripple)
   document.addEventListener('visibilitychange', visibility)

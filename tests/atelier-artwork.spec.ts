@@ -219,3 +219,41 @@ test('the folio pauses offscreen and releases the previous print on a dissolve',
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(proof).toBeHidden()
 })
+
+test('the Atelier sky switch keeps keyboard focus and ignores repeats during decode', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/#atelier')
+  const sky = page.locator('#folio-sky')
+  await expect(sky).toBeEnabled()
+  await page.evaluate(() => {
+    const decode = HTMLImageElement.prototype.decode
+    const gate = new Promise<void>(resolve => {
+      window.addEventListener('release-print', () => resolve(), {once:true})
+    })
+    HTMLImageElement.prototype.decode = async function () {
+      if (this.closest('.atelier > picture[hidden]')) await gate
+      return decode.call(this)
+    }
+  })
+  try {
+    await sky.focus()
+    await page.keyboard.press('Enter')
+    await expect(sky).toBeDisabled()
+    await expect(sky).toBeFocused({timeout:1000})
+    const print = page.locator('.atelier > picture[hidden]')
+    await print.evaluate(node => node.setAttribute('data-first-request', ''))
+    await page.keyboard.press('Enter')
+    await expect(print).toHaveAttribute('data-first-request', '')
+    await expect(page.locator('html')).not.toHaveClass(/daylight/)
+  } finally {
+    await page.evaluate(() => { window.dispatchEvent(new Event('release-print')) })
+  }
+  await expect(sky).toBeEnabled()
+  await expect(sky).toBeFocused()
+  await expect(sky).toHaveAccessibleName('Switch to night')
+  await page.keyboard.press('Enter')
+  await expect(sky).toHaveAccessibleName('Switch to day')
+  await expect(sky).toBeFocused()
+  expect(await page.locator('.atelier').evaluate(node => node.scrollTop)).toBe(0)
+})

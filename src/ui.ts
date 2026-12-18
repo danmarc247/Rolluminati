@@ -78,7 +78,7 @@ document.addEventListener(
   'click',
   (event) => {
     const button = (event.target as HTMLElement).closest('button')
-    if (!button || button.disabled) return
+    if (!button || button.disabled || button.matches('#folio-sky[aria-disabled=true]')) return
     sound.unlock(
       button.matches('#eclipse,#cast-sky,#light,#panel-sky,#folio-sky')
         ? button.ariaLabel === 'Switch to day'

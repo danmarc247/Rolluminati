@@ -260,12 +260,17 @@ export function atelier(
   }
 
   const light = get<HTMLButtonElement>('#folio-sky', root)
+  // Native disabled drops keyboard focus while the next print decodes.
+  // Keep the switch in place and gate activation, including audio unlock.
+  function lockSky(busy: boolean) {
+    light.setAttribute('aria-disabled', String(busy))
+  }
   function clearCoverFade() {
     coverFade?.cancel()
     coverFade = undefined
     oldCover?.remove()
     oldCover = undefined
-    light.disabled = !!pendingCover
+    lockSky(!!pendingCover)
   }
 
   async function showCover(target: number, changeLight?: boolean) {
@@ -286,7 +291,8 @@ export function atelier(
     root.append(next)
     image.src = publicAsset(`art/${stem}.webp`)
     pendingCover = next
-    light.disabled = selectCover.disabled = true
+    lockSky(true)
+    selectCover.disabled = true
     try {
       await decodePlate(image)
     } catch {
@@ -294,7 +300,7 @@ export function atelier(
       pendingCover = undefined
       requestedIndex = index
       next.remove()
-      light.disabled = !!coverFade
+      lockSky(!!coverFade)
       showCaption()
       sound.cancelLightPreview()
       notify('This cover could not be loaded.')
@@ -325,7 +331,7 @@ export function atelier(
     previousImage.className = 'atelier-old-cover'
     next.after(previous)
     oldCover = previous
-    if (changeLight !== undefined) light.disabled = true
+    if (changeLight !== undefined) lockSky(true)
     const fade = previous.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: changeLight === undefined ? 340 : 3200,
       easing: 'ease-in-out',
@@ -338,6 +344,7 @@ export function atelier(
   }
 
   light.onclick = () => {
+    if (light.matches('[aria-disabled=true]')) return
     const day = prefs.cover !== 'vitrail'
     void showCover(covers.findIndex((cover) => cover.id === (day ? 'vitrail' : nightCover())), day)
   }

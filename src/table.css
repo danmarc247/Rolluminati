@@ -920,7 +920,7 @@ dialog .palette .tile {
   filter: brightness(1.19);
 }
 #panel-sky:disabled,
-#folio-sky:disabled {
+#folio-sky[aria-disabled=true] {
   opacity: 1;
 }
 #folio-sky {

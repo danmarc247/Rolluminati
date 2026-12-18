@@ -214,23 +214,29 @@ function animateDetail(
   layer.append(canvas)
   let timer = 0
   let frame = 0
+  let pausedAt: number | undefined
   let visible = false
   let draw: ReturnType<typeof painter> | undefined
   let source = ''
   const clock = new PaintClock()
   const gestures = preset.gestures.map((gesture) => ({ ...gesture, next: Infinity, start: -Infinity }))
 
-  function awake() {
-    return cover.isConnected && visible && !document.hidden && !cover.hasAttribute('data-motion-asleep') &&
+  function available() {
+    return cover.isConnected && visible && !document.hidden &&
       !reduced.matches && !document.documentElement.classList.contains('still') &&
       !cover.classList.contains('custom-ready') && cover.dataset.restingPlate !== 'day'
   }
 
-  function park() {
+  function halt() {
     clearTimeout(timer)
     cancelAnimationFrame(frame)
     timer = frame = 0
     clock.reset()
+  }
+
+  function park() {
+    halt()
+    pausedAt = undefined
     canvas.style.opacity = '0'
     delete canvas.dataset.gesture
     for (const gesture of gestures) {
@@ -240,8 +246,9 @@ function animateDetail(
   }
 
   function animate(now: number) {
+    if (!available() || !draw) return park()
+    if (cover.hasAttribute('data-motion-asleep')) return refresh()
     frame = 0
-    if (!awake() || !draw) return park()
     for (const gesture of gestures) {
       if (now < gesture.next) continue
       gesture.start = now
@@ -290,9 +297,29 @@ function animateDetail(
       source = image.currentSrc
     }
     canvas.hidden = false
-    if (!awake()) return park()
+    if (!available()) return park()
+    // A translucent dialog leaves the painting visible. Hold its exact
+    // pose and remaining idle delay rather than redrawing the flat plate.
+    if (cover.hasAttribute('data-motion-asleep')) {
+      if (frame || timer) {
+        pausedAt = performance.now()
+        halt()
+      }
+      return
+    }
     if (frame || timer) return
     const now = performance.now()
+    if (pausedAt !== undefined) {
+      const elapsed = now - pausedAt
+      pausedAt = undefined
+      for (const gesture of gestures) {
+        gesture.start += elapsed
+        gesture.next += elapsed
+      }
+      if (canvas.dataset.gesture) startFrame()
+      else timer = window.setTimeout(startFrame, Math.max(0, Math.min(...gestures.map(g => g.next)) - now))
+      return
+    }
     for (const gesture of gestures) gesture.next = now + gesture.first + Math.random() * gesture.drift
     timer = window.setTimeout(startFrame, Math.min(...gestures.map(({ next }) => next)) - now)
   }

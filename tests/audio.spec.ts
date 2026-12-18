@@ -473,3 +473,49 @@ test('control of the table plays the recorded chamber section', async ({ page })
     )
     .toContainEqual(expect.objectContaining({ duration: 1.56 }))
 })
+
+for (const theme of ['night', 'day'] as const) {
+  test(theme + ' tray sorting cycles brass recordings and suppresses rapid repeats', async ({page}) => {
+    await probeControls(page)
+    await warmSettings(page, 'night')
+    if (theme === 'day') {
+      await page.locator('#eclipse').press('Enter')
+      await expect(page.locator('#eclipse')).toHaveAccessibleName('Switch to night')
+      await page.clock.fastForward(3700)
+    }
+    await page.locator('#solo').press('Enter')
+    await ready(page, theme)
+    await page.locator('#begin').press('Enter')
+    await expect(page.locator('.board')).toBeVisible()
+    await page.clock.fastForward(4000)
+    const sort = page.locator('#sort-hand')
+    const before = (await controls(page)).length
+    for (let i = 0; i < 8; i++) {
+      await sort.evaluate(button => {
+        if (!(button instanceof HTMLButtonElement)) throw new Error('Missing sort control')
+        button.click()
+        button.click()
+      })
+      await beat(page)
+    }
+    const sounds = (await controls(page)).slice(before)
+    expect(sounds).toHaveLength(8)
+    for (const sound of sounds) expect(sound.file.split('.')[0]).toBe('controls-' + theme)
+    const takes = sounds.map(sound => Math.round(sound.offset / slot))
+    for (const start of [0, 4]) expect(takes.slice(start, start + 4).sort()).toEqual([0,1,2,3])
+    expect(takes[3]).not.toBe(takes[4])
+    await page.locator('#table-menu').press('Enter')
+    await page.locator('#options').press('Enter')
+    await page.getByRole('switch', {name:'Sound effects'}).press('Enter')
+    await page.locator('#done').press('Enter')
+    await page.keyboard.press('Escape')
+    await expect(sort).toBeVisible()
+    await beat(page)
+    const muted = (await controls(page)).length
+    const order = await sort.getAttribute('aria-pressed')
+    await sort.press('Enter')
+    await expect(sort).not.toHaveAttribute('aria-pressed', order!)
+    await beat(page)
+    expect(await controls(page)).toHaveLength(muted)
+  })
+}

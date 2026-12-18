@@ -343,7 +343,8 @@ class Sound {
   private lastTransitionCue = -Infinity
   private lastControlAt = -Infinity
   private controlTimes = new Map<ControlKind, number>()
-  private controlTakes = new Map<string, number>()
+  private controlRotations = new Map<string, TakeRotation>()
+  private latchTakes = new Map<string, number>()
   private controlVoice?: { source: AudioScheduledSourceNode; gain: GainNode }
   private controlRequest = 0
   private chamber = new Chamber()
@@ -847,9 +848,9 @@ class Sound {
     if (!context || !sceneUi || !this.uiEnabled()) return
     const theme = this.day ? 'day' : 'night'
     const key = theme + (open ? ':pull' : ':seat')
-    const last = this.controlTakes.get(key)
+    const last = this.latchTakes.get(key)
     const take = last === undefined ? Number(Math.random() < 0.5) : 1 - last
-    this.controlTakes.set(key, take)
+    this.latchTakes.set(key, take)
     const request = ++this.latchRequest
     const requested = performance.now()
     this.lastControlAt = requested
@@ -963,11 +964,14 @@ class Sound {
         if (this.controlVoice === voice) this.controlVoice = undefined
       }
       const key = `${theme}:${kind}`
-      const previousTake = this.controlTakes.get(key)
-      const take = previousTake === undefined
-        ? Math.floor(Math.random() * 4)
-        : (previousTake + 1 + Math.floor(Math.random() * 3)) % 4
-      this.controlTakes.set(key, take)
+      // Each control family has four recordings in one decoded sprite.
+      // Keep its cycle independent across themes and across control types.
+      let rotation = this.controlRotations.get(key)
+      if (!rotation) {
+        rotation = new TakeRotation()
+        this.controlRotations.set(key, rotation)
+      }
+      const { index: take } = rotation.next(4, () => true)
       source.start(when, (4 * controlKinds.indexOf(kind) + take) * controlSlot, controlSlot)
     }
     if (sample) play(sample)

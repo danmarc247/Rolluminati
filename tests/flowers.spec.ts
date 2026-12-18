@@ -360,3 +360,34 @@ test('the eclipse brightens once and recedes without lighting the lunar disc', a
   expect(low.ring).toBeGreaterThan(0)
   expect(high.ring).toBeGreaterThan(1.5 * Math.max(low.ring, rest.ring))
 })
+
+test('night crown bends independently of the adjacent moth wing', async ({page}) => {
+  await page.setViewportSize({width:1100,height:720})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await cover(page)
+  const crown = flower(page, false, true)
+  const moth = page.locator('.paper > .players .wide-motion .joint.moth')
+  await expect(moth).toBeVisible()
+  expect(await moth.evaluate(node => getComputedStyle(node).clipPath)).toMatch(/^polygon/)
+  const bounds = (await crown.boundingBox())!
+  // The left wing lies inside the old ellipse, just beyond the petals.
+  const x = bounds.x + bounds.width * (197-61)/166
+  const y = bounds.y + bounds.height * 58/162
+  await page.mouse.click(x,y)
+  expect(await reactions(crown)).toBe(0)
+  const bloom = await center(crown)
+  await page.mouse.click(bloom.x,bloom.y)
+  expect(await reactions(crown)).toBe(1)
+  const isolated = await crown.evaluate((node, point) => {
+    const paint = node.querySelector('i')!
+    paint.style.pointerEvents = 'auto'
+    const bend = paint.getAnimations().find(a => a.id === 'flower-touch')!
+    bend.pause()
+    return [0, 370, 960, 1500].every(time => {
+      bend.currentTime = time
+      return document.elementFromPoint(point.x,point.y) !== paint &&
+        document.elementFromPoint(point.bloom.x,point.bloom.y) === paint
+    })
+  }, {x,y,bloom})
+  expect(isolated).toBe(true)
+})

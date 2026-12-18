@@ -1,3 +1,5 @@
+import { portraitPoppies, widePoppies, type Poppy } from './poppy-layout'
+import { insidePetal, outlineClip } from './petal-mask'
 import { sound } from './sound'
 import { coverOrnament } from './cover-ornament'
 import { lakeVisitors } from './shore'
@@ -91,54 +93,18 @@ const widePlates: Joint[][] = [
   ],
 ]
 
-// Painted poppy heads are mapped in the four original compositions. The
-// pivot is down the stem so the bloom bends away from a passing finger.
-type Poppy = [name: string, x: number, y: number, w: number, h: number, stemX: number, stemY: number]
-const portraitPoppies: Poppy[][] = [
-  [
-    ['crown', 13, 0, 137, 82, 43, 80],
-    ['hanging', 682, 16, 95, 80, 775, 16],
-    ['left', 2, 881, 168, 124, 48, 984],
-    ['right', 620, 982, 140, 123, 687, 1103],
-    ['footnote', 7, 1594, 125, 99, 38, 1685],
-  ],
-  [
-    ['crown', 0, 0, 223, 125, 47, 105],
-    ['hanging', 675, 47, 75, 79, 738, 44],
-    ['arch', 0, 365, 136, 121, 31, 475],
-    ['left', 0, 894, 242, 207, 53, 1090],
-    ['right', 568, 948, 267, 202, 715, 1137],
-    ['footnote', 0, 1689, 128, 99, 51, 1786],
-    ['bud', 714, 1707, 85, 78, 802, 1720],
-  ],
-]
-const widePoppies: Poppy[][] = [
-  [
-    ['crown', 61, 0, 166, 162, 78, 142],
-    ['hanging', 1385, 23, 96, 75, 1473, 29],
-    ['left', 0, 736, 178, 140, 51, 848],
-    ['right', 640, 857, 153, 135, 697, 984],
-  ],
-  [
-    ['crown', 7, 0, 302, 182, 67, 159],
-    ['hanging', 1326, 43, 65, 74, 1391, 38],
-    ['arch', 0, 264, 108, 108, 27, 363],
-    ['left', 0, 712, 258, 217, 63, 906],
-    ['right', 622, 799, 289, 179, 789, 966],
-    ['tail', 1421, 816, 93, 113, 1508, 820],
-  ],
-]
-
 function buildPoppies(poppies: Poppy[], plateWidth: number, plateHeight: number, daylight: number) {
   const percent = (part: number, whole: number) => `${(part / whole) * 100}%`
   return poppies
     .map(([name, x, y, w, h, stemX, stemY], index) => {
+      const key = (plateWidth > plateHeight ? 'wide' : 'portrait') + daylight + name
       const bend = (index % 2 ? -1 : 1) * (0.78 + (index % 3) * 0.18 + daylight * 0.13)
       const style = [
         `left:${percent(x, plateWidth)}`,
         `top:${percent(y, plateHeight)}`,
         `width:${percent(w, plateWidth)}`,
         `height:${percent(h, plateHeight)}`,
+        `clip-path:${outlineClip(key)}`,
         `--crop-at:${percent(x, plateWidth - w)} ${percent(y, plateHeight - h)}`,
         `--crop-size:${percent(plateWidth, w)} ${percent(plateHeight, h)}`,
         `--stem:${percent(stemX - x, w)} ${percent(stemY - y, h)}`,
@@ -146,7 +112,7 @@ function buildPoppies(poppies: Poppy[], plateWidth: number, plateHeight: number,
         `--flower-time:${(14.1 + (index % 3) * 2.4 - daylight * 1.2).toFixed(1)}s`,
         `--flower-bend:${bend.toFixed(2)}deg`,
       ].join(';')
-      return `<span class="poppy-head" data-poppy="${name}" style="${style}"><i></i></span>`
+      return `<span class="poppy-head" data-poppy="${name}" data-outline="${key}" style="${style}"><i></i></span>`
     })
     .join('')
 }
@@ -182,7 +148,7 @@ function touchPoppies(
       if (!bounds.width || !bounds.height) continue
       const x = (event.clientX - bounds.left) / bounds.width - 0.5
       const y = (event.clientY - bounds.top) / bounds.height - 0.5
-      if ((x / 0.47) ** 2 + (y / 0.44) ** 2 > 1) continue
+      if (!insidePetal(flower.dataset.outline!, x + .5, y + .5)) continue
       hit = flower
       pressure = (x > 0 ? -1 : 1) * (pressing ? 1 : 0.53) * (0.8 + Math.abs(x) * 0.55)
       break
@@ -233,7 +199,8 @@ function buildJoints(joints: Joint[], daylight: number, w: number, h: number) {
       const iris = ex && ey ? `<i class="living-eye" style="left:${pct(ex - x, width)};top:${pct(ey - y, height)};width:${pct(lensW, width)};height:${pct(lensH, height)}">
         <b style="background-position:${pct(ex - lensW/2, w-lensW)} ${pct(ey - lensH/2, h-lensH)};background-size:${pct(w,lensW)} ${pct(h,lensH)}"></b>
       </i>` : ''
-      return `<span class="joint ${name}" style="left:${pct(x, w)};top:${pct(y, h)};width:${pct(width, w)};height:${pct(height, h)};
+      const clip = name === 'moth' ? 'clip-path:' + outlineClip(w > h ? 'wideMoth' : 'portraitMoth') + ';' : ''
+      return `<span class="joint ${name}" style="${clip}left:${pct(x, w)};top:${pct(y, h)};width:${pct(width, w)};height:${pct(height, h)};
       background-position:${pct(x, w - width)} ${pct(y, h - height)};background-size:${pct(w, width)} ${pct(h, height)};
       transform-origin:${pct(ox - x, width)} ${pct(oy - y, height)};--phase:-${(index * 1.73 + daylight * 1.08).toFixed(2)}s">
       ${iris || (['knuckle', 'talon', 'foot'].includes(name) ? '<i class="digit"></i><i class="digit follow"></i>' : '')}</span>`

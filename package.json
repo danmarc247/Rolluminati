@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "start": "node --import tsx server/start.ts",
     "test": "node --import tsx --test tests/*.test.ts",
+    "art:petals": "node --import tsx scripts/trace-petals.ts",
     "docs:shots": "node --import tsx scripts/stamp-portraits.ts",
     "build:docs": "npm run build && npm run docs:shots && npm test",
     "test:apple": "playwright test --project=webkit --project=firefox tests/portrait-input.spec.ts tests/illustrations.spec.ts tests/rule-issues.spec.ts tests/panel-icons.spec.ts tests/hints.spec.ts tests/rulebook.spec.ts",

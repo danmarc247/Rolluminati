@@ -199,6 +199,9 @@
   pointer-events: none;
 }
 .poppy-head i {
+  /* Clip both the source and its stationary aperture. The moving layer
+     cannot borrow nearby art or paint over a neighbour at full bend. */
+  clip-path: inherit;
   inset: 0;
   background-image: var(--plate);
   background-repeat: no-repeat;

@@ -1,6 +1,6 @@
 # Questions for Dillon
 
-*Portraits from build 236 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 237 · Firefox · 390 × 844* <!-- portraits -->
 
 [Current rules](RULES.md) · [Player guide](README.md#player-rulebook) · [Prototype comparison](docs/PARITY.md)
 
@@ -127,7 +127,9 @@ The tiny die beside the gem counter marks the pending Void. The inventory is alr
 <a id="ri-011"></a>
 ## 11. May Endless draw the same rival twice in a row?
 
-**Current answer — Yes.** After the mirror victory, Renard can meet Corbeau in match five and immediately meet Corbeau again in match six. These are separate matches with fresh HP and a new equipment step. This is different from continuing another round against the same rival.
+**Dillon’s clarification.** Endless is a prototype for testing and tuning combat. It lets players keep fighting without repeatedly returning to the menus. The streak gives them a reason to try another duel while the larger game is in development. Dillon did not specify whether to prevent consecutive draws. This question can wait until rival variety matters to a playtest.
+
+**Current implementation — Yes.** After the mirror victory, Renard can meet Corbeau in match five and immediately meet Corbeau again in match six. These are separate matches with fresh HP and a new equipment step. This is different from continuing another round against the same rival.
 
 **Evidence.** [advanceCampaign](src/campaign.ts) excludes only the player. The [consecutive-rival test](tests/campaign.test.ts) draws opponent 1 twice for player 0.
 

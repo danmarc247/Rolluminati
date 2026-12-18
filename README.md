@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 236 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 237 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -246,6 +246,10 @@ Each Endless opponent is drawn from the other three duelists and gets two distin
 | `Tab`, `Enter`, `Space` | Navigate and activate standard controls |
 
 The title screen opens at night on each launch. Tap the painting to listen without leaving the title. Use the day and night control to switch themes. Each theme has dedicated music for the title and character selection, nine shuffled duel pieces and its own sound bank. Settings offer independent switches for music, effects and ambience and reduced motion. The Atelier contains five cover studies, portrait expressions, sample dice, table finishes, and type specimens. A cover choice applies for the session. Loadout, difficulty, table finish, audio preferences, and local wins and losses use browser storage.
+
+## Home illustration masks
+
+After replacing a cover painting, check the bloom crops in [poppy-layout.ts](src/poppy-layout.ts) and run `npm run art:petals` with FFmpeg installed. The [offline tracer](scripts/trace-petals.ts) separates red petals and amber wings by color, closes small gaps, traces the largest connected silhouette in each crop and simplifies its outline. Review the [generated outlines](src/petal-outlines.ts) before rebuilding. The same geometry limits the painted area and flower touch response. The browser does no image analysis during play. Other articulated parts still use hand-placed landmarks.
 
 ## Refresh the illustrated guide
 

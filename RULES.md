@@ -1,6 +1,6 @@
 # Rolluminati V1 rules
 
-*Portraits from build 236 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 237 · Firefox · 390 × 844* <!-- portraits -->
 
 [Designer questions and confirmed rulings](RULE_ISSUES.md) · [Illustrated setup guide](README.md)
 
@@ -194,6 +194,8 @@ In solo, the reference shows an HP recap. **Continue with Dice** keeps the saved
 **Campaign progression in Redux.** A round lasts six gems. A stage lasts until a knockout, even if it takes multiple rounds. Staying alive through the sixth gem adds no points on its own. Each win banks the HP you have left once. For example, 72 HP and 49 HP on successive wins produce 121 points. **Next challenger** keeps your chosen tray. **Select new dice** lets you revise it. **Restart campaign** after a loss starts over at stage 1 with zero points.
 
 The first setup applies the item for that stage before combat. In the reference, starting another round against the same challenger reissues the stage kit, replacing the player's current items, including any earned item still in hand. A new challenger clears both inventories, supplies the new stage item, restores both sides to 100 HP, and resets the round number to 1. The CPU can win items from wagers. In Redux a nonlethal sixth-gem Campaign prize may appear on the receipt after the next stage kit has already replaced it in the save. See [RI-002](RULE_ISSUES.md#ri-002). Early campaign wins advance the challenger. A player knockout ends the attempted run. The original's **Retry Stage** action resets cast, loadout, and run and returns to setup.
+
+Dillon designed Endless as a way to playtest combat repeatedly without returning to the main menu. The streak counts successive wins. [Question 11](RULE_ISSUES.md#ri-011) explains the purpose of the prototype and the current rival draw.
 
 **Begin Endless** in Redux opens an empty item selection for the first Endless opponent. Pick up to two items. Future selections start with unused items from the previous Endless victory. The first Endless duel begins in round 1 with the score earned across all four Campaign wins. Each later opponent starts one round beyond the last victory, even though HP resets.
 

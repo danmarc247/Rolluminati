@@ -1,3 +1,4 @@
+import { lastDiePractice } from './last-die'
 import { guardTraySwipes, trayTrack } from './tray-touch'
 import { pipFace, fleuron, icon, portrait, rewardName, tile } from './art'
 import { act, advance, beats, createGame, potionHealing, scores } from './engine'
@@ -506,6 +507,53 @@ export function tutorial(back: () => void, play: () => void): void {
     on('#tutorial-extra', () => choose(true), panel)
   }
 
+  function lastDieLesson() {
+    render(`<p>You have 65 HP and one Grass die. Three gems remain. In this example you roll a 5. Raven waits for the Generic grant and rolls a 2.</p>
+      <div class="tutorial-gem">
+        <div class="practice-timeline last-die" role="list" aria-label="Remaining gems">
+          ${(['heal', 'grant-generic', 'wager'] as const).map((reward, i) =>
+            `<span role="listitem"><i class="jewel ${reward}">${icon(reward)}</i>${['Heal','Generic','Wager'][i]}<b></b></span>`).join('')}
+        </div>
+        <div class="practice-score"><span>Health <b>65 HP</b></span><span>Ready <b>1 die</b></span></div>
+      </div>
+      <p class="tutorial-result" role="status">Spend your last die on healing or save it to compete for another die?</p>
+      <div class="tutorial-actions">${button('now', 'Play now')}${button('save', 'Save die', false)}</div>`)
+    const run = (save: boolean) => {
+      const steps = lastDiePractice(save)
+      const status = get('.tutorial-result', panel)
+      const labels = panel.querySelectorAll<HTMLElement>('.last-die b')
+      const [health, ready] = panel.querySelectorAll<HTMLElement>('.practice-score b')
+      for (const control of panel.querySelectorAll<HTMLButtonElement>('.tutorial-actions button')) control.disabled = true
+      let index = 0
+      const reveal = () => {
+        const { hp, ready: count, owner } = steps[index]
+        write(health, hp + ' HP')
+        write(ready, count === 1 ? '1 die' : '0 dice')
+        write(labels[index], owner === null ? 'Neutral' : owner ? 'Raven' : 'You')
+        if (!motionReduced()) labels[index].parentElement!.animate([
+          { opacity: .6, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }
+        ], {duration:420, easing:'ease-out'})
+        if (index++ === 0) {
+          write(status, save ? 'Neither side threw. Heal goes unclaimed.' : 'You claimed Heal. Your 5 has just over a second left.')
+          return
+        }
+        stopTimer()
+        sound.accent('grant', .5)
+        write(labels[2], 'Next')
+        result(save
+          ? 'Your 5 beat Raven’s 2. You won a fresh Generic die to contest the Wager.'
+          : 'Your 5 expired early. Raven won the grant and hit you for ' + steps[1].damage + ' HP. You have no dice left to throw.',
+          button('retry', 'Replay', false) + button('next', 'Next lesson'), 'next')
+        on('#tutorial-retry', lastDieLesson, panel)
+        next()
+      }
+      reveal()
+      runLesson(status, 2100, reveal)
+    }
+    on('#tutorial-now', () => run(false), panel)
+    on('#tutorial-save', () => run(true), panel)
+  }
+
   function gemLesson() {
     placeFirstGem('grant-generic')
     render(`<p>Each round has six gems. The last is always Damage, Heal or Wager. Lead for more seconds than your rival to claim one. Tied seconds count for neither side.</p>
@@ -557,9 +605,10 @@ export function tutorial(back: () => void, play: () => void): void {
           result(
             `You controlled ${timing}, dealt ${game.gems[0].damage} damage and gained a Generic die. Six seconds would deal 11 HP.`,
             `<p class="tutorial-rewards">Look for “You” or “CPU” on each gem. A tie costs both sides 4 HP. A dash means nobody led.</p>
-            <p class="tutorial-rewards">A lethal hit from winning the Heal gem gives the target a second wind at 2 HP if they have no Feather.</p>${button('next', 'Next lesson')}`,
+            <p class="tutorial-rewards">A lethal hit from winning the Heal gem gives the target a second wind at 2 HP if they have no Feather.</p>${button('next', 'Next lesson')}${button('last-die', 'Try one die left', false)}`,
             'next',
           )
+          on('#tutorial-last-die', lastDieLesson, panel)
           next()
         })
       },

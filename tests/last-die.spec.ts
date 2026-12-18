@@ -1,0 +1,26 @@
+import { test, expect } from '@playwright/test'
+
+for (const day of [false,true]) test('last die comparison in ' + (day ? 'day' : 'night'), async ({page}) => {
+  await page.setViewportSize(day ? {width:390,height:844} : {width:320,height:568})
+  await page.goto('/')
+  const press = async (id:string) => page.locator(id).first().press('Enter')
+  if (day) await press('#eclipse')
+  for (const id of ['#learn','.tutorial-tray button','#tutorial-next','#tutorial-fire','#tutorial-fire',
+    '#tutorial-next','#tutorial-wait','#tutorial-next','#tutorial-gem','#tutorial-last-die']) await press(id)
+  const status = page.locator('.tutorial-result')
+  const score = page.locator('.practice-score b')
+  await expect(score).toHaveText(['65 HP','1 die'])
+  await press('#tutorial-now')
+  await expect(score).toHaveText(['79 HP','0 dice'])
+  await expect(status).toContainText('21 HP')
+  await expect(score).toHaveText(['58 HP','0 dice'])
+  await press('#tutorial-retry')
+  await press('#tutorial-save')
+  await expect(status).toContainText('fresh Generic die')
+  await expect(score).toHaveText(['65 HP','1 die'])
+  await expect(page.locator('.last-die b')).toHaveText(['Neutral','You','Next'])
+  await expect(page.locator('#tutorial-next')).toBeInViewport({ratio:.98})
+  if (process.env.PRACTICE_PROOF) await page.screenshot({path:'.cache/last-'+day+'-'+test.info().project.name+'.png'})
+  await press('#tutorial-next')
+  await expect(page.locator('#heading')).toHaveText('Play the wager')
+})

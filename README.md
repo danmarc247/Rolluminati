@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 241 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 242 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -29,6 +29,17 @@ Both covers lead to the same game. Choose **Play vs CPU** to start a Campaign. T
 **Who won the last gem?** Read the label on the settled gem. Health can be misleading because a gem can heal or award a die. The [round recap](RULES.md#between-rounds) shows who controlled each segment and for how long.
 
 [Refresh all three illustrated guides](#refresh-the-illustrated-guide) with `npm run build:docs`.
+
+### One die left
+
+In **How to play → Claim a gem**, finish the clock exercise and choose **Try one die left**. Replay it with the other choice. Your Grass die always rolls 5 and Raven’s silver die always rolls 2.
+
+| Play now | Save die |
+|---|---|
+| <img src="docs/screens/early-heal.png" width="238" alt="The player claimed Heal, then Raven earned the Generic die. The player has 58 HP and no dice ready."> | <img src="docs/screens/saved-die.png" width="238" alt="Heal went unclaimed. The player earned the Generic die and has 65 HP with one die ready."> |
+| You heal from 65 to 79. Your 5 expires early in the next gem. Raven takes the grant and deals 21 damage. | You leave Heal unclaimed. Your 5 arrives after Raven’s 2 and earns eight seconds of control. You can still contest the Wager. |
+
+This is one worked example. With a different roll or a rival who contests Heal, the trade-off changes. The [exercise](src/last-die.ts) uses the combat engine and its own temporary game.
 
 ## Run locally
 

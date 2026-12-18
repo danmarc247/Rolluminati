@@ -711,3 +711,14 @@ dialog:has(.tutorial) #heading:focus {
   .tutorial-tray::-webkit-scrollbar { display: none }
   .tutorial .tutorial-tray button { scroll-snap-align: start }
 }
+
+#tutorial-last-die { grid-column: 1 / -1 }
+.practice-timeline.last-die > span {
+  display: grid;
+  width: 33.333%;
+  justify-items: center;
+  gap: 5px;
+  font: 600 clamp(14px, 4vw, 17px)/1.2 var(--body);
+}
+.last-die .jewel { width: 36px; opacity: 1 }
+.last-die b { min-height: 1.2em; color: var(--lesson-glint) }

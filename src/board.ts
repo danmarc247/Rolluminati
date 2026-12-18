@@ -137,6 +137,7 @@ export class Board {
           <div class="jewels">
             <div class="gem-heading"><div class="eyebrow" id="gem-label"></div><div id="lineup" aria-live="polite"></div></div>
             <div id="timeline" role="list" aria-label="Round gems"></div>
+            <span class="gem-announcement" role="status" aria-atomic="true"></span>
             <div class="reward-place"><strong id="reward"></strong></div>
           </div>
           ${player(cast[this.enemy], false)}
@@ -578,6 +579,27 @@ export class Board {
         .join('')
     }
   }
+  private showGemResult(s: State, index: number) {
+    // The last segment can already have been replaced by a fresh deal.
+    const gem = s.gems[index]
+    if (!gem || gem.grade === 'unrevealed') return
+    const owner = gemOwner(gem, this.me, this.online)
+    const result = gem.winner === null ? (gem.tied ? 'tied' : 'unclaimed') : owner + ' claimed it'
+    write(get('.gem-announcement', this.root), `Round ${s.round}, gem ${index + 1}, ${result}.`)
+    if (motionReduced() || document.hidden) return
+    const stamp = this.timeline.children[index].querySelector('.claim')
+    const glow = [
+      { filter: 'brightness(1) drop-shadow(0 0 0 transparent)' },
+      { filter: 'brightness(1.35) drop-shadow(0 0 4px #ffcf78)', offset: 0.32 },
+      { filter: 'brightness(1) drop-shadow(0 0 0 transparent)' },
+    ]
+    stamp?.animate(glow, { duration: 1150, easing: 'ease-in-out' })
+    if (gem.winner !== null) {
+      const portrait = this.portraitNodes[gem.winner === this.me ? 0 : 1]
+      get('.gem-count', portrait).animate(glow, { delay: 240, duration: 1150, easing: 'ease-in-out' })
+    }
+  }
+
   paint(s: State, live: boolean) {
     const mine = this.me,
       enemy = this.enemy,
@@ -587,12 +609,14 @@ export class Board {
       this.root.classList.toggle('live', live)
     }
     const contacts: NonNullable<GameEvent['contact']>[] = []
+    let settledGem: number | undefined
     let finalFace: number | undefined
     if (this.lastEvent !== undefined) {
       for (const event of s.events) {
         if (event.id <= this.lastEvent) continue
         this.event(event)
         if (event.kind === 'counter' && event.contact) contacts.push(event.contact)
+        if (event.kind === 'segment') settledGem = event.amount
         if (event.kind === 'roll') finalFace = event.amount
       }
     }
@@ -614,6 +638,7 @@ export class Board {
     }
     write(this.round, 'Round ' + s.round)
     this.paintGems(s.gems, s.segment)
+    if (settledGem !== undefined) this.showGemResult(s, settledGem)
     const total = scores(s)
     const leading = total[mine] - total[enemy]
     const zoneControl = leading > 0 ? 'mine' : leading < 0 ? 'theirs' : 'neutral'

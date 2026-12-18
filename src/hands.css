@@ -135,3 +135,12 @@
   background:linear-gradient(#923f28,#4b1512);
   color:#ffe1c1;
 }
+
+.board .gem-announcement {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}

@@ -172,6 +172,7 @@ test('settled gems identify both sides, a tie and neutral while the tray sorts i
   }
   const paint = await openSaved(page,state)
   await expect(page.locator('.jewel .claim')).toHaveText(['You','CPU','Tie','–'])
+  await expect(page.locator(".gem-announcement")).toBeEmpty()
   await expect(page.locator('.gem-count')).toHaveText(['1 gem', '1 gem'])
   const sort=page.locator('#sort-hand')
   const order=()=>page.locator('.tray .slot').evaluateAll(nodes=>nodes.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(n=>n.getAttribute('data-slot')))
@@ -236,3 +237,32 @@ test('steady play skips tray scans and a throw immediately updates its slot', as
   await expect(page.locator('.tray button:enabled')).toHaveCount(7)
   await scans.dispose()
 })
+
+for (const reduced of [false, true]) {
+  test(`new gem results announce once and follow the winning portrait, reduced motion ${reduced}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' })
+    await page.addInitScript(() => {
+      const animate = Element.prototype.animate
+      Element.prototype.animate = function (...args) {
+        if (this.matches('.claim, .gem-count')) this.setAttribute('data-cues', String(Number(this.getAttribute('data-cues')) + 1))
+        return animate.apply(this, args)
+      }
+    })
+    const state = createGame([defaultTray, defaultTray], six)
+    act(state, 1, { type: 'throw', slot: 2 }, six)
+    advance(state, 8800, six)
+    state.spent[1] = defaultTray.map((_, i) => i)
+    await openSaved(page, state)
+    const result = page.locator('.gem-announcement')
+    await expect(result).toBeEmpty()
+    await page.clock.runFor(1600)
+    await expect(result).toHaveText('Round 1, gem 1, CPU claimed it.')
+    await expect(page.locator('.claim')).toHaveText('CPU')
+    await expect(page.locator('.gem-count')).toHaveText(['0 gems', '1 gem'])
+    await expect(page.locator('[data-cues]')).toHaveCount(reduced ? 0 : 2)
+    if (!reduced) {
+      await expect(page.locator('.claim')).toHaveAttribute('data-cues', '1')
+      await expect(page.locator('.theirs .gem-count')).toHaveAttribute('data-cues', '1')
+    }
+  })
+}

@@ -46,17 +46,29 @@ test('the six tutorial lessons can be completed using their practice controls', 
   await expect(panel.getByRole('button', { name: /water rolled 1, slot spent/ })).toBeDisabled()
   await next.click()
   await expect(panel.getByRole('heading', { name: 'Counter an element' })).toBeVisible()
+  const viewport = page.viewportSize()!
+  await page.setViewportSize({ width: 320, height: 568 })
   const key = panel.getByRole('group', { name: 'Find a counter' })
   for (const [source, target] of [['Water','Fire'], ['Fire','Grass'], ['Grass','Ground'], ['Ground','Electric'], ['Electric','Water']]) {
     const choice = key.getByRole('button', { name: 'Counter ' + target.toLowerCase() })
     await choice.click()
     await expect(choice).toHaveAttribute('aria-pressed', 'true')
     await expect(key.locator('.answer small')).toHaveText(source.toLowerCase())
-    await expect(key.locator('strong')).toHaveText(`${source} counters ${target}`)
+    await expect(key.locator('strong')).toHaveText(`Your ${source} counters their ${target}`)
+    await expect(key.locator('strong .tile').first()).toHaveClass('tile ' + source.toLowerCase())
+    await expect(key.locator('strong .tile').last()).toHaveClass('tile ' + target.toLowerCase())
+    expect(await key.evaluate(node => {
+      const row = node.getBoundingClientRect()
+      const answer = node.querySelector('strong')!.getBoundingClientRect()
+      return answer.left >= row.left - .5 && answer.right <= row.right + .5 &&
+        Array.from(node.querySelectorAll('button')).every(button =>
+          button.offsetWidth >= 44 && button.offsetHeight >= 44)
+    })).toBe(true)
     await expect(panel.getByRole('img', { name: 'grass die showing 2' })).toBeVisible()
   }
+  await page.setViewportSize(viewport)
   await panel.getByRole('button', { name: 'Throw Fire', exact: true }).click()
-  await expect(key.locator('strong')).toHaveText('Fire counters Grass')
+  await expect(key.locator('strong')).toHaveText('Your Fire counters their Grass')
   await expect(panel.getByRole('img', { name: 'fire die showing 1' })).toHaveCount(1)
   await expect(panel.getByRole('img', { name: 'grass die showing 1' })).toBeVisible()
   await expect(status).toContainText('Grass fell from 2 to 1')

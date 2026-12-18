@@ -282,7 +282,24 @@ dialog:has(.tutorial) #heading:focus {
   color: var(--lesson-note);
 }
 .counter-key > :is(span, strong) { grid-column: 1 / -1 }
-.counter-key strong { color: #fff1cd; font-variant-numeric: tabular-nums }
+.tutorial .counter-key strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(5px, 2vw, 9px);
+  color: #fff1cd;
+  white-space: nowrap;
+}
+.tutorial .counter-key strong > span { display: flex }
+.tutorial .counter-key strong .tile {
+  width: clamp(16px, 5vw, 21px);
+  height: clamp(16px, 5vw, 21px);
+}
+.tutorial .counter-key button:focus-visible {
+  outline: 2px solid var(--lesson-glint);
+  outline-offset: -1px;
+  border-radius: 10px;
+}
 .tutorial .counter-key button {
   display: grid;
   place-items: center;

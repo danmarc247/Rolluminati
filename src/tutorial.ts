@@ -225,7 +225,7 @@ export function tutorial(back: () => void, play: () => void): void {
       <div class="counter-key" role="group" aria-label="Find a counter">
         <span>Tap a rival die to find its counter</span>
         ${key.map(e => `<button type="button" aria-label="Counter ${e}">${tile(e)}<small>${e}</small></button>`).join('')}
-        <strong aria-live="polite"></strong>
+        <strong aria-live="polite" aria-atomic="true"></strong>
       </div>
       <p class="tutorial-result" role="status">Your Fire targets the glowing Grass die. The silver 5 stays safe.</p>
       <div class="tutorial-actions">${button('fire', `${icon('fire')} Throw Fire`)}</div>`)
@@ -237,7 +237,16 @@ export function tutorial(back: () => void, play: () => void): void {
         choice.classList.toggle('answer', key[i] === source)
       })
       const title = (e: string) => e[0].toUpperCase() + e.slice(1)
-      write(get('.counter-key strong', panel), `${title(source)} counters ${title(target)}`)
+      const response = get('.counter-key strong', panel)
+      if (response.dataset.target === target) return
+      response.dataset.target = target
+      response.innerHTML = `<span aria-hidden="true">${tile(source)}</span>Your ${title(source)} counters their ${title(target)}<span aria-hidden="true">${tile(target)}</span>`
+      if (!motionReduced()) {
+        response.querySelectorAll('span > .tile').forEach((seal, i) => {
+          seal.animate([{ opacity: .5, translate: i ? '3px 0' : '-3px 0' }, { opacity: 1, translate: '0 0' }],
+            { duration: 300, delay: i * 90, easing: 'ease-out', fill: 'backwards' })
+        })
+      }
     }
     choices.forEach((choice, i) => choice.onclick = () => showPair(key[i]))
     showPair('grass')

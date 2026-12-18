@@ -1,3 +1,4 @@
+import { stealChance } from '../src/steal-odds'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { act, advance, createCpu, createGame, scores } from '../src/engine'
@@ -340,4 +341,43 @@ test('Hard keeps Void when one pip of elemental contact guarantees survival', ()
     assert.equal(branch.round, 2)
     assert.ok(branch.hp[1] > 4)
   }
+})
+
+test('RI-013 rolling again never increases steal risk compared with holding', () => {
+  // For each legal prefix compare the actual bank given to the opponent
+  // on every possible next face. At two rolls remaining, the claimant
+  // may hold after the next face. At one roll the engine banks for them.
+  let checked = 0
+  for (let target = 6; target <= 16; target++) {
+    for (let first = 1; first <= 6 && first < target; first++) {
+      for (let second = 0; second <= 6 && first + second < target; second++) {
+        const s = offer(0)
+        s.wager!.target = target
+        assert.ok(act(s, 0, {type:'wager'}))
+        assert.ok(act(s, 0, {type:'roll'}, face(first)))
+        if (second) assert.ok(act(s, 0, {type:'roll'}, face(second)))
+        const held = structuredClone(s)
+        assert.ok(act(held, 0, {type:'hold'}))
+        const bank = held.wager!.bank
+        assert.equal(bank, first + second)
+        for (let die = 1; die <= 6; die++) {
+          const rolled = structuredClone(s)
+          assert.ok(act(rolled, 0, {type:'roll'}, face(die)))
+          checked++
+          if (bank + die === target) {
+            assert.equal(rolled.wager, null)
+            assert.equal(rolled.hp[1], 77)
+            assert.equal(rolled.inventory[0].length, 1)
+            continue
+          }
+          if (rolled.wager?.phase === 'winner-turn') assert.ok(act(rolled, 0, {type:'hold'}))
+          assert.equal(rolled.wager?.phase, 'steal-turn')
+          assert.equal(rolled.wager.bank, bank + die > target ? 0 : bank + die)
+          assert.ok(stealChance(target, rolled.wager.bank) <= stealChance(target, bank))
+          assert.deepEqual(rolled.hp, held.hp)
+        }
+      }
+    }
+  }
+  assert.equal(checked, 2274)
 })

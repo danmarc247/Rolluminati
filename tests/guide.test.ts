@@ -25,7 +25,7 @@ test('both guides link to numbered decisions, with stable anchors for prior ruli
   }
   const register = readFileSync('RULE_ISSUES.md','utf8')
   const entries = [...register.matchAll(/<a id="ri-(\d+)"><\/a>\n## (\d+)\. (.+)\?$/gm)]
-  assert.ok(entries.length >= 12)
+  assert.ok(entries.length >= 13)
   entries.forEach(([,id,number],i)=>{
     assert.equal(id,String(i+1).padStart(3,'0'))
     assert.equal(Number(number),i+1)

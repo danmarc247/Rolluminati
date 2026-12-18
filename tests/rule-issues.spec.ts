@@ -111,3 +111,24 @@ test('RI-012 reloading a sixth-gem receipt resumes the settled duel without the 
   expect(saved.hp[1]).toBe(100 - damage)
   await picture(page, 'receipt-resumed')
 })
+
+test('RI-013 holding five and busting both require an exact six to steal', async ({page}) => {
+  const s = createGame([defaultTray, defaultTray], six, [[], []])
+  advance(s, 50000, six)
+  expect(act(s, 0, {type:'throw', slot:0}, six)).toBe(true)
+  advance(s, 1300, six)
+  advance(s, 8700, () => 0)
+  expect(s.wager).toMatchObject({target:6, prize:'potion'})
+  for (const action of ['wager', 'roll', 'roll'] as const) {
+    expect(act(s, 0, {type:action}, () => s.wager!.rolls.length ? .4 : .2)).toBe(true)
+  }
+  expect(s.wager?.rolls).toEqual([2,3])
+  await resume(page, s)
+  await expect(page.locator('#hold')).toBeEnabled()
+  await expect(page.locator('#roll')).toBeEnabled()
+  await expect(page.getByRole('region', {name:'Wager'})).toContainText('Roll a 1 to win')
+  await page.locator('#roll').evaluate(el => el.blur())
+  await picture(page, 'hold-five')
+  await page.locator('#hold').press('Enter')
+  await expect(page.getByRole('region', {name:'Wager'})).toContainText('must beat 5 without going over 6')
+})

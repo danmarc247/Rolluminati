@@ -1226,7 +1226,7 @@ export class Board {
       this.wagerKey = ''
       return
     }
-    const key = w.phase + '-' + w.turn + '-' + w.bank + '-' + w.rolls.join()
+    const key = w.phase + '-' + w.turn + '-' + w.bank + '-' + w.rolls.join() + '-' + Number(prefs.hints)
     if (this.wagerKey === key) return
     const entering = box.hidden || !this.wagerKey.startsWith(w.phase + '-' + w.turn + '-')
     if (w.phase === 'steal-turn' && !this.wagerKey.startsWith('steal-turn')) sound.accent('steal', 0.72)
@@ -1269,7 +1269,9 @@ export class Board {
             ? `Beat ${w.bank} without going over ${w.target} to ${goal}. You have up to three rolls.`
             : `${this.remoteName} must beat ${w.bank} without going over ${w.target} to ${goal}.`
           : mine
-            ? 'Match the target to win. Holding early, falling short, or going over gives your rival a chance to steal.'
+            ? prefs.hints && total === w.target - 1
+              ? `Roll a 1 to win. If you hold or go over, your rival must match ${w.target} exactly to steal.`
+              : 'Match the target to win. Holding early, falling short, or going over gives your rival a chance to steal.'
             : `${this.remoteName} must match ${w.target}. If they hold or miss, you get a chance to steal.`
     const prize = full
       ? `${mine ? 'Your' : this.remoteName + '’s'} inventory is full. ${mine ? 'You' : 'They'} can’t keep the ${items[w.prize]}.`

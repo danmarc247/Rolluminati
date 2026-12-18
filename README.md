@@ -239,7 +239,7 @@ npm run docs:shots
 npm test
 ```
 
-Run this after bumping the build number. The guide test checks a fingerprint of all three guides, client source, room logic and captures so that a release cannot silently reuse old pictures. The [walkthrough](tests/illustrations.spec.ts) launches Firefox against a local test build at 390 × 844. It plays the lessons, enters Campaign and opens Settings during a duel. The [round recap test](tests/rounds.spec.ts) also captures both palettes. Inspect the twelve [guide portraits](docs/screens/) and [issue examples](docs/issues/) before committing them. Rolls and opponents vary, so captions explain what to look for without assuming the same face every time. Run the walkthrough on all three engines with `npm run test:ui -- tests/illustrations.spec.ts` to check button clearance at 320, 390 and 430 pixels.
+Run this after bumping the build number. The guide test checks a fingerprint of all three guides, client source, room logic and captures so that a release cannot silently reuse old pictures. The [walkthrough](tests/illustrations.spec.ts) launches Firefox against a local test build at 390 × 844. It plays the lessons, enters Campaign and opens Settings during a duel. The [round recap test](tests/rounds.spec.ts) also captures both palettes. Inspect the [guide portraits](docs/screens/) and [issue examples](docs/issues/) before committing them. Rolls and opponents vary, so captions explain what to look for without assuming the same face every time. Run the walkthrough on all three engines with `npm run test:ui -- tests/illustrations.spec.ts` to check button clearance at 320, 390 and 430 pixels.
 
 ## Verify changes
 

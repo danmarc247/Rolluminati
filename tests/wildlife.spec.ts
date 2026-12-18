@@ -6,6 +6,7 @@ type WildlifeTake = { file: string; offset: number; duration: number }
 declare global {
   interface Window {
     wildlifeTakes: WildlifeTake[]
+    wildlifeReads: string[]
     wildlifeRequests: string[]
     wildlifeStops: { file: string; seconds: number }[]
   }
@@ -16,6 +17,7 @@ async function probeWildlife(page: Page) {
   await page.clock.pauseAt(new Date(Date.now() + 1_000))
   await page.addInitScript(() => {
     window.wildlifeTakes = []
+    window.wildlifeReads = []
     window.wildlifeRequests = []
     window.wildlifeStops = []
     const encoded = new WeakMap<ArrayBuffer, string>()
@@ -66,6 +68,12 @@ async function probeWildlife(page: Page) {
         if (file) decoded.set(sample, file)
         return sample
       })
+    }
+    const getChannelData = AudioBuffer.prototype.getChannelData
+    AudioBuffer.prototype.getChannelData = function (channel) {
+      const file = decoded.get(this)
+      if (file) window.wildlifeReads.push(file)
+      return getChannelData.call(this, channel)
     }
     const stop = AudioBufferSourceNode.prototype.stop
     AudioBufferSourceNode.prototype.stop = function (when = 0) {
@@ -228,6 +236,8 @@ test('nine hare previews use distinct gentle recordings even with a repeated ran
     (file.includes('-b.') ? 10 : 0) + offset / 2,
   )
   expect(new Set(recordings).size).toBe(9)
+  const banks = new Set((await takes(page)).map(take => take.file))
+  expect(await page.evaluate(() => window.wildlifeReads)).toEqual([...banks])
   expect(recordings).not.toContain(9)
   expect(recordings).not.toContain(17)
 })

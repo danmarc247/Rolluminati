@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { WildlifeRotation, takesFor, takeShape, wildlifeLevel } from '../src/wildlife'
+import { WildlifeRotation, takesFor, takeShape, wildlifeShape, wildlifeLevel } from '../src/wildlife'
 
 const quiet = [
   [0, 2, 4, 5, 7, 8, 11, 14, 15, 17],
@@ -121,4 +121,21 @@ test('gesture takes retain their accent, skip recent previews and never exhaust 
   hare.played(2, 1)
   assert.ok(!hare.choices(2, 20, 'quiet').includes(0))
   assert.ok(!hare.choices(2, 20, 'marked').includes(1))
+})
+
+test('each decoded wildlife bank is read once and preserves every gain and gesture offset', () => {
+  for (const sampleRate of [44100, 48000]) {
+    const samples = Float32Array.from({ length: 20 * sampleRate }, (_, i) =>
+      (i % 173 - 86) * (1 + Math.floor(i / (2 * sampleRate))) / 8000)
+    let reads = 0
+    const bank = { sampleRate, getChannelData(channel: number) {
+      assert.equal(channel, 0)
+      reads++
+      return samples
+    } }
+    for (const slot of [9, 0, 3, 5, 4, 1, 2, 6, 8, 7, 9]) {
+      assert.deepEqual(wildlifeShape(bank, slot), takeShape(samples, sampleRate, slot * 2))
+    }
+    assert.equal(reads, 1)
+  }
 })

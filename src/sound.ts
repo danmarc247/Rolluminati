@@ -1,7 +1,7 @@
 import { TakeRotation } from './take-rotation'
 import { effectRoomResponse } from './effect-room'
 import { Chamber, slotSeconds, type Call } from './chimes'
-import { WildlifeRotation, takeShape, wildlifeLevel, type GestureCue } from './wildlife'
+import { WildlifeRotation, wildlifeShape, wildlifeLevel, type GestureCue } from './wildlife'
 import { playSignal, signalRate, type PitchedInstrument, type SignalInstrument } from './recorded-signals'
 import signalUrl from './recorded-signals.mp3?inline'
 import { publicAsset } from './public-assets'
@@ -767,7 +767,7 @@ class Sound {
           )
             return
           const offset = (take % 10) * 2
-          const { balance } = takeShape(sample.getChannelData(0), sample.sampleRate, offset)
+          const { balance } = wildlifeShape(sample, take % 10)
           this.wildlifeRotation.played(id, take)
           this.playWildlife(sample, offset, context.currentTime, wildlifeLevel(0.46, balance, id, take), context, effectsBus)
       })
@@ -816,7 +816,7 @@ class Sound {
       .then(async (sample) => {
         if (!sample || !eligible()) return
         const offset = (take % 10) * 2
-        const { centerMs, balance } = takeShape(sample.getChannelData(0), sample.sampleRate, offset)
+        const { centerMs, balance } = wildlifeShape(sample, take % 10)
         // The strongest part of the sound should coincide with the pose.
         // Leave the final few ms to the audio clock. Skip a stale download
         // or a gesture superseded by a hit, menu, blink or scene change.

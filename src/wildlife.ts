@@ -57,6 +57,22 @@ export function takeShape(samples: Float32Array, rate: number, offset: number) {
   }
 }
 
+// Read each immutable bank before its first playback. A later getChannelData
+// can require a fresh copy of the entire 20 s channel. Retain only the ten
+// measurements, and let them go whenever the decoded buffer is evicted.
+type Bank = Pick<AudioBuffer, 'sampleRate' | 'getChannelData'>
+const measurements = new WeakMap<Bank, ReturnType<typeof takeShape>[]>()
+
+export function wildlifeShape(bank: Bank, slot: number) {
+  let shapes = measurements.get(bank)
+  if (!shapes) {
+    const samples = bank.getChannelData(0)
+    shapes = Array.from({length: 10}, (_, i) => takeShape(samples, bank.sampleRate, i * 2))
+    measurements.set(bank, shapes)
+  }
+  return shapes[slot]
+}
+
 // Selection and battle share each animal's listening history. Keep recent
 // takes out of rotation, while retaining a choice even in a small accent bank.
 export class WildlifeRotation {

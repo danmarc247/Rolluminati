@@ -745,8 +745,15 @@ export class Board {
     this.ownership[0].style.transform = 'scaleX(' + gem.control[mine] / 10 + ')'
     this.ownership[1].style.transform = 'scaleX(' + gem.control[enemy] / 10 + ')'
     write(this.dialNumbers, seconds(remain))
-    const lead =
-      leading === 0
+    // Zone strength can reverse before the captured seconds catch up.
+    // Only expand the call while the two indicators disagree.
+    const bank = gem.control[mine] - gem.control[enemy]
+    const split = leading * bank < 0
+    const lead = split
+      ? leading > 0
+        ? `You control · ${this.remoteName} leads on time`
+        : `${this.remoteName} controls · You lead on time`
+      : leading === 0
         ? s.dice.length
           ? 'Tied · clock running'
           : s.rolling

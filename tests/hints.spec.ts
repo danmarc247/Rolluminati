@@ -701,3 +701,29 @@ test('a live lead in the undecided sixth gem explains the redeal instead of savi
   await page.clock.runFor(4400)
   await expect(note).toHaveText('New throws won’t land in time.')
 })
+
+for (const holder of [0, 1] as const) {
+  test('the zone and the time lead can belong to different players, holder ' + holder, async ({page}) => {
+    await page.setViewportSize({width:320,height:568})
+    const six = () => .99
+    const state = createGame([defaultTray, defaultTray], six)
+    act(state, holder === 0 ? 1 : 0, {type:'throw', slot:2}, six)
+    advance(state, 2800, six)
+    act(state, holder, {type:'throw', slot:1}, six)
+    advance(state, 1300, six)
+    state.spent[1] = defaultTray.map((_, slot) => slot)
+    await resumeCounter(page, state)
+    const lead = page.locator('#lead')
+    await expect(lead).toHaveText(holder === 0
+      ? 'You control · Corbeau leads on time'
+      : 'Corbeau controls · You lead on time')
+    await expect(lead).toBeInViewport({ratio:1})
+    expect(await lead.evaluate(node => node.scrollWidth <= node.clientWidth &&
+      node.clientHeight < 1.5 * parseFloat(getComputedStyle(node).lineHeight))).toBe(true)
+    if (holder === 1) await page.locator('#light').press('Enter')
+    await page.clock.runFor(300)
+    if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/split-'+holder+'-'+test.info().project.name+'.png'})
+    await page.clock.runFor(3800)
+    await expect(lead).toHaveText(holder === 0 ? 'You control the zone' : 'Corbeau controls the zone')
+  })
+}

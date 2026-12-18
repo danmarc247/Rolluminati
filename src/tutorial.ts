@@ -272,10 +272,44 @@ export function tutorial(back: () => void, play: () => void): void {
       }
       result(
         'Grass disappeared at 0. Fire cannot weaken the silver 5. Raven still leads 5 to 2.',
-        button('next', 'Next lesson'),
+        button('next', 'Next lesson') + button('swap', 'Swap order', false),
         'next',
       )
       next()
+      on('#tutorial-swap', () => {
+        game = fresh()
+        game.trays[1][0] = 'generic'
+        throwPractice(1, 2, () => .2)
+        throwPractice(1, 0, five)
+        write(get('.tutorial > p', panel), 'Same dice, different order. Raven threw Grass first and the silver Generic die last.')
+        mine.innerHTML = die('generic', 0)
+        theirs.innerHTML = active(1)
+        arrow.getAnimations().forEach(animation => animation.cancel())
+        arrow.classList.add('shielded')
+        arrow.style.opacity = '1'
+        if (!motionReduced()) {
+          theirs.animate([{ opacity: .4, translate: '4px 0' }, { opacity: 1, translate: '0 0' }],
+            { duration: 360, easing: 'ease-out' })
+        }
+        result('The silver 5 now stands between Fire and Grass. Can Fire reach past it?',
+          button('fire', icon('fire') + ' Throw Fire'), 'fire')
+        on('#tutorial-fire', () => {
+          if (!throwPractice(0, 1, low)) return
+          sound.cue('throw')
+          mine.innerHTML = active(0)
+          const block = get('.generic', theirs)
+          if (!motionReduced()) {
+            arrow.animate([{ translate: '0 0' }, { translate: '3px 0', offset: .4 }, { translate: '0 0' }],
+              { duration: 460, easing: 'ease-in-out' })
+            block.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.45)' }, { filter: 'brightness(1)' }],
+              { delay: 120, duration: 580, easing: 'ease-in-out' })
+          }
+          const [you, raven] = scores(game)
+          result('The silver die blocked Fire. Grass kept both pips. Raven leads ' + raven + ' to ' + you + '.',
+            button('next', 'Next lesson'), 'next')
+          next()
+        }, panel)
+      }, panel)
     }
     on('#tutorial-fire', () => throwFire(1), panel)
   }

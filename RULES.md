@@ -54,10 +54,10 @@ Each settled gem shows **You**, **CPU** (or **Rival**), **Tie**, or **–** for 
 
 ### Contact
 
-| Counter a die | Keep a die |
-| --- | --- |
-| <img src="docs/screens/contact.png" width="238" alt="Counter a die"> | <img src="docs/screens/wait.png" width="238" alt="Keep a die"> |
-| Fire rolls 1. The rival’s Grass falls from 2 to 1. The silver Generic die stays at 5. | The rival’s 5 expires in one second. Your 2 lasts six. Waiting takes the lead once the 5 leaves. |
+| Counter a die | Swap order | Keep a die |
+| --- | --- | --- |
+| <img src="docs/screens/contact.png" width="238" alt="Counter a die"> | <img src="docs/screens/shield.png" width="238" alt="The silver 5 between Fire and Grass blocks the counter"> | <img src="docs/screens/wait.png" width="238" alt="Keep a die"> |
+| Fire rolls 1. The rival’s Grass falls from 2 to 1. The silver Generic die stays at 5. | In lesson two, choose **Swap order** after the second Fire. The rival plays Generic last. Your Fire rolls 1 again, but Grass keeps both pips. | The rival’s 5 expires in one second. Your 2 lasts six. Waiting takes the lead once the 5 leaves. |
 
 | Die | Beats | Is beaten by |
 | --- | --- | --- |

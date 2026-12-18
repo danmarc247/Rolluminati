@@ -23,7 +23,19 @@ test('shore visitors arrive only by day and respect reduced motion', async ({ pa
   const wax = cover.locator('.portrait-motion .wax-run')
   await expect(cover).toHaveAttribute('data-resting-plate', 'night')
 
+  const motion = () => cover.evaluate(node => {
+    const read = (part: string, pseudo?: string) =>
+      getComputedStyle(node.querySelector('.portrait-motion ' + part)!, pseudo).animationPlayState
+    return [read('.wax-run', '::before'), read('.wax-run', '::after'), read('.flask-wine i'),
+      read('.lake-reflection i'), read('.lake-reflection', '::before'), read('.lake-reflection', '::after'),
+      read('.mantle', '::after')]
+  })
+  const still = Array(7).fill('paused')
   await expect(wax).toBeVisible()
+  expect(await motion()).toEqual(['running','running','running', ...still.slice(3)])
+  await cover.evaluate(node => node.setAttribute('data-faint-plate','night'))
+  expect(await motion()).toEqual(still)
+  await cover.evaluate(node => node.setAttribute('data-faint-plate','day'))
   await page.clock.runFor(10_000)
   await expect(visitors).not.toHaveAttribute('data-visitor', /.+/)
 
@@ -36,10 +48,12 @@ test('shore visitors arrive only by day and respect reduced motion', async ({ pa
 
   const paints = async () => Number(await visitors.getAttribute('data-birds'))
   await cover.evaluate(node => node.setAttribute('data-faint-plate','day'))
+  expect(await motion()).toEqual(still)
   const eclipsed = await paints()
   await page.clock.runFor(500)
   expect(await paints()).toBe(eclipsed)
   await cover.evaluate(node => node.setAttribute('data-faint-plate','night'))
+  expect(await motion()).toEqual([...still.slice(0,3),'running','running','running','running'])
   const before = await paints()
   await page.clock.runFor(1000)
   const frames = await paints() - before

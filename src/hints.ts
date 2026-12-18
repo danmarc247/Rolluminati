@@ -82,6 +82,20 @@ export function flightContact(s: State) {
   }
 }
 
+// Explain only a direct shield. A deeper chain could include other blockers.
+// Dice expire in landing order, so a surviving pair stays at the end.
+export function flightShield(s: State) {
+  const roll = s.rolling
+  if (s.phase !== 'play' || !roll || roll.rolled === null || roll.element === 'void') return
+  const shield = s.dice.at(-1)
+  const protectedDie = s.dice.at(-2)
+  if (shield?.element !== 'generic' || !protectedDie || protectedDie.side === roll.side) return
+  const at = s.elapsed + roll.remain
+  if (at >= (s.segment + 1) * segmentDuration || protectedDie.expires <= at || shield.expires <= at) return
+  if (!beats(roll.element, protectedDie.element) || !fieldAtLanding(s, at)) return
+  return { shield, protectedDie, element: roll.element }
+}
+
 // Recommend a contact only if the target and chain will still be live when
 // the die arrives. Pending throws can move that boundary, so wait for them.
 export function counterAdvice(s: State, side: Side) {

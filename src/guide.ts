@@ -1,6 +1,6 @@
 import './hints.css'
 import { preferredCharm } from './charm-choice'
-import { counterAdvice, flightContact, openingDie, usefulItem, waitingAdvice } from './hints'
+import { counterAdvice, flightContact, flightShield, openingDie, usefulItem, waitingAdvice } from './hints'
 import { prefs, motionReduced } from './preferences'
 import type { Side, State } from './types'
 
@@ -68,12 +68,14 @@ export class TableGuide {
         ? undefined
         : dice.find((button) => !button.disabled && Number(button.dataset.slot) === index)
     const flight = active ? flightContact(s) : undefined
+    const block = active && !flight && s.rolling ? flightShield(s) : undefined
     const contact = flight?.target ?? (next ? counter?.target : undefined)
-    const recipient = contact ? this.spots.get(contact.id ?? flightId)?.die : undefined
+    const recipient = block ? this.spots.get(block.shield.id)?.die
+      : contact ? this.spots.get(contact.id ?? flightId)?.die : undefined
     if (this.recipient !== recipient) {
-      this.recipient?.classList.remove('counter-recipient')
+      this.recipient?.classList.remove('counter-recipient', 'silver-shield')
       this.recipient?.removeAttribute('aria-details')
-      recipient?.classList.add('counter-recipient')
+      recipient?.classList.add(block ? 'silver-shield' : 'counter-recipient')
       recipient?.setAttribute('aria-details', this.note.id)
       this.recipient = recipient
     }
@@ -86,9 +88,10 @@ export class TableGuide {
       const other = flight.source.side === side ? 'their' : 'your'
       message = `${owner} ${capitalize(face)} → ${other} ${capitalize(contact.element)} −1`
     }
+    if (block) message = 'Silver shields ' + capitalize(block.protectedDie.element) + ' from ' + capitalize(block.element) + '.'
     const changed = this.message !== message
     this.message = message
-    this.note.classList.toggle('wait-note', Boolean(advice))
+    this.note.classList.toggle('wait-note', Boolean(advice || block))
     if (this.suggested !== next || changed || this.marked?.disabled) {
       this.suggested = next
       this.alignHint()

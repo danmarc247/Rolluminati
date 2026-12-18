@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, act, advance } from '../src/engine'
 import { defaultTray, elements } from '../src/types'
-import { counterAdvice, flightContact, missesRound, openingDie, usefulItem, waitingAdvice } from '../src/hints'
+import { counterAdvice, flightContact, flightShield, missesRound, openingDie, usefulItem, waitingAdvice } from '../src/hints'
 
 const six = () => 0.99
 const setup = () =>
@@ -178,4 +178,39 @@ test('the last gem never advises hoarding and a throw at the exact reset cannot 
   assert.ok(act(s, 1, {type:'cash-out'}, six))
   assert.equal(s.round, 2)
   assert.equal(s.dice.length, 0)
+})
+
+test('a silver shield is explained only for a live, otherwise effective contact', () => {
+  for (const side of [0, 1] as const) {
+    const s = setup()
+    const rival = side === 0 ? 1 : 0
+    s.trays[rival][0] = 'generic'
+    for (const slot of [2, 0]) {
+      act(s, rival, {type:'throw', slot}, six)
+      advance(s, 1300, six)
+    }
+    act(s, side, {type:'throw', slot:1}, six)
+    assert.equal(flightShield(s), undefined)
+    advance(s, 550, six)
+    const snapshot = structuredClone(s)
+    assert.equal(flightContact(s), undefined)
+    assert.deepEqual(flightShield(s), {shield:s.dice[1], protectedDie:s.dice[0], element:'fire'})
+    assert.deepEqual(s, snapshot)
+    const landing = s.elapsed + s.rolling!.remain
+    s.dice[0].expires = landing
+    assert.equal(flightShield(s), undefined)
+    s.dice[0].expires = landing + 1
+    s.dice[0].element = 'water'
+    assert.equal(flightShield(s), undefined)
+    s.dice[0].element = 'grass'
+    s.dice[0].side = side
+    assert.equal(flightShield(s), undefined)
+    s.dice[0].side = rival
+    s.dice[0].expires = 11000
+    s.elapsed = 10000 - s.rolling!.remain
+    assert.equal(flightShield(s), undefined)
+    advance(snapshot, 1300, six)
+    assert.deepEqual(snapshot.dice.map(d => d.value), [6,6,6])
+    assert.equal(flightShield(snapshot), undefined)
+  }
 })

@@ -357,3 +357,32 @@ test('two available Charms guide the player to the shorter reserve without locki
   await expect(choices.last().locator('small')).toHaveText('In reserve')
   await expect(page.locator('#items .recommended')).toHaveCount(0)
 })
+
+for (const day of [false, true]) {
+  test('silver shows a blocked counter only during flight, day ' + day, async ({page}) => {
+    await page.setViewportSize({width:320,height:568})
+    const six = () => .99
+    const state = createGame([defaultTray, defaultTray], six)
+    state.trays[1][0] = 'generic'
+    for (const slot of [2,0]) {
+      act(state, 1, {type:'throw', slot}, six)
+      advance(state, 1300, six)
+    }
+    act(state, 0, {type:'throw', slot:1}, six)
+    advance(state, 550, six)
+    state.spent[1] = defaultTray.map((_, i) => i)
+    await resumeCounter(page, state)
+    if (day) await page.locator('#light').press('Enter')
+    await page.clock.runFor(100)
+    const note = page.locator('#opening-tip')
+    await expect(note).toHaveText('Silver shields Grass from Fire.')
+    await expect(note).toBeInViewport({ratio:1})
+    await expect(page.locator('.theirs .silver-shield')).toHaveAccessibleName('generic 6')
+    await expect(page.locator('.counter-recipient, .suggestion')).toHaveCount(0)
+    if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/block-'+day+'-'+test.info().project.name+'.png'})
+    await page.clock.runFor(800)
+    await expect(note).not.toContainText('Silver')
+    await expect(page.locator('.silver-shield')).toHaveCount(0)
+    await expect(page.locator('.theirs .grass .landing')).toHaveAccessibleName('grass 6')
+  })
+}

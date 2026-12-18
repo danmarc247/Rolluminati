@@ -375,6 +375,17 @@ export function setup(online: boolean, home: () => void, replacing = false, init
   const kit =
     () => `<button class="row" id="edit-dice" aria-label="Edit dice"><span>Dice</span><span class="mini-tray">${prefs.tray.map(tile).join('')}</span>${icon('edit')}</button>
     <button class="row" id="edit-items" aria-label="Edit items">${prefs.inventory.length ? 'Items' : 'Select items'} <span>${prefs.inventory.join(' · ')}</span>${icon('edit')}</button>`
+  // Keep the enamel seats that still hold the same die. Replacing the
+  // entire tray replays all eight entrances and interrupts keyboard focus.
+  function syncTray() {
+    const button = get('#edit-dice')
+    const row = get('.mini-tray', button)
+    prefs.tray.forEach((element, index) => {
+      const seat = row.children[index]
+      if (!seat.classList.contains(element)) seat.outerHTML = tile(element)
+    })
+    button.setAttribute('aria-description', prefs.tray.join(', '))
+  }
   if (online) {
     const again = () => setup(true, home)
     popup(
@@ -385,11 +396,12 @@ export function setup(online: boolean, home: () => void, replacing = false, init
       () => closePanel(),
       'Two players · Live',
     )
+    syncTray()
     const roomPlayers = many('.room-players .animal')
     characterPreviews(roomPlayers, (i) => {
       chooseAnimal(prefs, i)
       save()
-      get('#edit-dice .mini-tray').innerHTML = prefs.tray.map(tile).join('')
+      syncTray()
       get('#edit-items').innerHTML = (prefs.inventory.length ? 'Items' : 'Select items') +
         `<span>${prefs.inventory.join(' · ')}</span>${icon('edit')}`
       roomPlayers.forEach((card, id) => (card.ariaPressed = String(id === i)))
@@ -425,37 +437,49 @@ export function setup(online: boolean, home: () => void, replacing = false, init
       <button class="action primary" id="begin">${replacing ? 'Replace saved duel' : 'Begin duel'}</button>
     </div></section>`
   const root = get('.casting')
+  get('.kit').innerHTML = kit() + '<button id="mode" class="row"></button>'
+  let modeLabel = ''
+  let kitItems = ''
   function refreshKit() {
     closePanel()
-    get('.kit').innerHTML =
-      kit() +
-      `<button id="mode" class="row" aria-label="Game mode · ${campaign ? 'Campaign' : 'Exhibition'}">${icon('trophy')}${campaign ? 'Campaign' : 'Exhibition'}</button>`
-    on('#edit-dice', () => loadout(refreshKit))
+    syncTray()
+    const mode = campaign ? 'Campaign' : 'Exhibition'
+    if (modeLabel !== mode) {
+      modeLabel = mode
+      const choice = get('#mode')
+      choice.ariaLabel = 'Game mode · ' + mode
+      choice.innerHTML = icon('trophy') + mode
+    }
+    const itemsKey = mode + prefs.inventory.join(',')
+    if (kitItems === itemsKey) return
+    kitItems = itemsKey
     const button = get('#edit-items')
+    button.ariaLabel = campaign ? 'Stage items' : 'Edit items'
+    button.removeAttribute('title')
     if (campaign) {
       button.innerHTML = 'Stage items'
-      button.ariaLabel = 'Stage items'
     } else if (prefs.inventory.length) {
       const badge = (item?: Item) => item ? `<i class="kit-badge" data-gift="${item}" aria-hidden="true"></i>` : ''
       const label = prefs.inventory.length === 1 ? itemNames[prefs.inventory[0]].toLowerCase() : prefs.inventory.join(' · ')
       button.innerHTML = `${badge(prefs.inventory[0])}<span>${label}</span>${badge(prefs.inventory[1])}`
       button.title = prefs.inventory.map(i => itemNames[i]).join(' · ')
-    }
-    on('#edit-items', () => {
-      if (!campaign) return itemSelection(refreshKit)
-      popup(
-        'Stage items',
-        `<div class="stage-guide"><p>First a Lucky Charm, then a new gift for each challenger. Your stage item returns every round.</p>
-          <ol>${(['charm','potion','feather','void'] as const).map(item =>
-            `<li data-item="${item}"><strong>${itemNames[item]}</strong> ${itemsText[item]}</li>`).join('')}</ol>
-          <p>Tap an item above the dice tray to use it. The feather works on its own. Win a wager to fill your spare slot.</p>
-          <button class="action" id="done">Done</button></div>`,
-        refreshKit,
-      )
-      on('#done', refreshKit)
-    })
-    on('#mode', modes)
+    } else button.innerHTML = 'Select items <span></span>' + icon('edit')
   }
+  on('#edit-dice', () => loadout(refreshKit))
+  on('#mode', modes)
+  on('#edit-items', () => {
+    if (!campaign) return itemSelection(refreshKit)
+    popup(
+      'Stage items',
+      `<div class="stage-guide"><p>First a Lucky Charm, then a new gift for each challenger. Your stage item returns every round.</p>
+        <ol>${(['charm','potion','feather','void'] as const).map(item =>
+          `<li data-item="${item}"><strong>${itemNames[item]}</strong> ${itemsText[item]}</li>`).join('')}</ol>
+        <p>Tap an item above the dice tray to use it. The feather works on its own. Win a wager to fill your spare slot.</p>
+        <button class="action" id="done">Done</button></div>`,
+      refreshKit,
+    )
+    on('#done', refreshKit)
+  })
   function choose(mode: boolean) {
     campaign = mode
     if (mode) side = 'animal'

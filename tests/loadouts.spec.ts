@@ -159,3 +159,33 @@ test('item dismissal has only the enamel tick, including the outgoing sheet', as
   await expect(rows).toBeHidden()
   await expect(page.locator('[data-panel-curtain]')).toHaveCount(0)
 })
+
+test('only changed enamel seats replay when switching duelists or editing a single die', async ({page}) => {
+  await page.setViewportSize({width:375, height:667})
+  await page.goto('/')
+  await openExhibition(page)
+  const cast = page.locator('.casting')
+  await pick(cast, renard.name)
+  const held = await cast.evaluateHandle(root => {
+    const selectors = '#edit-dice, #edit-items, #mode, .mini-tray .tile, .kit-badge'
+    let previous = [...root.querySelectorAll(selectors)]
+    return () => {
+      const current = [...root.querySelectorAll(selectors)]
+      const kept = current.map((el, i) => previous[i] === el)
+      previous = current
+      return kept
+    }
+  })
+  const stable = () => held.evaluate(check => check())
+  await pick(cast, renard.name)
+  expect(await stable()).toEqual(Array(13).fill(true))
+  await pick(cast, corbeau.name)
+  const changed = await stable()
+  expect(changed.slice(1,9)).toEqual(corbeau.tray.map((die,i) => die === renard.tray[i]))
+  await expect(cast.locator('#edit-dice')).toHaveAccessibleDescription(corbeau.tray.join(', '))
+  await press(page, '#edit-dice')
+  await press(page, '[data-pick="ground"]')
+  await press(page, '#panel #save')
+  expect(await stable()).toEqual([true, false, ...Array(11).fill(true)])
+  await held.dispose()
+})

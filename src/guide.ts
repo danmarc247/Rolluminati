@@ -30,6 +30,7 @@ const waitMessages = {
 const capitalize = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
 
 export class TableGuide {
+  private suggested?: HTMLButtonElement
   private marked?: HTMLButtonElement
   private recommended?: HTMLButtonElement
   private recipient?: HTMLElement
@@ -86,30 +87,50 @@ export class TableGuide {
     const changed = this.message !== message
     this.message = message
     this.note.classList.toggle('wait-note', Boolean(advice))
-    next?.classList.toggle('counter', Boolean(recipient))
-    if (this.marked === next) {
-      if (changed) this.alignHint()
-      return
+    if (this.suggested !== next || changed || this.marked?.disabled) {
+      this.suggested = next
+      this.alignHint()
     }
+    this.marked?.classList.toggle('counter', Boolean(recipient))
+  }
+
+  private pointTo(next?: HTMLButtonElement) {
+    if (this.marked === next) return
     this.marked?.querySelector('.suggestion')?.remove()
     this.marked?.classList.remove('mark-left', 'counter')
     this.marked?.removeAttribute('aria-describedby')
     this.marked = next
     if (next) {
+      next.classList.toggle('counter', Boolean(this.recipient))
       next.setAttribute('aria-describedby', this.note.id)
       next.insertAdjacentHTML('beforeend', hand)
     }
-    this.alignHint()
   }
 
   // Read geometry only on a new suggestion, a scroll, a sort or a resize.
   // Never scroll the player's hand out from under a finger.
   alignHint() {
-    const button = this.marked
+    let button = this.suggested
     let message = this.message
     if (button?.parentElement) {
       const tray = button.parentElement.getBoundingClientRect()
-      const die = button.getBoundingClientRect()
+      let die = button.getBoundingClientRect()
+      // Equivalent dice have no value until thrown. Prefer a fully visible
+      // copy over asking for a swipe, even after sorting or rotating.
+      if (die.left < tray.left - 2 || die.right > tray.right + 2) {
+        const copies = button.parentElement.querySelectorAll<HTMLButtonElement>(
+          `button[data-element="${button.dataset.element}"]:enabled`,
+        )
+        for (const copy of copies) {
+          const rect = copy.getBoundingClientRect()
+          if (rect.left >= tray.left - 2 && rect.right <= tray.right + 2) {
+            button = copy
+            die = rect
+            break
+          }
+        }
+      }
+      this.pointTo(button)
       const clippedLeft = die.left < tray.left - 2
       const clippedRight = die.right > tray.right + 2
       button.classList.toggle('mark-left', die.left - tray.left > tray.right - die.right)
@@ -117,6 +138,7 @@ export class TableGuide {
         message += clippedLeft ? ' Swipe right.' : ' Swipe left.'
       }
     }
+    else this.pointTo()
     if (this.note.textContent === message) return
     const previous = this.note.textContent
     this.note.textContent = message

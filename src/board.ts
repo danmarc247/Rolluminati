@@ -753,6 +753,7 @@ export class Board {
         const b = document.createElement('button')
         b.className = `slot ${e}`
         b.dataset.slot = String(slot)
+        b.dataset.element = e
         if (slot >= 8) b.dataset.granted = ''
         b.style.setProperty('--position', String(i))
         b.disabled = true
@@ -932,15 +933,20 @@ export class Board {
       const rank = (button: HTMLElement) => elements.findIndex(e => button.classList.contains(e))
       order.sort((a, b) => rank(a) - rank(b))
     }
+    // Keep visual, keyboard and screen-reader order identical. The slot on
+    // each button still identifies the original die for the engine.
+    const focused = document.activeElement
     order.forEach((button, index) => {
-      button.style.order = String(index)
+      const current = this.tray.children[index]
+      if (current !== button) this.tray.insertBefore(button, current)
       button.ariaLabel = button.ariaLabel!.replace(/\d+$/, String(index + 1))
     })
+    if (focused instanceof HTMLButtonElement && focused.parentElement === this.tray && focused !== document.activeElement)
+      focused.focus({ preventScroll: true })
   }
   throwAt(i: number) {
-    if (this.sorted) i = this.slots.findIndex(button => button.style.order === String(i))
-    const button = this.slots[i]
-    if (button && !button.disabled) this.act({ type: 'throw', slot: this.traySlots[i] })
+    const button = this.tray.children[i] as HTMLButtonElement | undefined
+    if (button && !button.disabled) this.act({ type: 'throw', slot: Number(button.dataset.slot) })
   }
   private syncDice(dice: Die[], flight?: Flight) {
     const ids = new Set(dice.map((die) => die.id))

@@ -197,7 +197,12 @@ test('settled gems identify both sides, a tie and neutral while the tray sorts i
     expect(await order()).toEqual(original)
   }
   await sort.press('Enter')
-  await page.getByRole('button', {name:'Throw water die 2'}).press('Enter')
+  const dice = page.locator('.tray .slot')
+  await expect(dice.nth(1)).toHaveAccessibleName('Throw water die 2')
+  await dice.first().focus()
+  await page.keyboard.press('Tab')
+  await expect(dice.nth(1)).toBeFocused()
+  await page.keyboard.press('2')
   await expect(page.locator('.tray [data-slot="6"]')).toBeDisabled()
   await expect(page.locator('.tray [data-slot="1"]')).toBeEnabled()
 })

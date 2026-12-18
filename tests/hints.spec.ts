@@ -261,3 +261,24 @@ for (const leader of [0,1] as const) {
     if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/last-'+leader+'-'+test.info().project.name+'.png'})
   })
 }
+
+test('a visible duplicate takes the counter arrow without a needless swipe', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const six = () => .99
+  const state = createGame([['fire','water','grass','ground','electric','generic','grass','fire'], defaultTray], six)
+  act(state, 1, { type: 'throw', slot: 2 }, six)
+  advance(state, 2600, six)
+  state.spent[1] = defaultTray.map((_, i) => i)
+  await resumeCounter(page, state)
+  const tray = page.locator('.tray')
+  for (const slot of [0, 7, 0]) {
+    await tray.evaluate((node, end) => { node.scrollLeft = end ? node.scrollWidth : 0 }, slot)
+    await page.clock.runFor(150)
+    await expect(page.locator('#opening-tip')).toHaveText('Fire counters Grass.')
+    const marked = tray.locator('[aria-describedby="opening-tip"]')
+    await expect(marked).toHaveAttribute('data-slot', String(slot))
+    await expect(marked).toHaveClass(/counter/)
+    await expect(marked.locator('.suggestion')).toBeInViewport({ ratio: .95 })
+    await expect(tray.locator('.suggestion')).toHaveCount(1)
+  }
+})

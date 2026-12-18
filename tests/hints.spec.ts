@@ -376,13 +376,13 @@ for (const day of [false, true]) {
     if (day) await page.locator('#light').press('Enter')
     await page.clock.runFor(100)
     const note = page.locator('#opening-tip')
-    await expect(note).toHaveText('Silver shields Grass from Fire.')
+    await expect(note).toHaveText('Silver shields their Grass from your Fire.')
     await expect(note).toBeInViewport({ratio:1})
     await expect(page.locator('.theirs .silver-shield')).toHaveAccessibleName('generic 6')
     await expect(page.locator('.counter-recipient, .suggestion')).toHaveCount(0)
     if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/block-'+day+'-'+test.info().project.name+'.png'})
     await page.clock.runFor(800)
-    await expect(note).toHaveText('Silver shields Grass from Fire.')
+    await expect(note).toHaveText('Silver shields their Grass from your Fire.')
     await expect(page.locator('.silver-shield')).toHaveCount(0)
     await expect(page.locator('.theirs .grass .landing')).toHaveAccessibleName('grass 6')
     await page.clock.runFor(600)
@@ -770,4 +770,31 @@ test('Void clears the dice while the banked time remains visible until the next 
   await expect(page.locator('.total.theirs span')).toHaveText('3 s')
   await page.clock.runFor(6350)
   await expect(page.locator('#lead')).toHaveText('Tap a die to throw')
+})
+
+test('Silver names the protected hand even if the other side threw the shield', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  const six = () => .99
+  const state = createGame([defaultTray, defaultTray], six)
+  state.trays[1][0] = 'generic'
+  state.trays[0][5] = 'electric'
+  for (const [side,slot] of [[0,4],[0,5],[1,0]] as const) {
+    expect(act(state, side, {type:'throw', slot}, six)).toBe(true)
+    advance(state, 1300, six)
+  }
+  expect(act(state, 1, {type:'throw', slot:3}, six)).toBe(true)
+  advance(state, 550, six)
+  state.spent[1] = defaultTray.map((_, i) => i)
+  await resumeCounter(page, state)
+  await page.clock.runFor(100)
+  const note = page.locator('#opening-tip')
+  await expect(note).toHaveText('Silver shields your Electric #2 from their Ground.')
+  await expect(note).toBeInViewport({ratio:1})
+  await expect(page.locator('.theirs .silver-shield')).toHaveCount(1)
+  expect(await note.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  const top = (await note.boundingBox())!.y
+  const bottom = await page.locator('.mine .life-seconds').evaluateAll(nodes =>
+    Math.max(...nodes.map(node => node.getBoundingClientRect().bottom)))
+  if (process.env.HINT_CAPTURE) await page.screenshot({path:'.cache/shield194-'+test.info().project.name+'.png'})
+  expect(top).toBeGreaterThan(bottom)
 })

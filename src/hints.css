@@ -309,3 +309,11 @@
   text-align: center;
   box-shadow: 0 0 0 1px #e2bd78, 0 0 5px #ffe2a37d;
 }
+
+/* A shield names both sides. Use the clear space along the foot of the
+   field so longer elements stay below the lifetime clocks. */
+.board .opening-note.wait-note.shield-note {
+  width: min(96%, 23rem);
+  padding-inline: 0;
+  text-wrap: balance;
+}

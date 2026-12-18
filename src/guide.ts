@@ -114,7 +114,9 @@ export class TableGuide {
     // pauses freeze the hold, and a new hint or throw takes priority.
     const wasShield = this.shieldUntil !== 0
     if (block && s.rolling) {
-      message = 'Silver shields ' + capitalize(block.protectedDie.element) + ' from ' + capitalize(block.element) + '.'
+      const ours = block.protectedDie.side === side
+      const target = capitalize(block.protectedDie.element) + duplicateNumber(s.dice, block.protectedDie.id)
+      message = `Silver shields ${ours ? 'your' : 'their'} ${target} from ${ours ? 'their' : 'your'} ${capitalize(block.element)}.`
       this.shieldRound = s.round
       this.shieldUntil = Math.min(s.elapsed + s.rolling.remain + 1500,
         (s.segment + 1) * segmentDuration, block.protectedDie.expires, block.shield.expires)
@@ -126,6 +128,7 @@ export class TableGuide {
     }
     if (wasShield || this.shieldUntil)
       this.note.classList.toggle('shield-fade', !!this.shieldUntil && this.shieldUntil - s.elapsed <= 260)
+    if (wasShield !== Boolean(this.shieldUntil)) this.note.classList.toggle('shield-note', Boolean(this.shieldUntil))
     const changed = this.message !== message
     this.message = message
     this.note.classList.toggle('wait-note', Boolean(advice || hold || this.shieldUntil))

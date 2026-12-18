@@ -187,7 +187,10 @@ export function tutorial(back: () => void, play: () => void): void {
       const order = defaultTray.map((_, slot) => slot)
       if (sorted) order.sort((a, b) => elements.indexOf(defaultTray[a]) - elements.indexOf(defaultTray[b]))
       reserve.append(...order.map(slot => theirs[slot]))
-      hand.append(...order.map(slot => mine[slot]))
+      hand.append(...order.map((slot, position) => {
+        mine[slot].ariaLabel = `Throw ${defaultTray[slot]} die ${position + 1}`
+        return mine[slot]
+      }))
       write(get('.tutorial-result', panel), sorted
         ? 'Both hands now group matching elements. Tap any die below to take control.'
         : 'Back in the original order. Tap any die below to take control.')

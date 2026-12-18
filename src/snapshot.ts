@@ -16,7 +16,9 @@ import {
 } from './types'
 import type { Difficulty, GameEvent, Gem, Item, Pair, Side, State } from './types'
 
-export type Snapshot = { state: State; cast: Pair<number>; level: Difficulty; campaign?: CampaignRun }
+// Only presentation metadata. Never use these indexes to decide ownership.
+export type HandLayout = { slots: number[]; sortedOrder?: number[] }
+export type Snapshot = { state: State; hand?: HandLayout; cast: Pair<number>; level: Difficulty; campaign?: CampaignRun }
 
 const version = 4
 export const soloSaveKey = `rolluminati.duel.${version}`
@@ -391,6 +393,24 @@ function validState(value: unknown): value is State {
   return phase === 'wager' ? validWager(wager, gems[segment], events) : wager === null
 }
 
+// Discard an invalid layout without losing an otherwise playable save.
+function readHand(value: unknown, state: State): HandLayout | undefined {
+  if (!record(value) || !Array.isArray(value.slots)) return
+  const { slots, sortedOrder } = value
+  const size = state.trays[0].length
+  if (slots.length < traySize || slots.length > size || new Set(slots).size !== slots.length) return
+  for (const [i, slot] of slots.entries()) {
+    if (!integer(slot, 0, size - 1)) return
+    if (slot < traySize && slot !== i) return
+    if (slot >= traySize && i < traySize && !state.spent[0].includes(i)) return
+  }
+  for (let bonus = traySize; bonus < size; bonus++) if (!slots.includes(bonus)) return
+  if (sortedOrder === undefined) return { slots }
+  if (!Array.isArray(sortedOrder) || sortedOrder.length !== slots.length ||
+      new Set(sortedOrder).size !== slots.length || !sortedOrder.every(slot => slots.includes(slot))) return
+  return { slots, sortedOrder }
+}
+
 export function parseSoloSnapshot(serialized: string | null, castSize: number): Snapshot | null {
   if (!serialized || serialized.length > 65_536) return null
   let data: unknown
@@ -410,10 +430,11 @@ export function parseSoloSnapshot(serialized: string | null, castSize: number): 
   const expiryLimit = data.state.elapsed + segmentDuration
   for (const die of data.state.dice) die.expires = Math.min(die.expires, expiryLimit)
 
-  if (data.campaign === undefined) {
-    return { state: data.state, cast: [player, rival], level: data.level }
-  }
+  const result: Snapshot = { state: data.state, cast: [player, rival], level: data.level }
+  const hand = readHand(data.hand, data.state)
+  if (hand) result.hand = hand
+  if (data.campaign === undefined) return result
   const campaign = parseCampaign(data.campaign)
   if (campaign?.status !== 'active' || campaign.player !== player || campaign.opponent !== rival) return null
-  return { state: data.state, cast: [player, rival], level: data.level, campaign }
+  return { ...result, campaign }
 }

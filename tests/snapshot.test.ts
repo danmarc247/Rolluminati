@@ -337,3 +337,25 @@ test('solo saves validate the campaign and permit the scheduled mirror match', (
   }
   assert.equal(parse({ ...snapshot, campaign: null }), null)
 })
+
+test('solo hand layout is optional and cannot hide, duplicate or manufacture dice', () => {
+  const saved = setup()
+  const {state} = saved
+  rewardAt(state,0,'grant-generic')
+  act(state,0,{type:'throw',slot:7},six)
+  advance(state,10000,six)
+  const legacy = parse(saved)
+  assert.ok(legacy)
+  assert.equal(legacy.hand,undefined)
+  const slots = [0,1,2,3,4,5,6,8]
+  const sortedOrder = slots.slice().reverse()
+  for (const hand of [{slots},{slots,sortedOrder}]) {
+    assert.deepEqual(parse({...saved,hand})?.hand,hand)
+  }
+  for (const hand of [
+    null, {}, {slots:[0,1,2,3,4,5,6,7]}, {slots:[0,1,2,3,4,5,6,9]},
+    {slots:[8,1,2,3,4,5,6,7]}, {slots:[0,1,2,3,4,5,8,8]},
+    {slots,sortedOrder:[0,1]}, {slots,sortedOrder:[0,1,2,3,4,5,6,6]},
+    {slots,sortedOrder:[0,1,2,3,4,5,6,7]}, {slots,sortedOrder:'bad'},
+  ]) assert.deepEqual(parse({...saved,hand}),legacy)
+})

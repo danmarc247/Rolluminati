@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 217 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 218 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -94,7 +94,7 @@ The browser loads [the player chapters](#player-rulebook) from this README at bu
 - **Play vs CPU** starts in Campaign. Choose a duelist, difficulty and eight dice. Open **Stage items** for your equipment. You can queue three dice during the opening countdown.
 - **Exhibition** is a single duel. Tap **Campaign** on the selection screen to open the mode menu, then choose **Exhibition** to pick your opponent and starting items. The same menu opens the local leaderboard.
 - **Private duel** lets one player create a room and the other join using its six-character code. Each player sets their own tray and items. A private match stays live while either player has **Menu** or **Settings** open.
-- **Resume duel** restores a solo match saved in the current browser. Open **Menu** and choose **Save & exit** to return to the menu. **Continue duel** restores the match. A new duel replaces the existing save when it starts.
+- **Resume duel** restores a solo match saved in the current browser. Open **Menu** and choose **Save & exit** to return to the menu. **Continue duel** restores the match. Mid-round saves keep your tray order and bonus positions. Older saves rebuild the tray from the dice you own. A new duel replaces the existing save when it starts.
 
 ## Player rulebook
 

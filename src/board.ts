@@ -1,3 +1,4 @@
+import type { HandLayout } from './snapshot'
 import { guardTraySwipes, trayTrack } from './tray-touch'
 import { gemOwner } from './recap'
 import { duplicateNumber, missesRound } from './hints'
@@ -147,6 +148,7 @@ export class Board {
     private act: (a: Action) => void,
     menu: () => void,
     togglePause: () => void,
+    private restoredHand?: HandLayout,
   ) {
     this.enemy = me === 0 ? 1 : 0
     this.localName = names[cast[me]]
@@ -210,11 +212,16 @@ export class Board {
     this.surface = get('.zone', this.root)
     this.guide = new TableGuide(this.surface, this.spots)
     const sort = get('#sort-hand', this.root)
-    sort.onclick = () => {
-      this.sorted = !this.sorted
+    this.sorted = !!restoredHand?.sortedOrder
+    const labelSort = () => {
       sort.setAttribute('aria-pressed', String(this.sorted))
       sort.ariaLabel = this.sorted ? 'Original dice order' : 'Sort dice by element'
       sort.textContent = this.sorted ? 'Original' : 'Sort dice'
+    }
+    labelSort()
+    sort.onclick = () => {
+      this.sorted = !this.sorted
+      labelSort()
       // Reparenting can restart the delayed entrance in WebKit. Only a
       // newly dealt button should get the staggered face and caption.
       for (const slot of this.slots) slot.dataset.seated = ''
@@ -843,13 +850,15 @@ export class Board {
       // scratch would move an earlier grant if a lower slot was just spent.
       const extending = this.localRound === s.round && this.localTray.length < s.trays[mine].length &&
         this.localTray.every((element, index) => element === s.trays[mine][index])
-      const firstGrant = extending ? this.localTray.length : traySize
+      const restored = this.restoredHand
+      this.restoredHand = undefined
+      const firstGrant = restored ? s.trays[mine].length : extending ? this.localTray.length : traySize
       this.localRound = s.round
       this.localTray = s.trays[mine].slice()
       this.trayKey = this.localTray.join() + '!' + s.round
       // Replace empty recesses with granted dice first. Keep keyboard and touch
       // labels stable even when an early grant puts a ninth die in the hand.
-      if (!extending) this.traySlots = Array.from({ length: traySize }, (_, i) => i)
+      if (!extending) this.traySlots = restored?.slots.slice() ?? Array.from({ length: traySize }, (_, i) => i)
       for (let extra = firstGrant; extra < s.trays[mine].length; extra++) {
         const free = this.traySlots.findIndex((n) => s.spent[mine].includes(n) && n < traySize)
         if (free < 0) this.traySlots.push(extra)
@@ -883,6 +892,10 @@ export class Board {
         // replaceWith already seated the new die in the visible order.
         // Leave the other targets in place until the next deliberate sort.
         this.numberHand([...this.tray.querySelectorAll<HTMLButtonElement>('.slot')])
+      } else if (restored?.sortedOrder) {
+        const order = restored.sortedOrder.map(slot => buttons[this.traySlots.indexOf(slot)])
+        this.tray.append(...order)
+        this.numberHand(order)
       } else this.orderHand(s.spent[mine])
       this.cooldowns = this.slots.map((slot) => get('b', slot))
     }
@@ -1091,6 +1104,13 @@ export class Board {
     this.cpuSupply.innerHTML = ready.length
       ? `<span class="reserve-label" aria-hidden="true">CPU <b>${ready.length} left</b></span>${ready.map(tile).join('')}`
       : ''
+  }
+
+  handLayout(round: number): HandLayout | undefined {
+    if (round !== this.localRound || (!this.sorted && this.localTray.length === traySize)) return
+    const slots = this.traySlots.slice()
+    if (!this.sorted) return { slots }
+    return { slots, sortedOrder: Array.from(this.tray.children, button => Number(button.getAttribute('data-slot'))) }
   }
 
   private sorted = false

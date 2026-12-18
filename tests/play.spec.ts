@@ -450,6 +450,13 @@ for (const sorted of [false,true]) {
     await expect(first).toBeFocused()
     const position = before.indexOf(8)+1
     await expect(first).toHaveAccessibleName('Throw generic die ' + position)
+    await tap(page,'Escape')
+    await page.locator('#save-exit').click({force:true})
+    await page.reload()
+    await resume(page)
+    expect(await order()).toEqual(before.map(slot => slot === 0 ? 9 : slot))
+    await expect(page.locator('#sort-hand')).toHaveAttribute('aria-pressed',String(sorted))
+    await expect(first).toHaveAccessibleName('Throw generic die ' + position)
     await tap(page,String(position))
     expect((await snapshot(page)).spent[0]).toEqual([7,0,8])
   })

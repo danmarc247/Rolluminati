@@ -163,7 +163,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     })
   }
 
-  const board = new Board(me, game.cast, !!room, action, menu, togglePause)
+  const board = new Board(me, game.cast, !!room, action, menu, togglePause, game.hand)
   if (mode) get('#count .eyebrow').textContent = mode
   let acknowledgingWager = false
   let preparedRound = initialRound
@@ -188,6 +188,7 @@ function play(game: Snapshot, home: Exit, me: Side, room?: Room) {
     if (room || ended || closed) return true
     savedAt = performance.now()
     try {
+      game.hand = board.handLayout(s.round)
       localStorage.setItem(key, JSON.stringify(game))
       return true
     } catch {

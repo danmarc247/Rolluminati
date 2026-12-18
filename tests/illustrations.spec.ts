@@ -51,8 +51,20 @@ for (const [width, height] of [[320,568],[390,844],[430,932]]) {
     await press('Throw water die 1')
     await press('Next lesson')
     await press('Throw Fire')
+    const arrow = page.locator('.lesson-contact')
+    await expect(arrow).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const order = await page.locator('.tutorial-duel').evaluate(field => {
+      const row = ['.fire', '.lesson-contact', '.grass', '.generic'].map(selector =>
+        field.querySelector(selector)!.getBoundingClientRect())
+      return row.every((box, i) => (!i || row[i-1].right <= box.left) &&
+        Math.abs(box.top + box.height/2 - row[1].top - row[1].height/2) < 2)
+    })
+    expect(order).toBe(true)
     await shot('contact')
     await press('Throw Fire again')
+    await expect(arrow).toHaveCSS('opacity','0')
+    await expect(page.locator('.tutorial-duel .grass')).toHaveCount(0)
     await press('Next lesson')
     await shot('wait')
     await press('Wait')

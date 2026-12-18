@@ -40,10 +40,16 @@ function die(element: Element, value: number, emptyLabel = 'No active die') {
   return `<span class="tutorial-die ${element}" role="img" aria-label="${label}">${value ? icon(element) : ''}${shape}</span>`
 }
 
-function duel(player: string, opponent: string) {
+const contactArrow = `<span class="lesson-contact" aria-hidden="true">
+  <svg viewBox="0 0 32 14" fill="currentColor">
+    <path d="M1 7 6 5.5 22 6Q20 4 20 1Q25 5 31 7Q25 9 20 13Q20 10 22 8L6 8.5Z"/>
+  </svg>
+</span>`
+
+function duel(player: string, opponent: string, bridge = icon('swap')) {
   return `<div class="tutorial-duel">
     <div class="tutorial-duelist">${portrait(0)}<span>You</span><div class="tutorial-line">${player}</div></div>
-    ${icon('swap')}
+    ${bridge}
     <div class="tutorial-duelist">${portrait(1)}<span>Raven</span><div class="tutorial-line">${opponent}</div></div>
   </div>`
 }
@@ -175,9 +181,9 @@ export function tutorial(back: () => void, play: () => void): void {
         .map((piece) => die(piece.element, piece.value))
         .join('')
     render(`<p>The raven has Grass. Try Fire to take one pip from it, even if you roll a 1. Each element beats the next. A silver Generic die blocks contact.</p>
-      ${duel(die('generic', 0), active(1))}
+      ${duel(die('generic', 0), active(1), contactArrow)}
       <div class="tutorial-cycle">${cycle()}</div>
-      <p class="tutorial-result" role="status">Raven has 7 pips. Try Fire against the green 2.</p>
+      <p class="tutorial-result" role="status">Your Fire targets the glowing Grass die. The silver 5 stays safe.</p>
       <div class="tutorial-actions">${button('fire', `${icon('fire')} Throw Fire`)}</div>`)
     function throwFire(slot: number) {
       if (!throwPractice(0, slot, low)) return
@@ -186,6 +192,16 @@ export function tutorial(back: () => void, play: () => void): void {
       // Keep the portraits and unaffected dice in place across both taps.
       const [mine, theirs] = panel.querySelectorAll<HTMLElement>('.tutorial-line')
       const grass = get('.grass', theirs)
+      const arrow = get('.lesson-contact', panel)
+      if (!motionReduced()) {
+        arrow.getAnimations().forEach(animation => animation.cancel())
+        arrow.animate([
+          { transform: 'translateX(-3px)', opacity: .6 },
+          { transform: 'translateX(3px)', opacity: 1, offset: .48 },
+          { transform: 'translateX(0)', opacity: slot === 1 ? 1 : 0 },
+        ], { duration: 420, easing: 'ease-in-out', id: 'lesson-strike' })
+      }
+      if (slot !== 1) arrow.style.opacity = '0'
       if (slot === 1) mine.replaceChildren()
       mine.insertAdjacentHTML('beforeend', die('fire', game.dice.at(-1)!.value))
       const remaining = game.dice.find(piece => piece.element === 'grass')
@@ -208,7 +224,7 @@ export function tutorial(back: () => void, play: () => void): void {
       }
       if (slot === 1) {
         result(
-          'Fire rolled 1. Grass fell from 2 to 1. Matching Fire dice can reach through the chain.',
+          'Grass fell from 2 to 1. A second Fire can reach past your first to take the last pip.',
           button('fire', `${icon('fire')} Throw Fire again`),
           'fire',
         )
@@ -216,7 +232,7 @@ export function tutorial(back: () => void, play: () => void): void {
         return
       }
       result(
-        'Grass disappeared at 0. Raven still leads 5 to 2. Watch the life bar under each die.',
+        'Grass disappeared at 0. Fire cannot weaken the silver 5. Raven still leads 5 to 2.',
         button('next', 'Next lesson'),
         'next',
       )

@@ -301,31 +301,28 @@ dialog:has(.tutorial) #heading:focus {
 }
 
 .tutorial .tutorial-gem {
-  grid-template-columns: auto auto;
-  justify-content: center;
-  column-gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
   color: var(--lesson-note);
   font: 400 clamp(18px, 5.2vw, 25px) / 1.1 var(--display);
 }
 
-.tutorial .tutorial-sigil {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  color: #ffe2a1;
-  transform: rotate(45deg);
-  border: 2px ridge #d3a768;
-  border-radius: 4px;
-  background: radial-gradient(ellipse at 20% 5%, #e1ba54, #285e53 66%, #071d1c);
-  box-shadow: 0 2px 4px #0b0705;
+.practice-timeline, .practice-score {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width: min(100%, 300px);
 }
-
-.tutorial .tutorial-sigil .icon {
-  width: 18px;
-  height: 18px;
-  transform: rotate(-45deg);
+.practice-timeline { padding: 3px 6px }
+.practice-timeline .current:before, .practice-timeline .mine:before {
+  filter: drop-shadow(0 0 5px #ffd483bd) brightness(1.13);
 }
+.practice-timeline .jewel.mine { opacity:1 }
+.practice-score {
+  font: 600 clamp(14px, 4vw, 17px)/1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.practice-score b {color:#b8f5e3}
+.practice-score span:last-child b {color:#ffc0a5}
 
 .tutorial .tutorial-jewels {
   grid-column: 1 / -1;
@@ -381,6 +378,8 @@ dialog:has(.tutorial) #heading:focus {
   display: flex;
   gap: 9px;
 }
+
+.tutorial .tutorial-rewards + .action { grid-column: 1 / -1 }
 
 .tutorial .tutorial-rewards {
   grid-column: 1 / -1;

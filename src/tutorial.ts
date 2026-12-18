@@ -1,5 +1,6 @@
-import { cycle, fleuron, icon, portrait, tile } from './art'
+import { cycle, fleuron, icon, portrait, rewardName, tile } from './art'
 import { act, advance, createGame, scores } from './engine'
+import { gemOwner } from './recap'
 import { rulebook } from './rulebook'
 import { motionReduced } from './preferences'
 import { sound } from './sound'
@@ -366,13 +367,17 @@ export function tutorial(back: () => void, play: () => void): void {
 
   function gemLesson() {
     placeFirstGem('grant-generic')
-    render(`<p>Each second goes to the higher total. Ties earn nothing. After ten seconds, look for You, CPU or Tie on the gem. A dash means nobody led.</p>
+    render(`<p>Each round has six gems. Lead for more seconds than your rival to claim one. Tied seconds count for neither side.</p>
       <div class="tutorial-gem">
-        <span class="tutorial-sigil">${icon('grant-generic')}</span>
-        <span>Generic die</span>
+        <div class="practice-timeline" role="list" aria-label="Round gems">
+          ${game.gems.map((g,i) => `<span class="jewel ${g.reward} ${i ? 'pending' : 'current'}"
+            role="listitem" aria-label="Gem ${i+1}, ${rewardName[g.reward]}, ${i ? 'pending' : 'current'}">${icon(g.reward)}</span>`).join('')}
+        </div>
+        <span class="practice-reward">Gem 1 · Generic die</span>
         ${jewelTrail('tutorial-control', 10, 'Time in control')}
+        <div class="practice-score"><span>Time won <b>0s</b></span><span>Raven <b>${game.hp[1]} HP</b></span></div>
       </div>
-      <p class="tutorial-result" role="status">HP changes when the gem settles. Try to win all ten seconds.</p>
+      <p class="tutorial-result" role="status">Win all ten seconds. Watch the raven’s HP when the first gem settles.</p>
       <div class="tutorial-actions">${button('gem', 'Throw and start clock')}</div>`)
     on(
       '#tutorial-gem',
@@ -382,20 +387,36 @@ export function tutorial(back: () => void, play: () => void): void {
         act(game, 0, { type: 'throw', slot: 0 }, six)
         sound.cue('throw')
         const progress = get('#tutorial-control', panel)
-        write(get('.tutorial-result', panel), 'A jewel lights each second your dice lead.')
+        const [seconds, hp] = panel.querySelectorAll<HTMLElement>('.practice-score b')
+        write(get('.tutorial-result', panel), 'Each light is one second won. Damage waits until the gem settles.')
         timer = window.setInterval(() => {
           if (!panel.open || !progress.isConnected) return stopTimer()
           advance(game, 1000, six)
           const controlled = game.gems[0].control[0]
+          write(seconds, controlled + 's')
           lightJewels(progress, controlled, `${controlled} of ten seconds in control`)
           if (game.segment !== 1) return
           stopTimer()
           sound.cue('gem')
           sound.accent('grant', 0.6)
+          const gem = game.gems[0]
+          const owner = gemOwner(gem, 0, false)
+          const first = get('.practice-timeline .current', panel)
+          first.classList.replace('current', 'mine')
+          first.ariaLabel = `Gem 1, Generic die, claimed by ${owner}`
+          first.insertAdjacentHTML('beforeend', `<strong class="claim" aria-hidden="true">${owner}</strong>`)
+          write(hp, game.hp[1] + ' HP')
+          write(get('.practice-reward', panel), `Generic die · ${Math.round(gem.purity * 100)}%`)
+          if (!motionReduced()) {
+            first.animate([{ scale: .94 }, { scale: 1.14, offset: .36 }, { scale: 1 }],
+              { duration: 720, easing: 'ease-in-out' })
+            hp.animate([{ color: '#ffc0a5' }, { color: '#ff816c' }, { color: '#ffc0a5' }],
+              { delay: 190, duration: 720, easing: 'ease-in-out' })
+          }
           const timing = controlled === 10 ? 'all 10 seconds' : `${controlled} of 10 seconds`
           result(
-            `You controlled ${timing}, dealt ${game.gems[0].damage} damage and gained a Generic die.`,
-            `<p class="tutorial-rewards">Six seconds would deal 11 HP. A tie above zero costs both sides 4 HP. Other gems heal, grant dice or offer a wager.</p>${button('next', 'Next lesson')}`,
+            `You controlled ${timing}, dealt ${game.gems[0].damage} damage and gained a Generic die. Six seconds would deal 11 HP.`,
+            `<p class="tutorial-rewards">Look for “You” or “CPU” on each gem. A tie costs both sides 4 HP. A dash means nobody led.</p>${button('next', 'Next lesson')}`,
             'next',
           )
           next()

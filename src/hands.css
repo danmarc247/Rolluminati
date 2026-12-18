@@ -9,7 +9,7 @@
 .board .gem-heading #lineup .queued .tile {width:100%}
 .board .jewel:has(.claim) {opacity:1}
 .board .jewel.draw:before {filter:grayscale(1) brightness(.6)}
-.board .jewel .claim {
+:is(.board, .tutorial-gem) .jewel .claim {
   position:absolute;
   z-index:2;
   color:#fff1cf;
@@ -21,7 +21,7 @@
   border-radius:50% / 23%;
   box-shadow:0 1px 0 #d9b477,0 -1px 0 #d9b477,0 2px 3px #100905;
 }
-.board .jewel.mine .claim {background:linear-gradient(#196667,#093236);color:#cafff1}
+:is(.board, .tutorial-gem) .jewel.mine .claim {background:linear-gradient(#196667,#093236);color:#cafff1}
 .board .jewel.theirs .claim {background:linear-gradient(#923f28,#4b1512);color:#ffe1c1}
 .board .zone .opponent-kit {
   position:absolute;

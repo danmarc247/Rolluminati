@@ -3,7 +3,7 @@
 .switch i,
 .switch i:before,
 .switch i:after,
-:is(.board, .round-record) .jewel:before,
+:is(.board, .round-record, .tutorial-gem) .jewel:before,
 .board .total:before,
 .board .beat:before,
 .board .chronometer:before,
@@ -150,7 +150,7 @@ dialog .level {
 #gallery {
   font-size: 19px;
 }
-:is(.board, .round-record) .jewel:before {
+:is(.board, .round-record, .tutorial-gem) .jewel:before {
   --gx1: 14;
   --gy1: 286;
   --gw: 250;
@@ -162,16 +162,16 @@ dialog .level {
   filter: drop-shadow(0 1px 2px #1d100a);
   transition: filter 0.72s;
 }
-:is(.board, .round-record) .jewel.heal:before {
+:is(.board, .round-record, .tutorial-gem) .jewel.heal:before {
   --gx1: 263;
 }
 .board .jewel.double:before {
   --gx1: 512;
 }
-:is(.board, .round-record) .jewel.wager:before {
+:is(.board, .round-record, .tutorial-gem) .jewel.wager:before {
   --gx1: 762;
 }
-:is(.board, .round-record) .jewel .icon {
+:is(.board, .round-record, .tutorial-gem) .jewel .icon {
   display: none;
 }
 .board .jewel.current:before {

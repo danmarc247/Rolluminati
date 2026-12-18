@@ -1044,3 +1044,27 @@ test('lost gem still points out a survival counter at 320px',async ({page})=>{
   await expect(tip).toHaveText('Knockout risk this gem.')
   await expect(page.locator('.suggestion, .counter-recipient')).toHaveCount(0)
 })
+
+test('survival cue follows Potion into Void as the item slots shift', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const six = () => .99
+  const s = createGame([defaultTray, defaultTray], six, [['potion', 'void'], []])
+  s.hp[0] = 3
+  act(s, 1, { type: 'throw', slot: 2 }, six)
+  advance(s, 6200, six)
+  s.spent[1] = defaultTray.map((_, slot) => slot)
+  await resumeCounter(page, s)
+  const tip = page.locator('#opening-tip')
+  const item = page.locator('#items .recommended')
+  await expect(tip).toHaveText('Use Potion, then Void.')
+  await expect(item).toHaveAttribute('data-item', 'potion')
+  await expect(item).toHaveAttribute('aria-describedby', 'opening-tip')
+  await item.press('Enter')
+  await page.clock.runFor(100)
+  await expect(tip).toHaveText('Void can stop a knockout.')
+  await expect(item).toHaveAttribute('data-item', 'void')
+  await expect(item).toHaveAttribute('aria-describedby', 'opening-tip')
+  await item.press('Enter')
+  await page.clock.runFor(1500)
+  await expect(item).toHaveCount(0)
+})

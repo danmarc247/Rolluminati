@@ -1,6 +1,6 @@
 import type { Item, Side, State } from './types'
 import { boardLimit, roundDuration, segmentDuration, standardRollDuration } from './types'
-import { beats, counterTarget, gemDamage, gemGrade, projectLanding, queueFull, scores } from './engine'
+import { beats, counterTarget, gemDamage, gemGrade, potionHealing, projectLanding, queueFull, scores } from './engine'
 
 // Roll numbers follow the visible field, even when the forecast has
 // already excluded dice that will expire before landing.
@@ -211,15 +211,22 @@ function survivalAdvice(s: State, side: Side, end: number) {
     }
     return gemDamage(gemGrade(control))
   }
-  if (damage(s.dice) < hp) return
-  if (bag.includes('potion')) return 'healNow'
-  if (arrival < end && damage([]) < hp) {
-    if (bag.includes('void')) return 'clearNow'
+  const hit = damage(s.dice)
+  if (hit < hp) return
+  // At 1–3 HP a single Potion cannot survive full control. Only recommend
+  // spending it when healing alone or a timely follow-up can still help.
+  let healed = hp
+  for (const item of bag) {
+    if (item === 'potion') healed += potionHealing(healed)
+  }
+  if (healed > hit) return 'healNow'
+  if (arrival < end && damage([]) < healed) {
+    if (bag.includes('void')) return healed > hp ? 'healVoid' : 'clearNow'
     const counter = counterAdvice(s, side)
     if (counter) {
       const slot = counter.slot
       const entry = { side, slot, element: s.trays[side][slot] }
-      if (damage(projectLanding(s, s.dice, arrival, entry, 6)) < hp) return 'contest'
+      if (damage(projectLanding(s, s.dice, arrival, entry, 6)) < healed) return healed > hp ? 'healCounter' : 'contest'
     }
   }
   return 'danger'
@@ -227,7 +234,7 @@ function survivalAdvice(s: State, side: Side, end: number) {
 
 // Assess only the visible board between throws. Advertise the next sample a
 // player can save a die for, without making promises about the rival's reserve.
-export function waitingAdvice(s: State, side: Side): State['dice'][number] | 'secure' | 'lost' | 'lastLead' | 'lastLoss' | 'late' | 'healNow' | 'clearNow' | 'contest' | 'danger' | undefined {
+export function waitingAdvice(s: State, side: Side): State['dice'][number] | 'secure' | 'lost' | 'lastLead' | 'lastLoss' | 'late' | 'healNow' | 'healVoid' | 'healCounter' | 'clearNow' | 'contest' | 'danger' | undefined {
   if (
     s.phase !== 'play' ||
     s.rolling ||

@@ -21,6 +21,8 @@ const hand = `<svg class="suggestion" viewBox="0 0 56 40" aria-hidden="true" foc
 </svg>`
 
 const waitMessages = {
+  healVoid: 'Use Potion, then Void.',
+  healCounter: 'Potion, then counter.',
   healNow: 'Knockout risk · Use Potion.',
   clearNow: 'Void can stop a knockout.',
   danger: 'Knockout risk this gem.',
@@ -56,7 +58,11 @@ export class TableGuide {
     const rescue = active && voidSavesLead(s, side)
     const advice = rescue ? 'rescue' : active ? waitingAdvice(s, side) : undefined
     const explainItem = rescue || advice === 'clearNow' || advice === 'healNow'
-    const item = rescue || advice === 'clearNow' ? 'void' : advice === 'danger' ? undefined : active && s.inventory[side].length ? usefulItem(s, side) : undefined
+      || advice === 'healVoid' || advice === 'healCounter'
+    let item: ReturnType<typeof usefulItem>
+    if (rescue || advice === 'clearNow') item = 'void'
+    else if (explainItem) item = 'potion'
+    else if (active && advice !== 'danger' && s.inventory[side].length) item = usefulItem(s, side)
     let nextItem: HTMLButtonElement | undefined
     if (item) {
       const slot = item === 'charm' ? preferredCharm(s, side) : s.inventory[side].indexOf(item)

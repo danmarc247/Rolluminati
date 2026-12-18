@@ -437,3 +437,29 @@ test('survival advice respects items, the Heal safeguard and exact arrival bound
   advance(s,1,six)
   assert.equal(waitingAdvice(s,0),'danger')
 })
+
+test('full control requires more than one Potion at three HP', () => {
+  const s = createGame([defaultTray, defaultTray], six, [['potion'], []])
+  act(s, 1, { type: 'throw', slot: 2 }, six)
+  advance(s, 6200, six)
+  s.hp[0] = 4
+  assert.equal(waitingAdvice(s, 0), 'healNow')
+  s.hp[0] = 3
+  assert.equal(waitingAdvice(s, 0), 'healCounter')
+  s.spent[0] = defaultTray.map((_, slot) => slot)
+  assert.equal(waitingAdvice(s, 0), 'danger')
+  s.inventory[0].push('potion')
+  assert.equal(waitingAdvice(s, 0), 'healNow')
+  s.inventory[0][1] = 'void'
+  assert.equal(waitingAdvice(s, 0), 'healVoid')
+  const alone = structuredClone(s)
+  act(alone, 0, { type: 'use', slot: 0 }, six)
+  advance(alone, 3800, six)
+  assert.equal(alone.winner, 1)
+  act(s, 0, { type: 'use', slot: 0 }, six)
+  assert.equal(waitingAdvice(s, 0), 'clearNow')
+  act(s, 0, { type: 'use', slot: 0 }, six)
+  advance(s, 3800, six)
+  assert.ok(s.hp[0] > 0)
+  assert.equal(s.gems[0].winner, 1)
+})

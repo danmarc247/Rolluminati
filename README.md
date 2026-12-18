@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 245 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 246 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 
@@ -441,5 +441,7 @@ All 480 duels reached a knockout. To check whether faster reactions explain the 
 | 1,700 ms | 4/120 | 38/120 |
 
 Even the slower veteran won 33 more matches than the faster casual player. This compares whole policies, including when to wait, elemental selection, Charm use and wager decisions. It cannot tell us which choice mattered most or predict a human win rate.
+
+**Survival hint example.** At 3 HP, a Potion brings you to 23 HP. A rival who holds all ten seconds deals 23 damage. If Void can still clear the board in time, the guide suggests “Use Potion, then Void.” After the first tap, the highlight follows Void into the vacated slot. The rival can still reply. The forecast uses the visible dice and assumes no further rival throws.
 
 **Human playtest prompt.** Ask the player what they would do with one die left after losing a gem but before it settles. A timely counter can still limit damage. With Hints enabled, “KO risk” flags a possible last chance to survive. Record whether the player understood why the hint changed and whether they saved the die. The sharp Easy-to-Normal jump warrants a human check. In paired sessions, keep the same hand and items, alternate difficulty order, and record the time of the last spend, the gem the player meant to contest and whether waiting felt intentional. Keep participant results separate from the simulated rates.

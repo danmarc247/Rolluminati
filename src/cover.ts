@@ -6,6 +6,40 @@ import './shore.css'
 import './cover-details.css'
 import './fit.css'
 
+// Keep the remaining part of a gesture or reply across interruptions.
+// Repeated visibility and dialog notifications must not restart the delay.
+function gestureTimer() {
+  let id = 0, deadline = 0, remaining = 0
+  let pending: (() => void) | undefined
+  function cancel() {
+    clearTimeout(id)
+    id = 0
+    pending = undefined
+  }
+  function resume() {
+    if (id || !pending) return
+    const action = pending
+    deadline = performance.now() + remaining
+    id = window.setTimeout(() => {
+      cancel()
+      action()
+    }, remaining)
+  }
+  function pause() {
+    if (!id) return
+    remaining = Math.max(0, deadline - performance.now())
+    clearTimeout(id)
+    id = 0
+  }
+  function start(delay: number, action: () => void) {
+    cancel()
+    remaining = delay
+    pending = action
+    resume()
+  }
+  return { start, pause, resume, cancel, get pending() { return !!pending } }
+}
+
 // Each prop has its own bounds and articulation, in the coordinates of the
 // original plate. The pupil is a child of the skull, so a nod carries it too.
 type Joint = [string, number, number, number, number, number, number, number?, number?]
@@ -239,17 +273,14 @@ export function animateCover(cover: HTMLElement) {
   const quiet = matchMedia('(prefers-reduced-motion: reduce)')
   const panel = document.querySelector<HTMLDialogElement>('#panel')!
   const quietWide = () => document.hidden || panel.open || quiet.matches || document.documentElement.classList.contains('still')
-  let timer = 0
+  const timer = gestureTimer()
   function acknowledge(fox: boolean, voice: boolean) {
     const who = fox ? 'fox' : 'raven'
     if (cover.dataset.attend !== who) {
       cover.dataset.attend = who
       if (voice) sound.whisper(fox ? 0 : 1)
     }
-    clearTimeout(timer)
-    timer = window.setTimeout(() => {
-      delete cover.dataset.attend
-    }, 2900)
+    timer.start(2900, () => { delete cover.dataset.attend })
   }
   const eyes = [...paper.querySelectorAll<HTMLElement>('.living-eye b')].map((pupil) => ({
     pupil,
@@ -329,13 +360,12 @@ export function animateCover(cover: HTMLElement) {
   const ornament = coverOrnament(cover, night.nextElementSibling as HTMLElement, night.querySelector('img')!, wideLayout, quiet)
   // Occasional silent exchanges use the same head and hand joints as touch.
   // Never compete with a visitor's gesture, an open dialog or a dissolve.
-  let exchange = 0
+  const exchange = gestureTimer()
   let foxLeads = true
   const schedule = (reply = false) => {
-    clearTimeout(exchange)
     if (quietWide() || !cover.dataset.restingPlate) return
     const delay = reply ? 3500 + Math.random() * 1200 : 7600 + Math.random() * 6100
-    exchange = window.setTimeout(() => {
+    exchange.start(delay, () => {
       if (!cover.isConnected) return
       const paired = currentPlate() === 'day' || !cover.classList.contains('custom-ready')
       const free = paired && !quietWide() && !cover.dataset.attend && cover.dataset.restingPlate
@@ -346,10 +376,24 @@ export function animateCover(cover: HTMLElement) {
       // Let the partner answer just after the wrist settles. A reply
       // always gives way to a full pause, even on a quiet screen.
       schedule(Boolean(free) && !reply && Math.random() < .32)
-    }, delay)
+    })
   }
   const syncAwake = () => {
-    schedule()
+    if (quiet.matches || document.documentElement.classList.contains('still')) {
+      timer.cancel()
+      exchange.cancel()
+      delete cover.dataset.attend
+    } else {
+      if (!cover.dataset.restingPlate) exchange.cancel()
+      if (document.hidden || panel.open) {
+        timer.pause()
+        exchange.pause()
+      } else {
+        timer.resume()
+        if (exchange.pending) exchange.resume()
+        else schedule()
+      }
+    }
     // Keep the backdrop alive during a lighting change from inside a dialog.
     cover.toggleAttribute('data-motion-asleep', document.hidden || (panel.open && !!cover.dataset.restingPlate))
     ornament.refresh()
@@ -387,11 +431,11 @@ export function animateCover(cover: HTMLElement) {
       clearTimeout(settleTimer)
       motion.disconnect()
       quiet.removeEventListener('change', syncAwake)
-      clearTimeout(exchange)
+      exchange.cancel()
       document.removeEventListener('visibilitychange', syncAwake)
       ornament.stop()
       stopVisitors()
-      clearTimeout(timer)
+      timer.cancel()
       cancelAnimationFrame(frame)
       return
     }

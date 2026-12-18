@@ -114,3 +114,34 @@ test('the first Fire moves the surviving pip exactly one cell and leaves the sil
   }
   expect(poses.every(pose => pose[2] === before[2])).toBe(true)
 })
+
+test('survival counter keeps the four corners and centres the fifth pip', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  for (const id of ['#learn', '.tutorial-tray button', '#tutorial-next', '#tutorial-fire', '#tutorial-fire',
+    '#tutorial-next', '#tutorial-wait', '#tutorial-survive']) await page.locator(id).first().press('Enter')
+  const poses = await page.locator('.tutorial-duel').evaluate(field => {
+    const grass = field.querySelector('.grass')!
+    const pips = grass.querySelectorAll('i')
+    const position = (i: number) => {
+      const pip = pips[i].getBoundingClientRect()
+      const box = grass.getBoundingClientRect()
+      return [pip.x + pip.width / 2 - box.x - box.width / 2, pip.y + pip.height / 2 - box.y - box.height / 2]
+    }
+    const corners = () => [0, 1, 4, 5].map(position)
+    const before = corners()
+    document.querySelector<HTMLButtonElement>('#tutorial-fire')!.click()
+    const slide = pips[3].getAnimations().find(a => a.id === 'lesson-pip-center')!
+    slide.pause()
+    const path = [0, 335, 505].map(time => { slide.currentTime = time; return position(3) })
+    return { before, after: corners(), path }
+  })
+  expect(poses.before).toEqual(poses.after)
+  const [start, middle, end] = poses.path
+  expect(start[0]).toBeGreaterThan(3)
+  expect(Math.abs(middle[0] - start[0] / 2)).toBeLessThan(1)
+  expect(Math.abs(end[0])).toBeLessThan(1)
+  expect(poses.path.every(point => Math.abs(point[1]) < 1)).toBe(true)
+  await expect(page.locator('.tutorial-die.grass i')).toHaveCount(5)
+})

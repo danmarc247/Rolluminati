@@ -53,6 +53,40 @@ function duel(player: string, opponent: string, bridge = icon('swap')) {
   </div>`
 }
 
+function signalContact(arrow: HTMLElement, keep: boolean) {
+  if (!motionReduced()) {
+    arrow.getAnimations().forEach(animation => animation.cancel())
+    arrow.animate([
+      { transform: 'translateX(-3px)', opacity: .6 },
+      { transform: 'translateX(3px)', opacity: 1, offset: .48 },
+      { transform: 'translateX(0)', opacity: keep ? 1 : 0 },
+    ], { duration: 420, easing: 'ease-in-out', id: 'lesson-strike' })
+  }
+}
+
+function losePip(grass: HTMLElement, value: number) {
+  grass.ariaLabel = 'grass die showing ' + value
+  const pips = grass.querySelectorAll('i')
+  // Two loses its upper left pip. Six loses the middle left pip.
+  // In both cases its opposite moves into the vacant centre.
+  const lost = pips[value === 1 ? 0 : 2]
+  const kept = pips[value === 1 ? 1 : 3]
+  kept.style.gridArea = '2 / 2'
+  if (motionReduced()) lost.remove()
+  else {
+    const lift = lost.animate([
+      { opacity: 1, transform: 'none' },
+      { opacity: 1, transform: 'translateY(-25%) scale(1.15)', offset: .3 },
+      { opacity: 0, transform: 'translateY(-180%) scale(.55)' },
+    ], { id: 'lesson-pip-loss', delay: 120, duration: 360, easing: 'ease-in-out', fill: 'both' })
+    lift.finished.then(() => lost.remove(), () => lost.remove())
+    // Start in the original cell without measuring the layout.
+    const cell = 'calc(100% / var(--pip-fraction))'
+    kept.animate([{ transform: `translate(${cell}, ${value === 1 ? cell : '0px'})` }, { transform: 'none' }],
+      { id: 'lesson-pip-center', delay: 165, duration: 340, easing: 'ease-in-out', fill: 'backwards' })
+  }
+}
+
 function jewelTrail(id: string, size: number, label: string) {
   return `<div id="${id}" class="tutorial-jewels" role="progressbar"
     aria-label="${label}" aria-valuemin="0" aria-valuemax="${size}" aria-valuenow="0">
@@ -303,36 +337,13 @@ export function tutorial(back: () => void, play: () => void): void {
       const [mine, theirs] = panel.querySelectorAll<HTMLElement>('.tutorial-line')
       const grass = get('.grass', theirs)
       const arrow = get('.lesson-contact', panel)
-      if (!motionReduced()) {
-        arrow.getAnimations().forEach(animation => animation.cancel())
-        arrow.animate([
-          { transform: 'translateX(-3px)', opacity: .6 },
-          { transform: 'translateX(3px)', opacity: 1, offset: .48 },
-          { transform: 'translateX(0)', opacity: slot === 1 ? 1 : 0 },
-        ], { duration: 420, easing: 'ease-in-out', id: 'lesson-strike' })
-      }
+      signalContact(arrow, slot === 1)
       if (slot !== 1) arrow.style.opacity = '0'
       if (slot === 1) mine.replaceChildren()
       mine.insertAdjacentHTML('beforeend', die('fire', game.dice.at(-1)!.value))
       const remaining = game.dice.find(piece => piece.element === 'grass')
       if (remaining) {
-        // Keep the enamel and its halo anchored as the two becomes a one.
-        grass.ariaLabel = 'grass die showing ' + remaining.value
-        const [lost, kept] = grass.querySelectorAll('i')
-        kept.style.gridArea = '2 / 2'
-        if (motionReduced()) lost.remove()
-        else {
-          const lift = lost.animate([
-            { opacity: 1, transform: 'none' },
-            { opacity: 1, transform: 'translateY(-25%) scale(1.15)', offset: .3 },
-            { opacity: 0, transform: 'translateY(-180%) scale(.55)' },
-          ], { id: 'lesson-pip-loss', delay: 120, duration: 360, easing: 'ease-in-out', fill: 'both' })
-          lift.finished.then(() => lost.remove(), () => lost.remove())
-          // Start in the lower right cell without measuring the layout.
-          const cell = 'calc(100% / var(--pip-fraction))'
-          kept.animate([{ transform: `translate(${cell}, ${cell})` }, { transform: 'none' }],
-            { id: 'lesson-pip-center', delay: 165, duration: 340, easing: 'ease-in-out', fill: 'backwards' })
-        }
+        losePip(grass, remaining.value)
       } else if (motionReduced()) grass.remove()
       else {
         // On a rapid second tap the pip motion continues under the die fade.
@@ -527,8 +538,16 @@ export function tutorial(back: () => void, play: () => void): void {
       for (const action of panel.querySelectorAll<HTMLButtonElement>('.tutorial-actions button')) action.disabled = true
       if (counter) {
         throwPractice(0, 1, five)
-        const lines = panel.querySelectorAll<HTMLElement>('.tutorial-line')
-        for (const d of game.dice) lines[d.side].innerHTML = die(d.element, d.value)
+        const field = get('.tutorial-duel', panel)
+        const mine = get('.tutorial-line', field)
+        mine.innerHTML = die('fire', game.dice.find(d => d.side === 0)!.value)
+        if (!motionReduced()) get('.fire', mine).animate([
+          { opacity: 0, transform: 'translate(-8px, 3px) rotate(-16deg)' },
+          { opacity: 1, transform: 'translate(1px, -2px) rotate(3deg)', offset: .64 },
+          { opacity: 1, transform: 'none' },
+        ], { duration: 310, easing: 'ease-out', id: 'lesson-fire' })
+        signalContact(get('.lesson-contact', field), true)
+        losePip(get('.grass', field), game.dice.find(d => d.side === 1)!.value)
         sound.cue('counter', .65)
         write(held, gem.control[1] + ' s')
         write(status, 'Fire takes one pip from Grass. At 5 against 5, neither side gains time.')

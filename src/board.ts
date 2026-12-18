@@ -1,3 +1,4 @@
+import { guardTraySwipes } from './tray-touch'
 import { gemOwner } from './recap'
 import { missesRound } from './hints'
 import { TableGuide } from './guide'
@@ -192,6 +193,7 @@ export class Board {
     }
     this.cpuSupply = this.surface.querySelector('.cpu-supply')
     this.tray = get('.tray', this.root)
+    guardTraySwipes(this.tray)
     const track = get('.tray-track', this.root)
     const thumb = get('i', track)
     const trace = () => {

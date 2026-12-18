@@ -271,3 +271,28 @@ for (const reduced of [false, true]) {
     }
   })
 }
+
+test('a short tray swipe cannot spend a die or swallow the next tap', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await openSaved(page, createGame([defaultTray, defaultTray], six))
+  const tray = page.locator('.tray')
+  const die = tray.locator('[data-slot="1"]')
+  const box = (await die.boundingBox())!
+  expect(box.width).toBeGreaterThanOrEqual(44)
+  expect(box.height).toBeGreaterThanOrEqual(44)
+  await expect(die).toHaveCSS('touch-action', 'pan-x')
+  const finger = { pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: box.x + 12, clientY: box.y + 20 }
+  // Deliberately deliver a compatibility click even after cancellation. A
+  // normal browser pan may omit this event, which would mask a regression.
+  for (const end of ['pointerup', 'pointercancel']) {
+    await die.dispatchEvent('pointerdown', finger)
+    if (end === 'pointerup') await die.dispatchEvent('pointermove', { ...finger, clientX: finger.clientX + 18 })
+    await die.dispatchEvent(end, finger)
+    await die.dispatchEvent('click', { detail: 1 })
+    await expect(tray.locator('.away')).toHaveCount(0)
+  }
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await die.tap()
+  else await die.click()
+  await expect(die).toBeDisabled()
+  await expect(tray.locator('.away')).toHaveCount(1)
+})

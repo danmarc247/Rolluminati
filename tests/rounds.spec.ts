@@ -170,6 +170,13 @@ test('the last gem and all previous control splits survive the new deal and edit
   await expect(record.locator('li b')).toHaveText(['You','Tie','–','CPU','You','Tie'])
   await expect(record.locator('li span:last-child')).toHaveText(['6–2','4–4','0–0','1–8','5–4','3–3'])
   await expect(record.locator('div b')).toHaveText(['You 2','CPU 1'])
+  await expect(record.locator('.split-key span')).toHaveText(['Tie · 4 damage each', '0–0 · No damage'])
+  await expect(record.locator('li').nth(1)).toHaveAccessibleName(/neutral 2s, 4 damage each/)
+  await expect(record.locator('li').nth(2)).toHaveAccessibleName(/neutral 10s, no damage/)
+  const fills = await record.locator('.split-rail').evaluateAll(rails => rails.map(rail =>
+    ['::before', '::after'].map(pseudo => Math.round(
+      10 * parseFloat(getComputedStyle(rail, pseudo).width) / rail.clientWidth))))
+  expect(fills).toEqual([[6,2],[4,4],[0,0],[1,8],[5,4],[3,3]])
   await expect(page.locator('.gem-count')).toHaveText(['2 gems', '1 gem'])
   for (const palette of ['night','day']) {
     await expect(page.locator('#round-save')).toBeInViewport({ratio:.99})

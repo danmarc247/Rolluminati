@@ -148,6 +148,8 @@ After applying a payout, check both sides for revive before ending the match. A 
 
 ## Between rounds
 
+Each bar under a gem represents ten seconds. Your time fills from the left, your rival’s from the right. The dark gap shows how long neither player controlled the zone. A 4–4 tie costs both duelists 4 HP. A 0–0 gem costs neither player anything.
+
 <img src="docs/screens/recap-night.png" width="238" alt="Night recap with two player claims, one CPU claim, two ties and one unclaimed gem"> <img src="docs/screens/recap-day.png" width="238" alt="The same six gem results after switching to day">
 
 Each column gives the reward, the claimant and the seconds controlled by each side, with your seconds first. **4–4** is a tie. **0–0** is unclaimed. Neither counts toward the claim totals. A wager steal leaves the original claim intact. The knockout screen shows only the gems that resolved in the final round.

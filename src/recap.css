@@ -43,3 +43,43 @@
 @keyframes unfold-gem {
   from { transform: translateY(4px); opacity: 0 }
 }
+
+/* Each miniature follows the board's ten-second scale. The dark gap
+   between the two fills is the time neither duelist captured. */
+.round-record .split-rail {
+  display: flex;
+  justify-content: space-between;
+  width: 84%;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid #aa8555;
+  background: #191714;
+  box-shadow: 0 1px 2px #0e0906;
+}
+.split-rail::before, .split-rail::after {
+  content: '';
+  width: var(--mine);
+  background: linear-gradient(#dafcf6,#67b8ae);
+  transform-origin: left;
+}
+.split-rail::after {
+  width: var(--theirs);
+  background: linear-gradient(#ffe1bc,#df8560);
+  transform-origin: right;
+}
+.round-record .split-key {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 1.2em;
+  margin-top: 4px;
+  font-size: .93em;
+  color: #f3dfb9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .split-rail::before, html:not(.still) .split-rail::after {
+    animation: recap-fill .55s var(--out) calc(.16s + var(--step) * 55ms) backwards;
+  }
+}
+@keyframes recap-fill { from { transform: scaleX(0) } }

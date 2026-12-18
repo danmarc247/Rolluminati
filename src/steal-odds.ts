@@ -19,3 +19,32 @@ export function stealChance(target: number, bank: number): number {
     return expected
   }
 }
+
+// RI-013: every steal that succeeds after another roll would also
+// succeed against the old bank. Continuing therefore weakly dominates
+// holding. Cache the two probabilities, never HP or item valuations.
+type Odds = { readonly paid: number; readonly stolen: number }
+const forecasts = new Map<number, Odds[][]>()
+export function wagerRollOdds(target: number, total: number, used: number): Odds {
+  let byTurn = forecasts.get(target)
+  if (!byTurn) {
+    byTurn = [[], [], []]
+    forecasts.set(target, byTurn)
+  }
+  const row = byTurn[used]
+  if (row[total]) return row[total]
+  let paid = 0
+  let stolen = 0
+  for (let face = 1; face <= 6; face++) {
+    const next = total + face
+    if (next === target) paid++
+    else if (next > target) stolen += stealChance(target, 0)
+    else if (used === 2) stolen += stealChance(target, next)
+    else {
+      const later = wagerRollOdds(target, next, used + 1)
+      paid += later.paid
+      stolen += later.stolen
+    }
+  }
+  return row[total] = {paid: paid / 6, stolen: stolen / 6}
+}

@@ -1,5 +1,5 @@
 import { preferredCharm } from './charm-choice.ts'
-import { stealChance } from './steal-odds.ts'
+import { stealChance, wagerRollOdds } from './steal-odds.ts'
 import {
   act,
   beats,
@@ -18,7 +18,7 @@ import {
   segmentDuration,
   standardRollDuration,
 } from './types.ts'
-import type { Die, Difficulty, Pair, State, Wager } from './types.ts'
+import type { Die, Difficulty, Pair, State } from './types.ts'
 
 function available(s: State, side: 0 | 1): number[] {
   return s.trays[side].map((_, slot) => slot).filter((slot) => !s.spent[side].includes(slot))
@@ -28,20 +28,9 @@ function sum(rolls: number[]) {
   return rolls.reduce((total, value) => total + value, 0)
 }
 
-function wagerValue(wager: Wager, payout: number, stealCost: number, total: number, count: number): number {
-  if (total > wager.target) return -stealCost * stealChance(wager.target, 0)
-  if (total === wager.target) return payout
-  const hold = total > 0 ? -stealCost * stealChance(wager.target, total) : -Infinity
-  if (count === 3) return hold
-  return Math.max(hold, wagerRollValue(wager, payout, stealCost, total, count))
-}
-
-function wagerRollValue(wager: Wager, payout: number, stealCost: number, total: number, count: number): number {
-  let expected = 0
-  for (let die = 1; die <= 6; die++) {
-    expected += wagerValue(wager, payout, stealCost, total + die, count + 1) / 6
-  }
-  return expected
+function wagerRollValue(target: number, payout: number, stealCost: number, total: number, count: number): number {
+  const odds = wagerRollOdds(target, total, count)
+  return odds.paid * payout - odds.stolen * stealCost
 }
 
 // A healing gem pays before the next decision. Value the largest heal
@@ -73,7 +62,7 @@ function playWager(s: State, difficulty: Difficulty, rng: () => number) {
       knockout ||
       s.inventory[1].length >= 2 ||
       (difficulty === 'hard'
-        ? wagerValue(wager, value, stealCost, 0, 0) <= guaranteed
+        ? wagerRollValue(wager.target, value, stealCost, 0, 0) <= guaranteed
         : outsideCasualRange || (difficulty === 'normal' && s.gems[s.segment].purity < 0.7))
     act(s, 1, { type: safe ? 'cash-out' : 'wager' }, rng)
     return
@@ -85,7 +74,7 @@ function playWager(s: State, difficulty: Difficulty, rng: () => number) {
   const bank = -stealCost * stealChance(wager.target, total)
   const hold =
     difficulty !== 'easy'
-      ? bank >= wagerRollValue(wager, value, stealCost, total, wager.rolls.length)
+      ? bank >= wagerRollValue(wager.target, value, stealCost, total, wager.rolls.length)
       : wager.target - total <= 3
   act(s, 1, { type: hold ? 'hold' : 'roll' }, rng)
 }

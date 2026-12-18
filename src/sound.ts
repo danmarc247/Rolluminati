@@ -353,6 +353,7 @@ class Sound {
   private diceBags = new Map<Theme, number[]>()
   private lastDiceTake = new Map<Theme, number>()
   private generation = 0
+  private sceneVisit = 0
 
   // Opening the platform audio device can monopolize the first gesture
   // for several frames. Pay that cost during preloading, defer all media,
@@ -543,6 +544,10 @@ class Sound {
     this.sceneStarted = performance.now()
     this.applySceneMix()
     if (before === this.scoreScene()) return
+    // Keep result cues with their duel, but invalidate pending decodes on
+    // departure, even if the player immediately returns to the same scene.
+    this.sceneVisit++
+    for (const name of this.cueTimes.keys()) if (name !== 'click') this.cueTimes.delete(name)
     this.cancelScoreTimer()
     // Let brief visits return to the same piece without starting another one.
     this.scoreTimer = setTimeout(() => {
@@ -1027,11 +1032,11 @@ class Sound {
       return
     const cue = this.chamber.cue(call, context.currentTime)
     if (!cue) return
-    const generation = this.generation
+    const { generation, sceneVisit } = this
     const requested = performance.now()
     const theme = this.theme()
     void this.buffer(`chamber-${theme}-${cue.reel}`, context).then((sample) => {
-      if (!sample || this.generation !== generation || !this.effectsEnabled || !this.audible() ||
+      if (!sample || sceneVisit !== this.sceneVisit || this.generation !== generation || !this.effectsEnabled || !this.audible() ||
           performance.now() - requested > 250) return
       const source = context.createBufferSource()
       const trim = context.createGain()
@@ -1056,7 +1061,7 @@ class Sound {
       if (this.context && this.uiEnabled()) void this.buffer(name, this.context)
       return
     }
-    const { context, effectsBus, generation } = this
+    const { context, effectsBus, generation, sceneVisit } = this
     if (!context || !effectsBus || !this.effectsEnabled || !this.audible()) return
     const requested = performance.now()
     if (name === 'click' && requested - this.lastControlAt < 120) return
@@ -1091,6 +1096,7 @@ class Sound {
       .then((sample) => {
         if (
           !sample ||
+          (name !== 'click' && sceneVisit !== this.sceneVisit) ||
           this.generation !== generation ||
           !this.effectsEnabled ||
           !this.audible() ||

@@ -580,3 +580,26 @@ for (const theme of ['night', 'day'] as const) {
     expect(played[1].file).not.toContain(unavailable)
   })
 }
+
+test('late dice audio cannot follow the player out of a duel and back', async ({ page }) => {
+  await probeControls(page)
+  await page.locator('#solo').click()
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+  await page.evaluate(async url => {
+    const { sound }: typeof import('../src/sound') = await import(url)
+    sound.stage('table')
+    sound.cue('throw')
+    sound.stage('home')
+    sound.stage('table')
+  }, '/src/sound.ts')
+  await expect.poll(() => page.evaluate(() =>
+    window.audioProbe.decoded.some(file => file.startsWith('throw')))).toBe(true)
+  expect(await page.evaluate(() => window.audioProbe.throws)).toHaveLength(0)
+  await page.clock.fastForward(550)
+  await page.evaluate(async url => {
+    const { sound }: typeof import('../src/sound') = await import(url)
+    sound.cue('throw')
+    sound.stage('table')
+  }, '/src/sound.ts')
+  await expect.poll(() => page.evaluate(() => window.audioProbe.throws)).toHaveLength(1)
+})

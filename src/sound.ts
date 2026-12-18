@@ -1065,7 +1065,7 @@ class Sound {
     if (name === 'throw') {
       const dedicated = this.diceTake(context)
       if (dedicated) {
-        this.playGameplayCue(name, dedicated.sample, context, effectsBus, dedicated.offset, diceSlot)
+        this.playGameplayCue(name, dedicated.sample, context, effectsBus, dedicated.offset, diceSlot, strength)
         return
       }
     }
@@ -1151,14 +1151,9 @@ class Sound {
     // The cold-start throw mixes are denser than the 35 felt recordings.
     // Trim those while the first bank decodes. Keep a little extra space
     // under an overlapping counter, where metal and wood share transients.
-    const level =
-      name === 'throw'
-        ? duration === diceSlot
-          ? 0.94
-          : 0.63
-        : Number.isFinite(strength)
-          ? Math.min(1.4, Math.max(0, strength))
-          : 1
+    const requested = Number.isFinite(strength) ? Math.min(1.4, Math.max(0, strength)) : 1
+    const calibration = name !== 'throw' ? 1 : duration === diceSlot ? 0.94 : 0.63
+    const level = calibration * requested
     if (level === 0) return
     if (name === 'throw' || name === 'counter') this.makeForegroundSpace()
     if (name !== 'click' && name !== 'tick') this.foregroundBusyUntil = performance.now() + 530

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 type ControlPlayback = { file: string; offset: number; duration: number }
-type AudioProbe = { decoded: string[]; plays: ControlPlayback[] }
+type AudioProbe = { throws: number[]; decoded: string[]; plays: ControlPlayback[] }
 type Theme = 'day' | 'night'
 const fallbackBank = 'recorded-signals.mp3'
 
@@ -15,7 +15,7 @@ declare global {
 async function probeControls(page: Page) {
   await page.clock.install()
   await page.addInitScript((fallbackBank) => {
-    window.audioProbe = { decoded: [], plays: [] }
+    window.audioProbe = { throws: [], decoded: [], plays: [] }
     const encoded = new WeakMap<ArrayBuffer, string>()
     const decoded = new WeakMap<AudioBuffer, string>()
     const play = HTMLMediaElement.prototype.play
@@ -27,9 +27,12 @@ async function probeControls(page: Page) {
     // Keep the real browser graph running at zero output, even in projects
     // whose browser does not support a command-line mute flag.
     const muted = new WeakMap<BaseAudioContext, GainNode>()
+    const trims = new WeakMap<AudioBufferSourceNode, GainNode>()
     const connect = AudioNode.prototype.connect
     Object.defineProperty(AudioNode.prototype, 'connect', {
       value: function (this: AudioNode, destination: AudioNode | AudioParam, ...ports: number[]) {
+        if (this instanceof AudioBufferSourceNode && destination instanceof GainNode)
+          trims.set(this, destination)
         if (this.context instanceof AudioContext && destination === this.context.destination) {
           let sink = muted.get(this.context)
           if (!sink) {
@@ -50,7 +53,7 @@ async function probeControls(page: Page) {
       const file = new URL(response.url, location.href).pathname.split('/').at(-1)
       if (
         file &&
-        /^(?:(?:controls|latch)-(?:day|night)|(?:dice|chamber)-(?:day|night)-[1-5]|daybreak|eclipse)\.(ogg|mp3)$/.test(file)
+        /^(?:(?:controls|latch)-(?:day|night)|(?:day-)?throw(?:-soft|-takes|-[234])?|(?:dice|chamber)-(?:day|night)-[1-5]|daybreak|eclipse)\.(ogg|mp3)$/.test(file)
       ) {
         const original = response.arrayBuffer.bind(response)
         response.arrayBuffer = async () => {
@@ -81,6 +84,8 @@ async function probeControls(page: Page) {
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
       const file = this.buffer && decoded.get(this.buffer)
+      if (file && /^(?:dice-|(?:day-)?throw)/.test(file))
+        window.audioProbe.throws.push(trims.get(this)?.gain.value ?? 1)
       if (file) window.audioProbe.plays.push({ file, offset: args[1] ?? 0, duration: args[2] ?? 0 })
       return start.apply(this, args)
     }
@@ -517,5 +522,30 @@ for (const theme of ['night', 'day'] as const) {
     await expect(sort).not.toHaveAttribute('aria-pressed', order!)
     await beat(page)
     expect(await controls(page)).toHaveLength(muted)
+  })
+}
+
+for (const day of [false, true]) {
+  test(`practice throw strength survives the switch to felt recordings, day ${day}`, async ({page}) => {
+    await probeControls(page)
+    await page.locator('#solo').click()
+    const throwAt = (strength: number) => page.evaluate(async ({url, strength, day}) => {
+      const {sound}: typeof import('../src/sound') = await import(url)
+      sound.setDay(day)
+      sound.cue('throw', strength)
+    }, {url:'/src/sound.ts', strength, day})
+    const levels = () => page.evaluate(() => window.audioProbe.throws)
+    await throwAt(.7)
+    await expect.poll(levels).toHaveLength(1)
+    expect((await levels())[0]).toBeCloseTo(.63 * .7, 5)
+    await expect.poll(() => page.evaluate(theme => window.audioProbe.decoded.some(
+      file => file.startsWith('dice-' + theme + '-')), day ? 'day' : 'night')).toBe(true)
+    await page.clock.fastForward(550)
+    await throwAt(.65)
+    await expect.poll(levels).toHaveLength(2)
+    expect((await levels())[1]).toBeCloseTo(.94 * .65, 5)
+    await page.clock.fastForward(550)
+    await throwAt(1)
+    expect((await levels())[2]).toBeCloseTo(.94, 5)
   })
 }

@@ -161,3 +161,10 @@
 .tray-track::before { left: 0; transform: scaleX(-1) }
 .tray-track::after { right: 0 }
 .tray-track.more-left::before, .tray-track.more-right::after { opacity: 1 }
+
+/* Leave native touch scrolling alone. Snap once the mouse lets go. */
+.board .hand .tray.dragging, .tutorial .tutorial-tray.dragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}

@@ -1,29 +1,63 @@
 // Some browsers synthesize a click when a short drag ends on its starting
 // button, especially at a scroll boundary. Keep native panning and snapping.
 export function guardTraySwipes(tray: HTMLElement) {
-  let touch: { id: number; x: number; y: number; moved: boolean } | undefined
+  let drag: { id: number; x: number; y: number; moved: boolean; mouse: boolean; start: number } | undefined
   let suppressUntil = 0
 
   tray.addEventListener('pointerdown', event => {
     if (!event.isPrimary) return
     suppressUntil = 0
-    touch = event.pointerType === 'touch'
-      ? { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
+    const mouse = event.pointerType === 'mouse' && event.button === 0 && tray.scrollWidth > tray.clientWidth
+    drag = mouse || event.pointerType === 'touch'
+      ? { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, mouse, start: mouse ? tray.scrollLeft : 0 }
       : undefined
   }, { passive: true })
 
   function track(event: PointerEvent) {
-    if (!touch || event.pointerId !== touch.id) return
-    const dx = Math.abs(event.clientX - touch.x)
-    const dy = Math.abs(event.clientY - touch.y)
-    if (dx >= 12 && dx > dy) touch.moved = true
+    if (!drag || event.pointerId !== drag.id) return
+    // A click can leave the row before crossing the capture threshold.
+    // Ignore later hover movement if release occurred outside the tray.
+    if (drag.mouse && event.type === 'pointermove' && !(event.buttons & 1)) {
+      tray.classList.remove('dragging')
+      drag = undefined
+      return
+    }
+    const dx = Math.abs(event.clientX - drag.x)
+    const dy = Math.abs(event.clientY - drag.y)
+    if (!drag.moved && dx >= 12 && dx > dy) {
+      drag.moved = true
+      // Capture only after committing to a drag. A stationary click still
+      // belongs to the original button, even when its art is the target.
+      if (drag.mouse && event.type === 'pointermove' && event.buttons === 1) {
+        tray.setPointerCapture(event.pointerId)
+        tray.classList.add('dragging')
+      }
+    }
+    if (drag.mouse && drag.moved && event.type === 'pointermove')
+      tray.scrollLeft = drag.start + drag.x - event.clientX
     if (event.type === 'pointermove') return
-    if (touch.moved || event.type === 'pointercancel') suppressUntil = event.timeStamp + 500
-    touch = undefined
+    if (drag.moved || event.type === 'pointercancel') suppressUntil = event.timeStamp + 500
+    if (drag.mouse) tray.classList.remove('dragging')
+    drag = undefined
   }
   tray.addEventListener('pointermove', track, { passive: true })
   tray.addEventListener('pointerup', track, { passive: true })
   tray.addEventListener('pointercancel', track, { passive: true })
+  tray.addEventListener('lostpointercapture', event => {
+    if (drag?.mouse && event.target === tray) track(event)
+  })
+  tray.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const key = event.key
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return
+    const dice = [...tray.querySelectorAll<HTMLButtonElement>('button[data-slot]:enabled')]
+    const index = dice.indexOf(event.target as HTMLButtonElement)
+    if (index < 0) return
+    event.preventDefault()
+    const next = key === 'Home' ? 0 : key === 'End' ? dice.length - 1
+      : index + (key === 'ArrowLeft' ? -1 : 1)
+    dice[next]?.focus()
+  })
   tray.addEventListener('click', event => {
     // Keyboard and assistive activation have no click count.
     if (event.detail && event.timeStamp < suppressUntil) {

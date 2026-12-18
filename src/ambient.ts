@@ -507,6 +507,7 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
   let raf = 0
   const clock = new PaintClock()
   let time = 0
+  let needsSize = true
   let imageScaleX = 1
   let imageScaleY = 1
   let lastDay = Number(cover.classList.contains('day'))
@@ -529,6 +530,7 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
     const h = Math.max(1, Math.round(cssHeight * dpr))
     if (canvas.width !== w) canvas.width = w
     if (canvas.height !== h) canvas.height = h
+    needsSize = false
     imageScaleX = canvas.width / width
     imageScaleY = canvas.height / height
     if (!raf) sync()
@@ -591,13 +593,16 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
     canvas.hidden = still
     if (still && !wasHidden) {
       canvas.width = canvas.height = 1
+      // A quick toggle inside Settings can leave the CSS box unchanged
+      // across layouts. ResizeObserver will not report that release.
+      needsSize = true
       trails.length = 0
     }
     if (canvas.hidden || document.hidden || cover.hasAttribute('data-motion-asleep')) {
       cancelAnimationFrame(raf)
       raf = 0
       clock.reset()
-    } else if (wasHidden) {
+    } else if (needsSize) {
       resize()
     } else if (!raf) {
       const day = Number(cover.classList.contains('day'))
@@ -628,7 +633,6 @@ export function atmosphere(cover: HTMLElement, nightCover: string): void {
 
   cover.append(canvas)
   sync()
-  resize()
   size.observe(canvas)
   state.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   state.observe(cover, { attributes: true, attributeFilter: ['class', 'data-motion-asleep'] })

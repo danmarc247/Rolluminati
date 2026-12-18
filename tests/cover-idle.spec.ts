@@ -180,3 +180,44 @@ test('masked figures rest at the faint ends of the dissolve and share the middle
   await fade.evaluate(animation => animation.finish())
   await expect(cover).toHaveAttribute('data-resting-plate','day')
 })
+
+for (const [width,height] of [[320,568],[390,844]]) {
+  test(`atmosphere restores full resolution after a motion change at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width,height})
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await page.route('**/audio/**', route => route.abort())
+    await page.goto('/')
+    const cover = page.locator('.cover.paired')
+    const sky = cover.locator('canvas[data-atmosphere]')
+    const size = () => sky.evaluate((canvas:HTMLCanvasElement) => [canvas.width,canvas.height])
+    await expect.poll(async () => (await size())[0]).toBeGreaterThan(250)
+    const fullSize = () => sky.evaluate((canvas:HTMLCanvasElement) => {
+      const box = canvas.getBoundingClientRect()
+      const ratio = Math.min(devicePixelRatio, 1.32, 1100 / Math.max(box.width, 1))
+      return canvas.width > 250 && Math.abs(canvas.width - box.width * ratio) <= 1 &&
+        Math.abs(canvas.height - box.height * ratio) <= 1
+    })
+    await page.locator('#settings').press('Enter')
+    const motion = page.getByRole('switch', {name:'Reduced motion'})
+    for (const theme of ['day','night']) {
+      await motion.press('Enter')
+      await expect.poll(size).toEqual([1,1])
+      await page.locator('#panel-sky').press('Enter')
+      await expect(cover).toHaveAttribute('data-resting-plate',theme)
+      await motion.press('Enter')
+      await page.locator('#done').press('Enter')
+      await expect.poll(fullSize).toBe(true)
+      await expect(cover).toHaveAttribute('data-faint-plate',theme === 'day' ? 'night' : 'day')
+      await page.locator('#settings').press('Enter')
+    }
+    // A brief preference change can be delivered before the browser
+    // performs layout. ResizeObserver then sees no box-size change.
+    await motion.evaluate(async (button: HTMLButtonElement) => {
+      button.click()
+      await Promise.resolve()
+      button.click()
+    })
+    await page.locator('#done').press('Enter')
+    await expect.poll(fullSize).toBe(true)
+  })
+}

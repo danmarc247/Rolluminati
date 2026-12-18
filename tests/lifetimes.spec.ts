@@ -233,6 +233,7 @@ test('queued Fire hits show just the current source and one loss beside the same
       await page.clock.runFor(20)
     }
     await expect(target).toHaveAccessibleName('grass ' + value)
+    expect(await target.evaluate(node => getComputedStyle(node, '::after').animationName)).toBe('none')
     await expect(target.locator('.contact-loss')).toHaveText('−1')
     await expect(page.locator('.mine .contact-origin')).toHaveCount(1)
     await expect(page.locator('.mine .spot:not(.in-air)').last().locator('.contact-origin')).toHaveCount(1)
@@ -260,6 +261,10 @@ test('contact light rises with WebGL recoil and settles back on the die', async 
   }
   await expect(target.locator('.contact-loss')).toHaveText('−1')
   await page.clock.runFor(90)
+  expect(await target.evaluate(node => {
+    const light = getComputedStyle(node, '::after')
+    return light.animationName !== 'none' && parseFloat(light.width) <= node.offsetWidth * 1.55
+  })).toBe(true)
   const offset = () => target.evaluate(node => {
     const transform = getComputedStyle(node, '::after').transform
     return transform === 'none' ? 0 : new DOMMatrix(transform).m42

@@ -1,8 +1,12 @@
 # Rolluminati agent handover
 
-*Portraits from build 261 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 262 · Firefox · 390 × 844* <!-- portraits -->
 
 [Setup and player guide](README.md) · [Combat rules](RULES.md) · [Designer decisions](RULE_ISSUES.md) · [Architecture](docs/ARCHITECTURE.md)
+
+## Build 262
+
+The contact glow spans 1.5 die widths. Its pulse changes opacity only, leaving the recoil transform and the loss label independent. Reduced motion keeps a steady light.
 
 ## Build 261
 

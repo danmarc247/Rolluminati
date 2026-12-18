@@ -1,6 +1,6 @@
 # Rolluminati
 
-*Portraits from build 261 · Firefox · 390 × 844* <!-- portraits -->
+*Portraits from build 262 · Firefox · 390 × 844* <!-- portraits -->
 
 **[Read the rules](RULES.md)** · [Questions for Dillon](RULE_ISSUES.md) · [Agent handover](AGENT_HANDOVER.md) · [Quick start](#run-locally) · [Technical overview](#where-a-throw-happens) · [Testing](#verify-changes)
 

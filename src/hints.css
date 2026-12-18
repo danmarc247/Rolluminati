@@ -185,9 +185,10 @@
   content: '';
   position: absolute;
   pointer-events: none;
-  inset: -36%;
-  background: radial-gradient(closest-side, transparent 38%, var(--halo-core) 48%,
-    var(--halo-warm) 58%, var(--halo-haze) 68%, transparent 100%);
+  inset: -25%;
+  opacity: .8;
+  background: radial-gradient(closest-side, transparent 44%, var(--halo-core) 55%,
+    var(--halo-warm) 65%, var(--halo-haze) 76%, transparent 100%);
 }
 .board .zone.webgl .landing::after,
 .board .zone.webgl .contact-origin {
@@ -195,15 +196,15 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.still) .board :where(.spot:not(.in-air)) > .landing:is(.counter-recipient, .silver-shield)::after {
-    animation: counter-breathe 2.9s ease-in-out infinite;
+    animation: counter-breathe 3.4s ease-in-out infinite;
   }
   html:not(.still) .board .landing:has(.contact-loss):not(.counter-recipient)::after {
     animation: contact-glint 1.4s ease-in-out both;
   }
 }
 @keyframes counter-breathe {
-  0%, 100% { opacity: .68 }
-  46% { opacity: 1 }
+  0%, 100% { opacity: .71 }
+  42% { opacity: .91 }
 }
 
 .board #flash.exchange {
@@ -230,13 +231,22 @@
   box-shadow: 0 1px 3px #190802;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.still) :is(.contact-origin,.contact-loss) {
+  html:not(.still) .contact-loss {
+    animation: contact-label 1.4s ease-in-out both;
+  }
+  html:not(.still) .contact-origin {
     animation: contact-glint 1.4s ease-in-out both;
   }
 }
-@keyframes contact-glint {
+@keyframes contact-label {
   0%,100% { opacity: 0 }
   12%,72% { opacity: 1 }
+}
+@keyframes contact-glint {
+  0%,100% { opacity: 0 }
+  14% { opacity: .9 }
+  43% { opacity: .72 }
+  66% { opacity: .84 }
 }
 
 .board .zone .lane { position: relative }
